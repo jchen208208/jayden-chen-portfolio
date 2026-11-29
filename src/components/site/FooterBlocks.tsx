@@ -7,8 +7,8 @@ import { mulberry32 } from "@/lib/svg";
 
 /**
  * The footer's background of blocks: faint parallel diagonals, the strips
- * between them cut into blocks, and some of the blocks filled with the
- * light's shades. Two parts:
+ * between them cut into blocks, and some of the blocks filled with blank
+ * keycaps seen from above, in the light's shades. Two parts:
  *
  * - `FooterBlocks` fills one side gutter — the black either side of the
  *   centred text on a wide screen, from the footer's top down to the bottom
@@ -25,8 +25,7 @@ import { mulberry32 } from "@/lib/svg";
  *   and only a few of them long — none in the middle half, behind Explore
  *   and Elsewhere, which keeps to single squares. Each half slants like its
  *   own gutter, so the footer mirrors down the middle. They may sit right
- *   under the words (a trial: the pale shades drop the grey text to under
- *   3:1 contrast, so watch for legibility).
+ *   under the words (a trial, so watch for legibility).
  *
  * As the footer scrolls in, every block drifts into place, each lagging the
  * scroll by its own amount — most near the screen's edges, least at the
@@ -37,13 +36,13 @@ import { mulberry32 } from "@/lib/svg";
  * each area's size, so it's measured.
  *
  * The shades are the gold stretch of the hero name's ramp (`lib/goldRamp`),
- * spread evenly along it and never too close to a neighbour's, turned down
- * like the desk screens' mosaic (`ScreenMosaic`, the sibling pattern) — CSS
- * variables, so they follow the theme bar. Each block's fill sits inset from
- * its lines, so a dark gap like grout shows round it.
+ * spread evenly along it and never too close to a neighbour's — CSS
+ * variables, so they follow the theme bar. Each keycap sits inset from its
+ * block's lines, so a dark gap like grout shows round it.
  *
  * Laid out in a frame turned 45°, where the strips are plain columns: each
- * column is cut into blocks one to three strips long. Each pattern is a fixed
+ * column is cut into blocks one to three strips long, which makes the keys
+ * one to three wide. Each pattern is a fixed
  * size, so it keeps its scale however wide its area is, and each block keeps
  * its own dice roll, so resizing only adds or drops blocks here and there.
  * The right gutter is the left one's component mirrored, with its own seed so
@@ -92,8 +91,16 @@ const CLEAR = 6;
 /** a gutter's block hanging further than this past the screen's edge isn't
  *  filled */
 const OVERHANG = 30;
-/** how far a fill sits in from its block's lines, in px */
+/** how far a keycap sits in from its block's lines, in px… */
 const INSET = 2;
+/** …which leaves it this thick */
+const THICK = STRIP - INSET * 2;
+/** a keycap's base: its line's width and its corners' radius, in px, and how
+ *  much (%) of its shade is in its fill — the rest is black */
+const CAP_BASE = { line: 1.4, radius: 1, fill: 10 } as const;
+/** its top: the same, rounder and brighter, and how far in from the base's
+ *  edges it sits, in px — nearer the back than the front, as on a real key */
+const CAP_TOP = { line: 1, radius: 2.5, fill: 34, side: 3.6, back: 2.4, front: 5 } as const;
 /** as the footer scrolls in, how far (px) a block at the screen's edge
  *  starts above its place (`FooterDrift`). It all plays out over the
  *  footer's ~300px of scroll, so it has to be this big to read — 60 went
@@ -115,8 +122,6 @@ const SHADE_MAX = 1;
  *  two ends count as near), which keeps every shade as likely as any other —
  *  measured straight, the middle shades would come up less. */
 const MIN_STEP = 0.16;
-/** the share of black mixed into every fill, as on the screens' mosaic */
-const DIM = 25;
 /** searched for so that, across common widths, the two gutters match —
  *  about as many blocks, a few right beside the text, mostly short blocks, no
  *  more than three filled in a row down one strip, and shades spread evenly
@@ -213,7 +218,7 @@ function layBlocks(seed: number, width: number) {
           cx: (cu - cv) * K,
           cy: (cu + cv) * K,
           roll,
-          colour: `color-mix(in srgb, ${rampColour(shade)} ${100 - DIM}%, #000)`,
+          colour: rampColour(shade),
         });
       }
       v += len;
@@ -324,34 +329,64 @@ const driftStyle = (px: number, b: Block) => {
   };
 };
 
+/** a blank keycap from above, laid flat and centred on the origin (`Fills`
+ *  turns it): a base the size of the block's fill, its line kept inside the
+ *  edge so its sides stay straight and full size, and a smaller, rounder top */
+function Keycap({ len, colour }: { len: number; colour: string }) {
+  const shade = (share: number) => `color-mix(in srgb, ${colour} ${share}%, #000)`;
+  return (
+    <g style={{ stroke: colour }}>
+      <rect
+        x={r2((CAP_BASE.line - len) / 2)}
+        y={r2((CAP_BASE.line - THICK) / 2)}
+        width={r2(len - CAP_BASE.line)}
+        height={r2(THICK - CAP_BASE.line)}
+        rx={CAP_BASE.radius}
+        strokeWidth={CAP_BASE.line}
+        style={{ fill: shade(CAP_BASE.fill) }}
+      />
+      <rect
+        x={r2(CAP_TOP.side - len / 2)}
+        y={r2(CAP_TOP.back - THICK / 2)}
+        width={r2(len - CAP_TOP.side * 2)}
+        height={r2(THICK - CAP_TOP.back - CAP_TOP.front)}
+        rx={CAP_TOP.radius}
+        strokeWidth={CAP_TOP.line}
+        style={{ fill: shade(CAP_TOP.fill) }}
+      />
+    </g>
+  );
+}
+
 /** the filled blocks as SVG, in a `width`-wide pattern, each in its own
  *  group so it drifts up and down the screen (the group isn't turned). The
  *  SVG is only as tall as its area (`h-full`) — taller, its empty bottom
  *  hung past the page's end and let it scroll on below the footer — and
- *  doesn't clip, so a block drifting in from above still shows. */
+ *  doesn't clip, so a block drifting in from above still shows.
+ *
+ *  Each keycap is drawn flat, then turned about its block's centre to the
+ *  pattern's slant — the mirror image of that where it's `flipped`. Either
+ *  way it keeps its footprint. */
 function Fills({
   width,
   fills,
   driftPx,
+  flipped,
   className,
 }: {
   width: number;
   fills: Block[];
   driftPx: (b: Block) => number;
+  flipped?: (b: Block) => boolean;
   className: string;
 }) {
   return (
     <svg width={width} overflow="visible" className={`h-full ${className}`}>
       {fills.map((b) => (
         <g key={`${b.u}-${b.v}`} style={driftStyle(driftPx(b), b)}>
-          <rect
-            transform="rotate(45)"
-            x={b.u}
-            y={b.v}
-            width={STRIP - INSET * 2}
-            height={b.len}
-            style={{ fill: b.colour }}
-          />
+          <g transform={`translate(${r2(b.cx)} ${r2(b.cy)})${flipped?.(b) ? " scale(-1 1)" : ""} rotate(-45)`}>
+            <Keycap len={b.len} colour={b.colour} />
+          </g>
         </g>
       ))}
     </svg>
@@ -406,10 +441,10 @@ export default function FooterBlocks({ side }: { side: "left" | "right" }) {
  *  text in the page, so the text paints over it.
  *
  *  The footer reads as two mirrored halves: the left gutter's blocks slant
- *  one way and the right's, mirrored, the other. So each block here is drawn
- *  about its own centre, turned to match its half's gutter — the pattern's
- *  own way left of the middle, flipped right of it. A block flipped in place
- *  keeps its footprint, so it stays whole and spaced. */
+ *  one way and the right's, mirrored, the other. So each block here matches
+ *  its half's gutter — the pattern's own way left of the middle, flipped
+ *  right of it. A block flipped in place keeps its footprint, so it stays
+ *  whole and spaced. */
 export function FooterScatter() {
   const ref = useRef<HTMLDivElement>(null);
   const size = useSize(ref);
@@ -425,26 +460,17 @@ export function FooterScatter() {
       className="pointer-events-none absolute inset-y-0 inset-x-0 mx-auto hidden overflow-x-clip xl:block"
       style={{ width: TEXT_W }}
     >
-      <svg width={MIDDLE_W} overflow="visible" className="absolute top-0 left-0 h-full">
-        {size &&
-          fills.map((b) => {
-            // carrying on from the gutters' drift beside the text, and
-            // stillest at the footer's middle
-            const edge = Math.abs(b.cx - size.w / 2) / (size.w / 2);
-            return (
-              <g key={`${b.u}-${b.v}`} style={driftStyle(driftOf(b, DRIFT_TEXT * edge), b)}>
-                <rect
-                  x={-(STRIP / 2 - INSET)}
-                  y={-b.len / 2}
-                  width={STRIP - INSET * 2}
-                  height={b.len}
-                  transform={`translate(${r2(b.cx)} ${r2(b.cy)}) rotate(${b.cx > size.w / 2 ? -45 : 45})`}
-                  style={{ fill: b.colour }}
-                />
-              </g>
-            );
-          })}
-      </svg>
+      {size && (
+        <Fills
+          width={MIDDLE_W}
+          fills={fills}
+          // carrying on from the gutters' drift beside the text, and stillest
+          // at the footer's middle
+          driftPx={(b) => driftOf(b, (DRIFT_TEXT * Math.abs(b.cx - size.w / 2)) / (size.w / 2))}
+          flipped={(b) => b.cx > size.w / 2}
+          className="absolute top-0 left-0"
+        />
+      )}
     </div>
   );
 }

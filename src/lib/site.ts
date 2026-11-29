@@ -17,6 +17,13 @@ import sparcBreadboardPhoto from "@/assets/projects/sparc-1.jpeg";
 import sparcPcbPhoto from "@/assets/projects/sparc-2.jpeg";
 import sparcEnclosurePhoto from "@/assets/projects/sparc-3.jpeg";
 import sparcHeroPhoto from "@/assets/projects/sparc-hero.jpeg";
+import suplexCheckShot from "@/assets/projects/suplex-check.webp";
+import suplexHeroShot from "@/assets/projects/suplex-hero.webp";
+import suplexLandingShot from "@/assets/projects/suplex-landing.webp";
+import suplexPermitsShot from "@/assets/projects/suplex-permits.webp";
+import suplexTorontoGalleryShot from "@/assets/projects/suplex-toronto-gallery.webp";
+import suplexTorontoPageShot from "@/assets/projects/suplex-toronto-page.webp";
+import suplexWardShot from "@/assets/projects/suplex-ward.webp";
 import breakfastPhoto from "@/assets/about/breakfast!.jpeg";
 import canolaFlowersPhoto from "@/assets/about/canola flowers.jpeg";
 import championsPhoto from "@/assets/about/champions!.jpeg";
@@ -125,10 +132,21 @@ export const SECTION_ORDER: SectionId[] = [
 
 /* ── projects ───────────────────────────────────────────────────────────────── */
 
-/** a picture on a project's own page, with the line under it */
-export type Figure = {
-  image: StaticImageData;
-  caption: string;
+/** a picture on a project's own page, with the line under it. Until there's
+ *  an `image`, `pending` names the file it's waiting for, and a placeholder
+ *  stands in with that name on it. */
+export type Figure = { caption: string } & (
+  | { image: StaticImageData; pending?: undefined }
+  | { image?: undefined; pending: string }
+);
+
+/** a titled set of pictures on a project's own page */
+export type Gallery = {
+  title: string;
+  /** a line or two over the pictures */
+  intro?: string;
+  link?: { href: string; label: string };
+  figures: Figure[];
 };
 
 export type Project = {
@@ -149,9 +167,9 @@ export type Project = {
    *  — a placeholder stands in until there is one.
    *  TODO — user: a screenshot or photo for each project */
   image?: StaticImageData;
-  /** the build, in order, on the project's own page (`/projects/{slug}`).
-   *  Without them the page skips its build section. */
-  gallery?: Figure[];
+  /** the pictures on the project's own page (`/projects/{slug}`), a section
+   *  for each set */
+  galleries?: Gallery[];
   /** how the project got here, stage by stage — on its own page it stands in
    *  for the bullets */
   timeline?: TimelineStage[];
@@ -169,10 +187,15 @@ export const PROJECTS: Project[] = [
       "I'm building SPARC, a gesture-controlled audio device that lets drivers skip, pause, and control music with a wave of the hand, so they don’t have to look down at their phones. It reads gestures across calibrated sensing zones and plays a custom LED-strip animation for each gesture. I took it from an Arduino Uno jumpered on a breadboard to a working MVP with a custom PCB and a 3D-modeled enclosure, and I'm actively trying to improve and scale it right now.",
     timeline: SPARC_TIMELINE,
     // TODO — user: confirm the captions
-    gallery: [
-      { image: sparcBreadboardPhoto, caption: "Breadboard prototype on an Arduino" },
-      { image: sparcPcbPhoto, caption: "Laying out the 2-layer PCB in KiCad" },
-      { image: sparcEnclosurePhoto, caption: "The enclosure, modelled in Fusion 360" },
+    galleries: [
+      {
+        title: "The build",
+        figures: [
+          { image: sparcBreadboardPhoto, caption: "Breadboard prototype on an Arduino" },
+          { image: sparcPcbPhoto, caption: "Laying out the 2-layer PCB in KiCad" },
+          { image: sparcEnclosurePhoto, caption: "The enclosure, modelled in Fusion 360" },
+        ],
+      },
     ],
     highlights: [
       "Developing an embedded-system device mapping hand gestures to audio playback controls using a light sensor with an ESP32 MCU.",
@@ -192,15 +215,68 @@ export const PROJECTS: Project[] = [
     ],
   },
   {
-    // TODO — user: confirm the bullets (written from the repo's Devpost draft)
+    // TODO — user: confirm the abstract, captions and bullets (written from
+    // the repo's commits and its Devpost draft)
     slug: "suplex",
     name: "Suplex",
     period: "October 2026",
-    tags: ["Python", "Shapely", "GeoPandas", "FastAPI", "React", "TypeScript", "Gemini", "TimescaleDB"],
+    tags: ["Python", "Shapely", "GeoPandas", "FastAPI", "React", "TypeScript", "Three.js", "MapLibre GL", "Gemini", "TimescaleDB"],
     repo: "https://github.com/andrewl746/suplex",
+    demo: "https://suplex.andrewli.app/",
+    image: suplexHeroShot,
+    abstract:
+      "Suplex checks any Toronto address against the City's four free pre-approved multiplex designs and shows the result on the lot in 3D. Each result gives the zoning by-law section behind it, and a ward map compares the lots where a design may fit with the multiplex permits the City has issued. Four of us built it in 36 hours at Hack the Valley 11. I led the web app: the address search, the map of Toronto that flies down to your lot, the first version of the 3D scene, the results panel, the move from a lot to its ward, and the blueprint look. It's now live and in the City of Toronto's Open Data Project Gallery.",
+    // No one's home address in these: the check's is hidden, and the ward map
+    // was opened without one (from an address, it circles that home).
+    galleries: [
+      {
+        title: "The site",
+        figures: [
+          {
+            image: suplexLandingShot,
+            caption: "The landing page: a drafting-sheet search card over a 3D map of Toronto",
+          },
+          {
+            image: suplexCheckShot,
+            caption:
+              "An address check, with the Fourplex Narrow on the lot and the by-law section for each rule (address hidden)",
+          },
+          {
+            image: suplexWardShot,
+            caption:
+              "Parkdale–High Park: 3,992 lots where a design may fit, and 83 multiplex permits since May 2023",
+          },
+          { image: suplexPermitsShot, caption: "Searching Toronto's multiplex permits" },
+        ],
+      },
+      {
+        // "accepted", not "approved": the gallery says the City doesn't
+        // approve or endorse the projects it lists
+        title: "On Toronto Open Data",
+        intro:
+          "Suplex was accepted into the City of Toronto's Open Data Project Gallery, a list of projects that use the City's open data.",
+        link: { href: "https://open.toronto.ca/gallery-item/suplex/", label: "View the listing ↗" },
+        figures: [
+          { image: suplexTorontoPageShot, caption: "Suplex's page in the Project Gallery" },
+          { image: suplexTorontoGalleryShot, caption: "Suplex in the gallery's search results" },
+        ],
+      },
+      {
+        // TODO — user: add the photo to src/assets/projects, import it above,
+        // and swap `pending` for `image`
+        title: "At Hack the Valley 11",
+        figures: [
+          {
+            pending: "suplex-team",
+            caption: "The team: Andrew Li, Yuvi Jain, Jayden Chen and Simone Tam",
+          },
+        ],
+      },
+    ],
     highlights: [
       "Built at Hack the Valley 11: type any Toronto address and watch the City's four free pre-approved multiplex designs tested against the lot in 3D, by a rules engine citing Zoning By-law 569-2013 section by section.",
-      "Ran the engine across all 495,456 Toronto lots to map, ward by ward, where multiplexes could fit against the permits actually issued, with Gemini-written briefings whose every number is checked by a validator.",
+      "Made the landing page a 3D map of Toronto that flies down to the lot and into the 3D scene in one camera move, and removed a 2.6-second freeze between the two by compiling the shaders while the page is idle.",
+      "Built the results panel, the move from a lot out to its ward, and a demo mode where any request that fails or takes over 3 seconds falls back to saved results.",
     ],
   },
   {

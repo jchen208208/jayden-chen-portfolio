@@ -8,7 +8,7 @@ import { PROJECTS } from "@/lib/site";
 import { takeFromList } from "@/lib/experienceNav";
 import { ProjectTimeline } from "./timeline/ProjectTimeline";
 import { ProjectWindow } from "./projects";
-import { Bullets, CardLink } from "./shared";
+import { Bullets, CardLink, ShotPlaceholder } from "./shared";
 
 /** the window lights up this long after the page opens, once the page itself
  *  is in view */
@@ -22,7 +22,7 @@ const LIGHT_ON_DELAY_MS = 320;
  * `/projects` otherwise.
  *
  * The project's window comes up lit as the page opens — the card's hover
- * carried through. Then the name and dates, what was done, the build in
+ * carried through. Then the name and dates, what was done, its sets of
  * pictures, the tools, and links out if there are any.
  */
 export function ProjectPage({ slug }: { slug: string }) {
@@ -91,20 +91,34 @@ export function ProjectPage({ slug }: { slug: string }) {
           </section>
         )}
 
-        {project.gallery && (
-          <section className="flex flex-col gap-4">
-            <h2 className="text-xs uppercase tracking-wide text-white/50">The build</h2>
+        {project.galleries?.map((gallery) => (
+          <section key={gallery.title} className="flex flex-col gap-4">
+            <h2 className="text-xs uppercase tracking-wide text-white/50">{gallery.title}</h2>
+            {gallery.intro && (
+              <p className="text-base leading-relaxed text-white/75">{gallery.intro}</p>
+            )}
+            {gallery.link && (
+              <p className="text-sm uppercase tracking-wide">
+                <CardLink href={gallery.link.href}>{gallery.link.label}</CardLink>
+              </p>
+            )}
             <ol className="flex flex-col gap-8">
-              {project.gallery.map((fig, i) => (
+              {gallery.figures.map((fig, i) => (
                 <li key={fig.caption}>
                   <figure className="flex flex-col gap-3">
                     <div className="proj-figure">
-                      <Image
-                        src={fig.image}
-                        alt={fig.caption}
-                        sizes="(min-width: 768px) 46rem, 100vw"
-                        className="h-auto w-full"
-                      />
+                      {fig.image ? (
+                        <Image
+                          src={fig.image}
+                          alt={fig.caption}
+                          sizes="(min-width: 768px) 46rem, 100vw"
+                          className="h-auto w-full"
+                        />
+                      ) : (
+                        <div className="aspect-[16/10]">
+                          <ShotPlaceholder slug={fig.pending} />
+                        </div>
+                      )}
                     </div>
                     <figcaption className="flex items-baseline gap-3 text-sm text-white/75">
                       <span className="font-screen text-xl leading-none text-[var(--glow)]">
@@ -117,7 +131,7 @@ export function ProjectPage({ slug }: { slug: string }) {
               ))}
             </ol>
           </section>
-        )}
+        ))}
 
         <section className="flex flex-col gap-2">
           <h2 className="text-xs uppercase tracking-wide text-white/50">Tools</h2>
