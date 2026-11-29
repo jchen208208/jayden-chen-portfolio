@@ -13,6 +13,12 @@ import hitWithLukeShot from "@/assets/experience/hitwithluke.webp";
 import itTechnicianPhoto from "@/assets/experience/it-technician.jpeg";
 import privateTutorPhoto from "@/assets/experience/private-tutor.jpeg";
 import tracePhoto from "@/assets/experience/trace.jpeg";
+import birdbrainedDashboardShot from "@/assets/projects/birdbrained-dashboard.webp";
+import birdbrainedFlightShot from "@/assets/projects/birdbrained-flight.webp";
+import birdbrainedHeroShot from "@/assets/projects/birdbrained-hero.webp";
+import birdbrainedLandingShot from "@/assets/projects/birdbrained-landing.webp";
+import birdbrainedTemplatesShot from "@/assets/projects/birdbrained-templates.webp";
+import birdbrainedVideoPoster from "@/assets/projects/birdbrained-video.webp";
 import sparcBreadboardPhoto from "@/assets/projects/sparc-1.jpeg";
 import sparcPcbPhoto from "@/assets/projects/sparc-2.jpeg";
 import sparcEnclosurePhoto from "@/assets/projects/sparc-3.jpeg";
@@ -140,6 +146,13 @@ export type Figure = { caption: string } & (
   | { image?: undefined; pending: string }
 );
 
+/** a demo video on YouTube, and the picture that stands in until it's played */
+export type Video = {
+  /** the `v=` in its address */
+  youtubeId: string;
+  poster: StaticImageData;
+};
+
 /** a titled set of pictures on a project's own page */
 export type Gallery = {
   title: string;
@@ -167,6 +180,8 @@ export type Project = {
    *  — a placeholder stands in until there is one.
    *  TODO — user: a screenshot or photo for each project */
   image?: StaticImageData;
+  /** the demo video, under the abstract on the project's own page */
+  video?: Video;
   /** the pictures on the project's own page (`/projects/{slug}`), a section
    *  for each set */
   galleries?: Gallery[];
@@ -203,15 +218,62 @@ export const PROJECTS: Project[] = [
     ],
   },
   {
-    // TODO — user: confirm the period and bullets (written from the repo's README)
+    // TODO — user: confirm the abstract, captions and bullets (written from
+    // the repo's commits and README)
     slug: "birdbrained",
     name: "BirdBrained",
     period: "November 2026",
     tags: ["React", "TypeScript", "Three.js", "Python", "FastAPI", "OpenAI API"],
     repo: "https://github.com/Lermonade/birdbrained",
+    demo: "https://birdbrained.vercel.app/",
+    image: birdbrainedHeroShot,
+    abstract:
+      "BirdBrained puts bird population trends on a 3D globe, covering 160 species in 600 states and provinces across 84 countries from 2010 to 2025. Far more people report birds now than in 2010, so sightings can go up even when the birds don't. BirdBrained corrects for that by looking at each bird's share of all sightings. An AI analyst then checks the data, including surveys and weather where they're available, and suggests why a bird might be rising or falling. I built it with a team at HackPrinceton. I made the data pipeline, the backend, the AI analyst, the landing page and the globe's two illustrated looks, as well as most of the dashboard.",
+    video: { youtubeId: "54XAlTV10xc", poster: birdbrainedVideoPoster },
+    galleries: [
+      {
+        title: "The site",
+        figures: [
+          {
+            image: birdbrainedLandingShot,
+            caption: "The landing page, in the park poster look",
+          },
+          {
+            image: birdbrainedFlightShot,
+            caption: "Scrolling flies the bird into the globe, here in the block print look",
+          },
+          {
+            image: birdbrainedDashboardShot,
+            caption:
+              "Great Horned Owls in 2025, with a stamp for each state or province, sized by sightings corrected for the number of birders",
+          },
+          {
+            // the photos' licences ask for these credits, and they're too
+            // small to read in the picture
+            image: birdbrainedTemplatesShot,
+            caption:
+              "Templates to start from. Photos: Great Sand Dunes National Park and Preserve (public domain), K Hari Krishnan (CC BY-SA 3.0) and Charles J. Sharp (CC BY-SA 4.0)",
+          },
+          // TODO — user: the analyst with an answer showing (the live site's
+          // couldn't answer when these were taken)
+          {
+            pending: "birdbrained-analyst",
+            caption: "The AI analyst's answer, with its evidence and how confident it is",
+          },
+        ],
+      },
+      {
+        // TODO — user: add the photo to src/assets/projects, import it above,
+        // and swap `pending` for `image`
+        title: "At HackPrinceton",
+        figures: [{ pending: "birdbrained-team", caption: "The team at HackPrinceton" }],
+      },
+    ],
     highlights: [
-      "Built a 3D globe that visualizes population shifts for 160 bird species across 600 states and provinces in 84 countries, merging eBird/iNaturalist (GBIF), USGS Breeding Bird Survey and NOAA climate data from 2010 to 2025.",
-      "Corrected sighting trends for the ~10× growth in birders and flagged statistically unclear regions; an AI analyst explains each trend and anomaly as hypotheses with evidence and confidence levels.",
+      "Built the data pipeline for 160 bird species in 600 states and provinces across 84 countries, combining 2010–2025 eBird and iNaturalist sightings (through GBIF) with the USGS Breeding Bird Survey and NOAA climate data.",
+      "Corrected the trends for the roughly 10× growth in birding records, used each place's own breeding season, and flagged trends that aren't statistically clear.",
+      "Built the FastAPI backend and an AI analyst that checks the data with 8 tools. It gives possible causes with evidence and a confidence level, and any evidence citing a tool it never ran is removed.",
+      "Built the landing page, where scrolling flies a bird from the title into the globe, and the globe's two illustrated looks, painted from coastline data.",
     ],
   },
   {

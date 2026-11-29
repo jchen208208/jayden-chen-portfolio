@@ -948,6 +948,50 @@ body {
   box-shadow: 0 0 0 1px rgb(255 255 255 / 0.18);
 }
 
+/* the demo video (`ProjectVideo`): its picture, with a square play button
+   like the window's, until it's played. The button is in the corner, clear
+   of a title in the middle and of any black bar along the bottom. */
+.proj-video {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  background: #000;
+}
+.proj-play {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+  outline: none;
+}
+.proj-play-mark {
+  position: absolute;
+  bottom: 2.75rem;
+  left: 1.25rem;
+  display: grid;
+  place-items: center;
+  width: 4.5rem;
+  height: 4.5rem;
+  border: 4px solid var(--glow);
+  background: #000;
+  color: var(--glow);
+  transition:
+    background 200ms ease-out,
+    color 200ms ease-out;
+}
+.proj-play:hover .proj-play-mark,
+.proj-play:focus-visible .proj-play-mark {
+  background: var(--glow);
+  color: #000;
+}
+/* inside the edge, since the figure clips what's outside it */
+.proj-play:focus-visible::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 3px solid var(--glow);
+}
+
 /* A project's build as a timeline (`timeline/ProjectTimeline`). It breaks out
    of the page's column to span the screen: SPARC's LED strip, a light per
    stage, with the chosen stage's story under it. Greys are the desk's; the

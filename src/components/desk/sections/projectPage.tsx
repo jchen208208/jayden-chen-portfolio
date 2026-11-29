@@ -7,6 +7,7 @@ import FocusFrame from "@/components/focus/FocusFrame";
 import { PROJECTS } from "@/lib/site";
 import { takeFromList } from "@/lib/experienceNav";
 import { ProjectTimeline } from "./timeline/ProjectTimeline";
+import { ProjectVideo } from "./projectVideo";
 import { ProjectWindow } from "./projects";
 import { Bullets, CardLink, ShotPlaceholder } from "./shared";
 
@@ -22,8 +23,9 @@ const LIGHT_ON_DELAY_MS = 320;
  * `/projects` otherwise.
  *
  * The project's window comes up lit as the page opens — the card's hover
- * carried through. Then the name and dates, what was done, its sets of
- * pictures, the tools, and links out if there are any.
+ * carried through. Then the name and dates, the demo video if there is one,
+ * what was done, its sets of pictures, the tools, and links out if there are
+ * any.
  */
 export function ProjectPage({ slug }: { slug: string }) {
   const router = useRouter();
@@ -76,6 +78,13 @@ export function ProjectPage({ slug }: { slug: string }) {
           <section className="flex flex-col gap-3">
             <h2 className="text-xs uppercase tracking-wide text-white/50">Abstract</h2>
             <p className="text-base leading-relaxed text-white/75">{project.abstract}</p>
+          </section>
+        )}
+
+        {project.video && (
+          <section className="flex flex-col gap-4">
+            <h2 className="text-xs uppercase tracking-wide text-white/50">Demo video</h2>
+            <ProjectVideo video={project.video} name={project.name} />
           </section>
         )}
 
