@@ -5,7 +5,6 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 import { PROJECTS, type Project } from "@/lib/site";
 import { markFromList } from "@/lib/experienceNav";
-import { RotomWindow } from "./rotomWindow";
 import { CardLink, Meta, ShotPlaceholder, type SectionCard } from "./shared";
 
 /**
@@ -16,10 +15,6 @@ import { CardLink, Meta, ShotPlaceholder, type SectionCard } from "./shared";
  * Olson's portfolio (`.proj-*` in globals.css has the timings). Like
  * Experience it sits in the page rather than a window of its own, and its
  * cards drop in one after another (`.exp-row`).
- *
- * RotomShell's card has the app's own window, the Rotom Dex, in place of
- * the program window (`RotomWindow`), in a box the program window's shape so
- * the names under the cards still line up.
  *
  * The card shows only the picture, name and dates; every project has its own
  * page (`/projects/{slug}`, `ProjectPage`) with the bullets and tools, and its
@@ -84,13 +79,7 @@ export function ProjectWindow({
 function ProjectCard({ project: p, index }: { project: Project; index: number }) {
   const face = (
     <>
-      {p.frame === "rotom-dex" ? (
-        <div className="rotom-slot">
-          <RotomWindow project={p} sizes="(min-width: 640px) 10rem, 45vw" />
-        </div>
-      ) : (
-        <ProjectWindow project={p} sizes="(min-width: 640px) 24rem, 100vw" />
-      )}
+      <ProjectWindow project={p} sizes="(min-width: 640px) 24rem, 100vw" />
       <h3 className="proj-title mt-3 font-title text-xl uppercase leading-tight tracking-wide text-white">
         {p.name}
       </h3>

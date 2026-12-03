@@ -13,11 +13,12 @@ const PATHS = toPaths(ROTOM_DEX);
 const share = (v: number, of: number) => `${(v / of) * 100}%`;
 
 /**
- * RotomShell's picture in its own window, the Rotom Dex, in place of the
- * program window the other projects use (`ProjectWindow`). The picture sits
- * in the Dex's screen, under the art, which rounds its corners. Like the
- * program window it's dim until lit: on its page (`.proj-lit`), and on its
- * card in the Projects grid when hovered, where it hops and swings the same.
+ * RotomShell's own page shows it in its app's window, the Rotom Dex, in
+ * place of the program window the other projects use (`ProjectWindow`; its
+ * card in the Projects grid keeps that). The Dex is pixel art in the theme's
+ * light (`rotomDexArt.ts`). The picture (`pageImage`, the app's own screen)
+ * sits in the Dex's screen, under the art, which rounds its corners. Dim
+ * until the page lights it (`.proj-lit`), like the program window.
  */
 export function RotomWindow({
   project: p,
@@ -39,9 +40,9 @@ export function RotomWindow({
   return (
     <div className="rotom-window" style={{ aspectRatio: `${W} / ${H}` }}>
       <div className="rotom-screen" style={screen}>
-        {p.image ? (
+        {p.pageImage ? (
           <Image
-            src={p.image}
+            src={p.pageImage}
             alt={p.name}
             fill
             loading={eager ? "eager" : undefined}
@@ -49,16 +50,11 @@ export function RotomWindow({
             className="object-cover"
           />
         ) : (
-          <ShotPlaceholder slug={p.slug} />
+          <ShotPlaceholder slug={`${p.slug}-screen`} />
         )}
         <div className="proj-shade" />
       </div>
-      <svg
-        aria-hidden
-        viewBox={`0 0 ${W} ${H}`}
-        shapeRendering="crispEdges"
-        className="rotom-art"
-      >
+      <svg aria-hidden viewBox={`0 0 ${W} ${H}`} shapeRendering="crispEdges" className="rotom-art">
         {PATHS.map((stroke) => (
           <path key={stroke.letter} d={stroke.d} fill={INK[stroke.letter]} />
         ))}

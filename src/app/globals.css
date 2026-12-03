@@ -942,11 +942,10 @@ body {
   transition: opacity 500ms ease-out;
 }
 
-/* RotomShell's window, the Rotom Dex (`RotomWindow`): its picture in the
-   Dex's screen, under the pixel art. Its width is a whole multiple of the
-   art's 160 pixels, so every pixel is the same size (at most 640px, 4 each).
-   Dim until lit, like the program window, and on its card it hops and swings
-   the same on hover. */
+/* RotomShell's page: its app's window, the Rotom Dex (`RotomWindow`), its
+   picture in the Dex's screen, under the pixel art. Its width is a whole
+   multiple of the art's 160 pixels, so every pixel is the same size (at most
+   640px, 4 each). Dim until the page lights it, like the program window. */
 .rotom-window {
   position: relative;
   width: min(100%, 640px);
@@ -955,16 +954,6 @@ body {
   transition:
     translate 200ms var(--proj-ease),
     rotate 0s;
-}
-/* on a card: a box the program window's shape, so the name under it lines up
-   with the other cards' */
-.rotom-slot {
-  display: flex;
-  align-items: center;
-  aspect-ratio: 360 / 282;
-  /* the Dex is a touch taller than this box: it spills over evenly rather
-     than stretching the box and pushing the name down */
-  min-height: 0;
 }
 .rotom-screen {
   position: absolute;

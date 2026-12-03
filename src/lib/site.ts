@@ -19,6 +19,12 @@ import birdbrainedHeroShot from "@/assets/projects/birdbrained-hero.webp";
 import birdbrainedLandingShot from "@/assets/projects/birdbrained-landing.webp";
 import birdbrainedTemplatesShot from "@/assets/projects/birdbrained-templates.webp";
 import birdbrainedVideoPoster from "@/assets/projects/birdbrained-video.webp";
+import rotomshellFormsShot from "@/assets/projects/rotomshell-forms.webp";
+import rotomshellCardShot from "@/assets/projects/rotomshell-card.webp";
+import rotomshellHologramShot from "@/assets/projects/rotomshell-hologram.webp";
+import rotomshellMoodShot from "@/assets/projects/rotomshell-mood.webp";
+import rotomshellScreen from "@/assets/projects/rotomshell-screen.webp";
+import rotomshellWindowShot from "@/assets/projects/rotomshell-window.webp";
 import sparcBreadboardPhoto from "@/assets/projects/sparc-1.jpeg";
 import sparcPcbPhoto from "@/assets/projects/sparc-2.jpeg";
 import sparcEnclosurePhoto from "@/assets/projects/sparc-3.jpeg";
@@ -181,8 +187,12 @@ export type Project = {
    *  TODO — user: a screenshot or photo for each project */
   image?: StaticImageData;
   /** the window its picture is in on its own page: the program window
-   *  (`ProjectWindow`) unless it has one of its own */
-  frame?: "rotom-dex";
+   *  (`ProjectWindow`) unless it has its own. `rotom` is RotomShell's app's
+   *  window, the Rotom Dex (`RotomWindow`). Its card keeps the program window */
+  frame?: "rotom";
+  /** the picture on its own page, when it isn't the card's (what fits the
+   *  Dex's screen is just the app's screen) */
+  pageImage?: StaticImageData;
   /** the demo video, under the abstract on the project's own page */
   video?: Video;
   /** the pictures on the project's own page (`/projects/{slug}`), a section
@@ -346,12 +356,18 @@ export const PROJECTS: Project[] = [
   },
   {
     // TODO — user: confirm the abstract and bullets (written from the repo's
-    // commits, README and ROADMAP), and add screenshots from the Mac app —
-    // the shell is POSIX-only and the app macOS-only, so none were taken here
+    // commits, README and ROADMAP)
     slug: "rotomshell",
     name: "RotomShell",
     // its page shows it in the app's own window, the Rotom Dex (`RotomWindow`)
-    frame: "rotom-dex",
+    frame: "rotom",
+    // The pictures are screenshots of the app itself, run on Windows (MSYS2,
+    // with SIGWINCH ignored so a resize doesn't end the shell's read), so the
+    // text is in Windows' monospace font, not Menlo. The card has a screenshot of
+    // the app open over this site in Chrome; the page's Dex has just
+    // the app's screen, cut out by its layout.js.
+    image: rotomshellCardShot,
+    pageImage: rotomshellScreen,
     period: "June – Sept 2026",
     tags: ["C", "CMake", "POSIX", "termios", "Valgrind", "Electron", "xterm.js", "node-pty", "Ollama"],
     repo: "https://github.com/jchen208208/Rotom_Shell",
@@ -363,24 +379,20 @@ export const PROJECTS: Project[] = [
       "Built the terminal app in Electron and xterm.js, connected to the shell over a pseudo-terminal (node-pty). The window is shaped like a Rotom Dex, opens up into a full-screen hologram, and is controlled by the shell through its own escape codes.",
       "Added rotom commands: a chat that remembers the conversation, using a local model through Ollama, an explanation of each built-in command, a green or red flash for each command's result, and a switch between Rotom's six forms.",
     ],
-    // TODO — user: for each, add the screenshot to src/assets/projects, import
-    // it above, and swap `pending` for `image` (and give the project an
-    // `image` for its window and card)
     galleries: [
       {
         title: "The app",
         figures: [
-          { pending: "rotomshell-window", caption: "The terminal window, shaped like a Rotom Dex" },
+          { image: rotomshellWindowShot, caption: "The terminal window, shaped like a Rotom Dex" },
           {
-            pending: "rotomshell-hologram",
-            caption: "Full screen, as a hologram with Rotom floating over the terminal",
+            image: rotomshellHologramShot,
+            caption: "Full screen, as a hologram with Rotom floating over the terminal (rotom dex cd)",
           },
-          { pending: "rotomshell-convo", caption: "Chatting with Rotom through a local model (rotom convo)" },
           {
-            pending: "rotomshell-mood",
-            caption: "rotom mood: a green flash when a command works, and red when it fails",
+            image: rotomshellMoodShot,
+            caption: "rotom mood: a red flash after a command fails, and green after one works",
           },
-          { pending: "rotomshell-forms", caption: "rotom transform, switching between Rotom's forms" },
+          { image: rotomshellFormsShot, caption: "rotom transform wash: Rotom in its Wash form, one of six" },
         ],
       },
     ],
