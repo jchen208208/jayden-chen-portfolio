@@ -9,6 +9,7 @@ import { takeFromList } from "@/lib/experienceNav";
 import { ProjectTimeline } from "./timeline/ProjectTimeline";
 import { ProjectVideo } from "./projectVideo";
 import { ProjectWindow } from "./projects";
+import { RotomWindow } from "./rotomWindow";
 import { Bullets, CardLink, ShotPlaceholder } from "./shared";
 
 /** the window lights up this long after the page opens, once the page itself
@@ -23,7 +24,7 @@ const LIGHT_ON_DELAY_MS = 320;
  * `/projects` otherwise.
  *
  * The project's window comes up lit as the page opens — the card's hover
- * carried through. Then the name and dates, the demo video if there is one,
+ * carried through. (RotomShell's is the Rotom Dex, its app's own window.) Then the name and dates, the demo video if there is one,
  * what was done, its sets of pictures, the tools, and links out if there are
  * any.
  */
@@ -59,7 +60,11 @@ export function ProjectPage({ slug }: { slug: string }) {
     >
       <article className="flex flex-col gap-7 pb-6 font-mono text-white">
         <div className={`proj-card${lit ? " proj-lit" : ""}`}>
-          <ProjectWindow project={project} sizes="(min-width: 768px) 46rem, 100vw" eager file={false} />
+          {project.frame === "rotom-dex" ? (
+            <RotomWindow project={project} sizes="(min-width: 768px) 17rem, 45vw" eager />
+          ) : (
+            <ProjectWindow project={project} sizes="(min-width: 768px) 46rem, 100vw" eager file={false} />
+          )}
         </div>
 
         <header className="flex flex-col gap-3">

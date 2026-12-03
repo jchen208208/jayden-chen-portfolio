@@ -180,6 +180,9 @@ export type Project = {
    *  — a placeholder stands in until there is one.
    *  TODO — user: a screenshot or photo for each project */
   image?: StaticImageData;
+  /** the window its picture is in on its own page: the program window
+   *  (`ProjectWindow`) unless it has one of its own */
+  frame?: "rotom-dex";
   /** the demo video, under the abstract on the project's own page */
   video?: Video;
   /** the pictures on the project's own page (`/projects/{slug}`), a section
@@ -342,13 +345,44 @@ export const PROJECTS: Project[] = [
     ],
   },
   {
-    slug: "shell",
-    name: "Custom Unix Shell",
+    // TODO — user: confirm the abstract and bullets (written from the repo's
+    // commits, README and ROADMAP), and add screenshots from the Mac app —
+    // the shell is POSIX-only and the app macOS-only, so none were taken here
+    slug: "rotomshell",
+    name: "RotomShell",
+    // its page shows it in the app's own window, the Rotom Dex (`RotomWindow`)
+    frame: "rotom-dex",
     period: "June – Sept 2026",
-    tags: ["C", "CMake", "POSIX", "termios", "Valgrind", "Electron", "React"],
+    tags: ["C", "CMake", "POSIX", "termios", "Valgrind", "Electron", "xterm.js", "node-pty", "Ollama"],
+    repo: "https://github.com/jchen208208/Rotom_Shell",
+    abstract:
+      "RotomShell is a Unix shell I wrote in C, with no shell libraries, running inside a terminal app shaped like a Rotom Dex. The first version came from working through CodeCrafters' “Build your own Shell” challenge. After that I kept building on my own, adding command chaining with ;, && and ||, exit codes through $?, and a desktop app for the shell to run in. Rotom lives in the app too: you can chat with it through a local AI model, ask it to explain any built-in command, have it flash green or red after each command, or switch it between its six forms.",
     highlights: [
-      "Built a Unix shell in C with standard built-in commands, custom built-ins, process forking, and manual memory management with no memory leaks using Valgrind.",
-      "Designed a Pokémon-themed frontend with various animation features that creates an interactive environment for the shell's user.",
+      "Wrote a Unix shell in C with no shell libraries: built-in commands, PATH lookup with fork and execv, pipelines of any length, output redirection, background jobs, variables, and ;, && and ||, with manual memory management checked leak-free with Valgrind.",
+      "Hand-wrote the line editor on raw-mode termios, with tab completion for commands, files and custom completion scripts, arrow-key history and cursor movement, and history saved to a file.",
+      "Built the terminal app in Electron and xterm.js, connected to the shell over a pseudo-terminal (node-pty). The window is shaped like a Rotom Dex, opens up into a full-screen hologram, and is controlled by the shell through its own escape codes.",
+      "Added rotom commands: a chat that remembers the conversation, using a local model through Ollama, an explanation of each built-in command, a green or red flash for each command's result, and a switch between Rotom's six forms.",
+    ],
+    // TODO — user: for each, add the screenshot to src/assets/projects, import
+    // it above, and swap `pending` for `image` (and give the project an
+    // `image` for its window and card)
+    galleries: [
+      {
+        title: "The app",
+        figures: [
+          { pending: "rotomshell-window", caption: "The terminal window, shaped like a Rotom Dex" },
+          {
+            pending: "rotomshell-hologram",
+            caption: "Full screen, as a hologram with Rotom floating over the terminal",
+          },
+          { pending: "rotomshell-convo", caption: "Chatting with Rotom through a local model (rotom convo)" },
+          {
+            pending: "rotomshell-mood",
+            caption: "rotom mood: a green flash when a command works, and red when it fails",
+          },
+          { pending: "rotomshell-forms", caption: "rotom transform, switching between Rotom's forms" },
+        ],
+      },
     ],
   },
   {
