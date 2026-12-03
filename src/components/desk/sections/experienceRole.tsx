@@ -24,8 +24,9 @@ const COLOUR_ON_DELAY_MS = 320;
  *
  * The picture comes up into colour as the page opens — the hover from the
  * list carried through. Then the title, where and when, the one-line lead,
- * the story if there is one, the paper in full for a research role
- * (`research/ResearchSections`), what was done, the tools, a link out if the
+ * the story if there is one, what was done (and, for a research role, what
+ * comes next), the paper for a research role (`research/ResearchSections`),
+ * the tools, a link out if the
  * work is live, and the neighbouring roles. The page route keys this by
  * slug, so moving to a neighbour starts the page (and the colour) afresh.
  */
@@ -48,6 +49,8 @@ export function RolePage({ slug }: { slug: string }) {
   }, []);
 
   const meta = [role.project, role.place].filter(Boolean).join(" · ");
+  // a research role ends its bullets with what comes next
+  const bullets = role.paper ? [...role.bullets, role.paper.next] : role.bullets;
 
   return (
     <FocusFrame
@@ -90,14 +93,14 @@ export function RolePage({ slug }: { slug: string }) {
           </p>
         ))}
 
-        {role.paper && <ResearchSections paper={role.paper} />}
-
-        {role.bullets.length > 0 && (
+        {bullets.length > 0 && (
           <section className="flex flex-col gap-3">
             <h2 className="text-xs uppercase tracking-wide text-white/50">What I did</h2>
-            <Bullets items={role.bullets} large />
+            <Bullets items={bullets} large />
           </section>
         )}
+
+        {role.paper && <ResearchSections paper={role.paper} />}
 
         {role.stack && (
           <section className="flex flex-col gap-2">

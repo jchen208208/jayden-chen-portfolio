@@ -1,16 +1,16 @@
 "use client";
 
-import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import FocusFrame from "@/components/focus/FocusFrame";
 import { PROJECTS } from "@/lib/site";
 import { takeFromList } from "@/lib/experienceNav";
+import { FigureList } from "./FigureList";
 import { ProjectTimeline } from "./timeline/ProjectTimeline";
 import { ProjectVideo } from "./projectVideo";
 import { ProjectWindow } from "./projects";
 import { RotomWindow } from "./rotomWindow";
-import { Bullets, CardLink, ShotPlaceholder } from "./shared";
+import { Bullets, CardLink } from "./shared";
 
 /** the window lights up this long after the page opens, once the page itself
  *  is in view */
@@ -116,34 +116,7 @@ export function ProjectPage({ slug }: { slug: string }) {
                 <CardLink href={gallery.link.href}>{gallery.link.label}</CardLink>
               </p>
             )}
-            <ol className="flex flex-col gap-8">
-              {gallery.figures.map((fig, i) => (
-                <li key={fig.caption}>
-                  <figure className="flex flex-col gap-3">
-                    <div className="proj-figure">
-                      {fig.image ? (
-                        <Image
-                          src={fig.image}
-                          alt={fig.caption}
-                          sizes="(min-width: 768px) 46rem, 100vw"
-                          className="h-auto w-full"
-                        />
-                      ) : (
-                        <div className="aspect-[16/10]">
-                          <ShotPlaceholder slug={fig.pending} />
-                        </div>
-                      )}
-                    </div>
-                    <figcaption className="flex items-baseline gap-3 text-sm text-white/75">
-                      <span className="font-screen text-xl leading-none text-[var(--glow)]">
-                        {String(i + 1).padStart(2, "0")}
-                      </span>
-                      {fig.caption}
-                    </figcaption>
-                  </figure>
-                </li>
-              ))}
-            </ol>
+            <FigureList figures={gallery.figures} />
           </section>
         ))}
 
