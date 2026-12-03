@@ -6,6 +6,8 @@
  */
 
 import type { StaticImageData } from "next/image";
+import { FINDVER_PAPER } from "@/lib/findver";
+import type { ResearchPaper } from "@/lib/research";
 import { SPARC_TIMELINE, type TimelineStage } from "@/lib/sparcTimeline";
 import c3mPhoto from "@/assets/experience/c3m.jpeg";
 import findverPhoto from "@/assets/experience/findver.jpeg";
@@ -459,6 +461,9 @@ export type Role = {
    *  (a 4:3 photo loses a little off its top and bottom) — a placeholder
    *  stands in until there is one */
   image?: StaticImageData;
+  /** the paper behind a research role: its page shows it in full
+   *  (`sections/research/`) between the lead and the bullets */
+  paper?: ResearchPaper;
 };
 
 /** In résumé order, lead role first. Bullets are the résumé's own words.
@@ -468,6 +473,7 @@ export const EXPERIENCE: Role[] = [
     slug: "findver",
     project: "FinDVer",
     image: findverPhoto,
+    paper: FINDVER_PAPER,
     blurb: "Financial claim verification: a multi-agent pipeline that matches cloud-only accuracy at about half the cost",
     role: "Lead Student Researcher/First Author",
     place: "Supervised by Prof. Zhen Bi, Huzhou Normal University",

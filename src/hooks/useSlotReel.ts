@@ -47,21 +47,23 @@ export const SCREEN_REEL: ReelTiming = {
 
 /** what the reels spin through */
 const GLYPHS = "abcdefghijklmnopqrstuvwxyz0123456789#$%&*+=?";
+/** just digits, for a figure that should only ever show numbers */
+export const DIGITS = "0123456789";
 /** what holds still unless told otherwise */
 const FIXED = /[^a-z0-9]/i;
 
-function pick(rnd: () => number, avoid: string) {
+function pick(rnd: () => number, avoid: string, glyphs = GLYPHS) {
   let c = avoid;
-  while (avoid.includes(c)) c = GLYPHS[Math.floor(rnd() * GLYPHS.length)];
+  while (avoid.includes(c)) c = glyphs[Math.floor(rnd() * glyphs.length)];
   return c;
 }
 
 /** the same scramble of `word` every render, server and client alike */
-function seededScramble(word: string, fixed: RegExp) {
+function seededScramble(word: string, fixed: RegExp, glyphs = GLYPHS) {
   let seed = 0;
   for (const ch of word) seed = (seed * 31 + ch.charCodeAt(0)) | 0;
   const rnd = mulberry32(seed);
-  return [...word].map((ch) => (fixed.test(ch) ? ch : pick(rnd, ch))).join("");
+  return [...word].map((ch) => (fixed.test(ch) ? ch : pick(rnd, ch, glyphs))).join("");
 }
 
 /**
@@ -71,7 +73,8 @@ function seededScramble(word: string, fixed: RegExp) {
  *
  * `startScrambled` renders a seeded scramble before the first spin rather
  * than the word, so a spin that plays on load doesn't flash the answer first
- * (the server renders the same scramble).
+ * (the server renders the same scramble). `glyphs` is what the reels spin
+ * through (letters, digits and a few signs unless told otherwise).
  */
 export function useSlotReel(
   word: string,
@@ -80,15 +83,16 @@ export function useSlotReel(
     startScrambled = false,
     timing = SCREEN_REEL,
     fixed = FIXED,
-  }: { play: number; startScrambled?: boolean; timing?: ReelTiming; fixed?: RegExp },
+    glyphs = GLYPHS,
+  }: { play: number; startScrambled?: boolean; timing?: ReelTiming; fixed?: RegExp; glyphs?: string },
 ) {
   const reduced = usePrefersReducedMotion();
-  const [shown, setShown] = useState(() => (startScrambled ? seededScramble(word, fixed) : word));
+  const [shown, setShown] = useState(() => (startScrambled ? seededScramble(word, fixed, glyphs) : word));
 
   useEffect(() => {
     if (reduced || play <= 0) return;
     const { firstLandMs, landWindowMs, jitterMs, fastMs, slowMs, decelMs } = timing;
-    const chars = [...seededScramble(word, fixed)];
+    const chars = [...seededScramble(word, fixed, glyphs)];
     const spins = [...word].map((ch) => !fixed.test(ch));
     const reels = spins.flatMap((s, i) => (s ? [i] : []));
     const n = reels.length;
@@ -123,7 +127,7 @@ export function useSlotReel(
         spinning = true;
         if (t < nextSwap[i]) continue;
         // never its own letter while spinning, so the landing is what shows it
-        chars[i] = pick(Math.random, chars[i] + word[i]);
+        chars[i] = pick(Math.random, chars[i] + word[i], glyphs);
         changed = true;
         const p = Math.min(1, Math.max(0, (t - (land[i] - decelMs)) / decelMs));
         nextSwap[i] = t + fastMs + (slowMs - fastMs) * p * p;
@@ -137,7 +141,7 @@ export function useSlotReel(
       // cut short, a spin settles on the word rather than freezing mid-reel
       setShown(word);
     };
-  }, [word, play, reduced, timing, fixed]);
+  }, [word, play, reduced, timing, fixed, glyphs]);
 
   return reduced ? word : shown;
 }

@@ -7,6 +7,7 @@ import FocusFrame from "@/components/focus/FocusFrame";
 import { EXPERIENCE } from "@/lib/site";
 import { takeFromList } from "@/lib/experienceNav";
 import { RoleShot } from "./experience";
+import { ResearchSections } from "./research/ResearchSections";
 import { Bullets, CardLink } from "./shared";
 
 /** the picture comes up into colour this long after the page opens, once
@@ -23,7 +24,8 @@ const COLOUR_ON_DELAY_MS = 320;
  *
  * The picture comes up into colour as the page opens — the hover from the
  * list carried through. Then the title, where and when, the one-line lead,
- * the story if there is one, what was done, the tools, a link out if the
+ * the story if there is one, the paper in full for a research role
+ * (`research/ResearchSections`), what was done, the tools, a link out if the
  * work is live, and the neighbouring roles. The page route keys this by
  * slug, so moving to a neighbour starts the page (and the colour) afresh.
  */
@@ -87,6 +89,8 @@ export function RolePage({ slug }: { slug: string }) {
             {p}
           </p>
         ))}
+
+        {role.paper && <ResearchSections paper={role.paper} />}
 
         {role.bullets.length > 0 && (
           <section className="flex flex-col gap-3">
