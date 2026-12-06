@@ -21,7 +21,15 @@ import birdbrainedHeroShot from "@/assets/projects/birdbrained-hero.webp";
 import birdbrainedLandingShot from "@/assets/projects/birdbrained-landing.webp";
 import birdbrainedTemplatesShot from "@/assets/projects/birdbrained-templates.webp";
 import birdbrainedVideoPoster from "@/assets/projects/birdbrained-video.webp";
+import catapultBounceShot from "@/assets/projects/catapult-bounce.webp";
+import catapultHeroShot from "@/assets/projects/catapult-hero.webp";
+import catapultPickerShot from "@/assets/projects/catapult-picker.webp";
+import catapultPullShot from "@/assets/projects/catapult-pull.webp";
+import catapultStoppedShot from "@/assets/projects/catapult-stopped.webp";
+import catapultTitleShot from "@/assets/projects/catapult-title.webp";
 import cSpaceEmailShot from "@/assets/projects/c-space-email.webp";
+import cSpaceExteriorPhoto from "@/assets/projects/c-space-exterior.webp";
+import cSpaceInteriorPhoto from "@/assets/projects/c-space-interior.webp";
 import rotomshellFormsShot from "@/assets/projects/rotomshell-forms.webp";
 import rotomshellCardShot from "@/assets/projects/rotomshell-card.webp";
 import rotomshellHologramShot from "@/assets/projects/rotomshell-hologram.webp";
@@ -245,6 +253,8 @@ export const PROJECTS: Project[] = [
     tags: ["Python", "Flask", "SQLite", "RFID"],
     // the résumé's link (the local clone's remote is still ECE198-project)
     repo: "https://github.com/jchen208208/C-Space",
+    // the station's face, cut to the window's 344:238 from the user's photo
+    image: cSpaceExteriorPhoto,
     abstract:
       "C-Space replaces the paper exercise logs at CCCARE, which runs supervised exercise programs for older adults, including people with cancer. Each participant taps an RFID card at a station, sees their next exercise with the sets, reps and load their plan calls for, and logs what they actually did, one set at a time. Staff use a web app to see each participant's history, edit their plans, and get flags when it's time to raise a load or bring in new exercises. We built it as a team for ECE 198 at Waterloo. Out of the whole first-year ECE class of 2031, about 360 students, Prof. Saini picked our project for CCCARE's clinical exercise team to see. I built the staff app and the REST API the station talks to.",
     galleries: [
@@ -262,17 +272,18 @@ export const PROJECTS: Project[] = [
         ],
       },
       {
-        // TODO — user: add each photo or screenshot to src/assets/projects,
-        // import it above, and swap `pending` for `image`
+        // the outside is the window up top
         title: "The station",
         figures: [
           {
-            pending: "c-space-station",
-            caption: "The tap-in station: tap a card, see the next exercise, and log each set",
+            image: cSpaceInteriorPhoto,
+            caption: "Inside the station: the wiring from the Arduino UNO Q and breadboard up to the screens on the lid",
           },
         ],
       },
       {
+        // TODO — user: add each screenshot to src/assets/projects, import it
+        // above, and swap `pending` for `image`
         title: "The staff app",
         figures: [
           { pending: "c-space-patients", caption: "The list of participants" },
@@ -457,16 +468,6 @@ export const PROJECTS: Project[] = [
     ],
   },
   {
-    slug: "catapult",
-    name: "Catapult Physics Simulator",
-    period: "August – September 2026",
-    tags: ["Python", "JavaScript", "HTML/CSS"],
-    highlights: [
-      "Wrote a projectile physics engine from scratch; models launch mechanics, velocity, gravity/drag with real-time trajectory rendering.",
-      "Adopted by 2 of my high school physics teachers who use it in their classes to demonstrate projectile motion.",
-    ],
-  },
-  {
     slug: "tictactoe",
     name: "Tic-Tac-Toe Engine → Neural Network",
     period: "March – May 2026",
@@ -484,6 +485,47 @@ export const PROJECTS: Project[] = [
     highlights: [
       "Building a convolutional neural network (CNN) that treats the Minesweeper board as an image, using convolutional layers so the model learns local number-to-mine patterns rather than memorizing board positions.",
       "Built a graphical board interface that shows the network's predictions in real time.",
+    ],
+  },
+  {
+    // TODO — user: confirm the abstract and captions (written from the repo's
+    // README and code)
+    slug: "catapult",
+    name: "Catapult Physics Simulator",
+    period: "August – September 2026",
+    tags: ["Python", "Pygame", "Pygbag"],
+    demo: "https://sandmanfan.itch.io/catapult-simulation",
+    // Screenshots of the game itself, run from its source with scripted input,
+    // each pixel doubled (it draws at 1100×620). The hero stops above the
+    // controls box, whose → arrows the default font can't draw.
+    image: catapultHeroShot,
+    abstract:
+      "I wrote this catapult simulation by hand in Python with Pygame, physics engine included, and did all the drafting and calculations for it myself. You pull the arm back and let go. The arm swings forward like a damped spring, and the launch speed comes from the energy of the falling counterweight. Once the load leaves the basket it flies under gravity and air drag, then bounces and rolls to a stop. There are six things to throw, from a soccer ball to an anvil, each with its own mass, drag and bounce. It runs in the browser on itch.io.",
+    highlights: [
+      "Hand-wrote the simulation and its physics engine in Python with Pygame, doing all the drafting and calculations myself: the counterweight launch, the arm's swing as a damped oscillator, and flight with gravity, air drag, bounces and rolling friction.",
+      "Adopted by 2 of my high school physics teachers who use it in their classes to demonstrate projectile motion.",
+    ],
+    galleries: [
+      {
+        title: "The simulation",
+        link: { href: "https://sandmanfan.itch.io/catapult-simulation", label: "Play it on itch.io ↗" },
+        figures: [
+          { image: catapultTitleShot, caption: "The title screen: projectile-motion equations chalked on graph paper" },
+          {
+            image: catapultPickerShot,
+            caption: "Six things to throw, each with its own mass, drag and bounce",
+          },
+          {
+            image: catapultPullShot,
+            caption: "Pulling the arm back, with the launch speed worked out live from the counterweight's drop",
+          },
+          { image: catapultBounceShot, caption: "A soccer ball bouncing along, its path traced behind it" },
+          {
+            image: catapultStoppedShot,
+            caption: "Where the watermelon stopped, with the throw's distance, height, time and impact speed",
+          },
+        ],
+      },
     ],
   },
 ];
