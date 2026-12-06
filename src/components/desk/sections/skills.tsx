@@ -47,7 +47,7 @@ import type { CardLayout, CardOptions, SectionCard } from "./shared";
 /** design space the overlay's layout is drawn in — scaled down to fit */
 const ROW_DESIGN = { w: 1400, h: 560 };
 /** the stacked layout's design width, and its height in the same units */
-const STACK_DESIGN = { w: 560, h: 1250 };
+const STACK_DESIGN = { w: 560, h: 1640 };
 /** a standard (logo) sticker's width, in design units */
 const STICKER = 90;
 /** how far the art sits in from the sticker's edge, as a share of it — logos
@@ -66,17 +66,22 @@ const NAME_GAP = 14;
 
 /** where each group sits: `cx`/`cy` as % of the space, `dx` a nudge in
  *  design units, `spin` where round the ellipse its first sticker goes
- *  (deg, -90 = straight up) — and the ellipse its stickers ring round on */
-type Spot = { cx: number; cy: number; dx: number; spin: number };
+ *  (deg, -90 = straight up), `rx`/`ry` a bigger ellipse for that group
+ *  alone — and the ellipse its stickers ring round on */
+type Spot = { cx: number; cy: number; dx: number; spin: number; rx?: number; ry?: number };
 const LAYOUTS: Record<CardLayout, { spots: Spot[]; rx: number; ry: number }> = {
   // Languages top centre, the other two in the bottom corners
   row: {
     spots: [
       { cx: 50, cy: 26.5, dx: 0, spin: -90 },
-      { cx: 20, cy: 66, dx: 0, spin: -90 },
-      // four stickers, two of them big photos — set on the diagonals so
-      // none crowds the label's ends
-      { cx: 81, cy: 73, dx: 0, spin: -45 },
+      // eight stickers: turned half a step so four sit above the label and
+      // four below, none on its ends — on a taller ellipse, since evenly
+      // spaced angles bunch up at a flat one's ends
+      { cx: 20, cy: 62.5, dx: 20, spin: -67.5, ry: 165 },
+      // five stickers, three of them big photos: the iron straight up, the
+      // two small logos at the label's ends — up into the empty corner,
+      // with the height to clear the label
+      { cx: 81, cy: 64, dx: -20, spin: -90, ry: 150 },
     ],
     rx: 254,
     ry: 108,
@@ -84,9 +89,11 @@ const LAYOUTS: Record<CardLayout, { spots: Spot[]; rx: number; ry: number }> = {
   // one under another, each knocked a little off centre
   stack: {
     spots: [
-      { cx: 50, cy: 17, dx: -40, spin: -90 },
-      { cx: 50, cy: 50, dx: 40, spin: -90 },
-      { cx: 50, cy: 83, dx: -20, spin: -45 },
+      { cx: 50, cy: 13.5, dx: -40, spin: -90 },
+      // the labels are as wide as the ring here, so the stickers near their
+      // ends need a bigger one to clear them
+      { cx: 50, cy: 46.5, dx: 40, spin: -67.5, ry: 235 },
+      { cx: 50, cy: 84, dx: 0, spin: -90, rx: 220, ry: 200 },
     ],
     // narrow enough for a phone, so tall enough to clear the wide labels
     rx: 175,
@@ -476,8 +483,8 @@ function StickerBoard({ layout }: { layout: CardLayout }) {
                   <Sticker
                     key={item.name}
                     item={item}
-                    left={`calc(${spot.cx}% + ${ds(spot.dx + nx + Math.cos(angle) * rx * reach)})`}
-                    top={`calc(${spot.cy}% + ${ds(ny + Math.sin(angle) * ry * reach)})`}
+                    left={`calc(${spot.cx}% + ${ds(spot.dx + nx + Math.cos(angle) * (spot.rx ?? rx) * reach)})`}
+                    top={`calc(${spot.cy}% + ${ds(ny + Math.sin(angle) * (spot.ry ?? ry) * reach)})`}
                     tilt={tilt}
                     delay={at + 150 + i * 90}
                     raise={raise}

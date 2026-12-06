@@ -86,7 +86,7 @@ export const RESUME_PDF = {
   /** filename for the download; matches the file so both paths agree */
   filename: "jayden_chen_resume.pdf",
   /** shown under the heading — bump when the PDF is replaced */
-  updated: "September 2026",
+  updated: "December 2026",
   pageAspect: "8.5 / 11",
 } as const;
 
@@ -230,6 +230,49 @@ export const PROJECTS: Project[] = [
     highlights: [
       "Developing an embedded-system device mapping hand gestures to audio playback controls using a light sensor with an ESP32 MCU.",
       "Designed a custom 2-layer PCB in KiCad and a 3D-printed enclosure in Fusion 360, advancing the project through many stages from breadboard components to now a working and tested MVP ready for production and scaling.",
+    ],
+  },
+  {
+    // TODO — user: placeholder page. Confirm the abstract (written from the
+    // repo's workflow.md and commits), and add the pictures. In the repo, the
+    // user built the staff app, the API and the station simulator; teammates
+    // built the station hardware and the first database models. The team's
+    // size and names aren't known, so the page names no teammates.
+    slug: "c-space",
+    name: "C-Space: RFID Exercise Tracker",
+    period: "Sept 2026 – Present",
+    tags: ["Python", "Flask", "SQLite", "RFID"],
+    // the résumé's link (the local clone's remote is still ECE198-project)
+    repo: "https://github.com/jchen208208/C-Space",
+    abstract:
+      "C-Space replaces the paper exercise logs at CCCARE, which runs supervised exercise programs for older adults, including people with cancer. Each participant taps an RFID card at a station, sees their next exercise with the sets, reps and load their plan calls for, and logs what they actually did, one set at a time. Staff use a web app to see each participant's history, edit their plans, and get flags when it's time to raise a load or bring in new exercises. We built it as a team for ECE 198 at Waterloo, and our professor chose it, out of about 360 first-year ECE students, as the project to present to CCCARE's clinical exercise team. I built the staff app and the REST API the station talks to.",
+    galleries: [
+      {
+        // TODO — user: add each photo or screenshot to src/assets/projects,
+        // import it above, and swap `pending` for `image`
+        title: "The station",
+        figures: [
+          {
+            pending: "c-space-station",
+            caption: "The tap-in station: tap a card, see the next exercise, and log each set",
+          },
+        ],
+      },
+      {
+        title: "The staff app",
+        figures: [
+          { pending: "c-space-patients", caption: "The list of participants" },
+          {
+            pending: "c-space-patient",
+            caption: "A participant's page, with their plan, their flags and the sessions they've logged",
+          },
+        ],
+      },
+    ],
+    highlights: [
+      "Co-designed an RFID tap-in station and staff app to replace paper exercise logs for CCCARE's older adult and cancer patients.",
+      "Selected by the professor out of ~360 first-year ECE students as the project to present to CCCARE's clinical exercise team.",
+      "Built the Flask staff app and REST API; an RFID tap loads each participant's next exercise and logs every set to the database.",
     ],
   },
   {
