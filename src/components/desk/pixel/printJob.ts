@@ -29,7 +29,7 @@ const PARK_MS = 600;
 /** reduced motion: the head stays home and each row appears whole */
 const ROW_MS = 140;
 /** a fresh cell's cooling, from the light to grey — through these shades */
-const HOT_MS = 360;
+const HOT_MS = 200;
 const COOLING = ["x", "y", "z"] as const;
 
 /** a point on the head's path: where it is (its offset from home, in art

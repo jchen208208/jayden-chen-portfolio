@@ -11,6 +11,7 @@ import {
 } from "./pixel/deskArt";
 import { DESK_FILL, type Cells } from "./pixel/palette";
 import PcFanLights from "./PcFanLights";
+import PrinterJob from "./PrinterJob";
 
 /**
  * "The Desk" — Jayden's setup as pixel art, in the lotus's style
@@ -28,10 +29,13 @@ import PcFanLights from "./PcFanLights";
  *
  * The still scene is one image, drawn with its pixels kept square and sharp
  * at any size. Over it, in the theme's light, go the parts that change: the
- * lamp's bulb and pull chain, the PC's fans and power button (all switched in
- * `DeskScene`), and the notes rising off the speaker. Each screen's glass is
+ * lamp's bulb and pull chain, the PC's fans and power button, the 3D
+ * printer's head, rail and vase and the dial that sets it printing (all
+ * switched in `DeskScene`), and the notes rising off the speaker. Each screen's glass is
  * left open: what's on it is an HTML layer over the desk (`DeskScene`).
  */
+
+const noop = () => {};
 
 /** pixels to draw, one path per colour */
 function Pixels({ cells }: { cells: Cells }) {
@@ -43,8 +47,20 @@ export default function DeskSvg({
   lampOn = false,
   chainPulled = false,
   pcFans = false,
+  printRun = 0,
+  printing = false,
+  reduced = false,
+  onPrinted,
 }: {
   className?: string;
+  /** which print this is — each one runs from the start */
+  printRun?: number;
+  /** the 3D printer is printing (`PrinterJob`) */
+  printing?: boolean;
+  /** reduced motion: the printer's head stays home while it prints */
+  reduced?: boolean;
+  /** the print's done */
+  onPrinted?: () => void;
   /** the PC's RGB fans are lit (`PcFanLights`) */
   pcFans?: boolean;
   /** lit, the bulb fills with the glow */
@@ -84,6 +100,7 @@ export default function DeskSvg({
         <PcFanLights on={pcFans} />
         {/* the fans' switch, in the light, lit while they're on */}
         <Pixels cells={pcFans ? POWER_ON : POWER_OFF} />
+        <PrinterJob key={printRun} printing={printing} reduced={reduced} onDone={onPrinted ?? noop} />
         {/* a couple of notes gliding up off the speaker and fading
             (`.speaker-note`, globals.css) — it's playing, and there to be
             played with */}

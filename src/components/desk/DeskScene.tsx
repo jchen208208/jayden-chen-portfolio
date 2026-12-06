@@ -215,6 +215,10 @@ const PC_IDLE_ON_MS: [number, number] = [12_000, 28_000];
 /** …and go dark again a while later */
 const PC_IDLE_OFF_MS: [number, number] = [8_000, 14_000];
 
+/** the 3D printer's dial — its print button (`DeskSvg`'s 5 × 5 pixels at
+ *  244–264, 616–636), with a hit box a little bigger all round */
+const PRINT_BUTTON_HIT: Rect = { x: 238, y: 610, w: 32, h: 32 };
+
 /** the speaker's popup, in desk units: how far it runs to the right from
  *  the speaker's left edge — out over the plant — and how far its bottom
  *  stands clear above the plant's tallest leaf, so it never covers it */
@@ -257,6 +261,9 @@ export default function DeskScene({
   const [lampOn, setLampOn] = useState(false);
   const [chainPulled, setChainPulled] = useState(false);
   const [pcFans, setPcFans] = useState(false);
+  // the 3D printer: which print it's on, and whether one's running
+  const [printRun, setPrintRun] = useState(0);
+  const [printing, setPrinting] = useState(false);
   const [origin, setOrigin] = useState({ x: 50, y: 50 });
   // How big the clicked screen's glass was on screen, as a fraction of the
   // viewport — the fullscreen content starts at this scale (roughly the
@@ -343,6 +350,9 @@ export default function DeskScene({
       // a long section may have been left scrolled down last time
       overlayRef.current?.scrollTo(0, 0);
       setOpenId(s.id);
+      // a print stops where it is (the printer back as it stands) rather
+      // than run on under the view
+      setPrinting(false);
 
       clearStageTimers();
       setStage("center");
@@ -450,6 +460,15 @@ export default function DeskScene({
     }, min + Math.random() * (max - min));
     return () => window.clearTimeout(id);
   }, [pcFans, reduced, openId]);
+
+  // The printer's dial starts a print; pressed mid-print, it does nothing —
+  // the print runs to the end. Prints only on a press, never by itself.
+  const startPrint = useCallback(() => {
+    if (printing) return;
+    setPrintRun((n) => n + 1);
+    setPrinting(true);
+  }, [printing]);
+  const printed = useCallback(() => setPrinting(false), []);
 
   const zoomed = openId !== null;
   // Experience and About run past the screen's bottom, so their overlay
@@ -683,6 +702,10 @@ export default function DeskScene({
             lampOn={lampOn}
             chainPulled={chainPulled}
             pcFans={pcFans}
+            printRun={printRun}
+            printing={printing}
+            reduced={reduced}
+            onPrinted={printed}
           />
           <button
             type="button"
@@ -701,6 +724,15 @@ export default function DeskScene({
             onMouseDown={(e) => e.preventDefault()}
             className="absolute cursor-pointer rounded-full outline-none"
             style={percentBox(PC_BUTTON_HIT)}
+          />
+          <button
+            type="button"
+            aria-label={printing ? "The 3D printer is printing" : "Print on the 3D printer"}
+            aria-disabled={printing}
+            onClick={startPrint}
+            onMouseDown={(e) => e.preventDefault()}
+            className={`absolute rounded-full outline-none ${printing ? "cursor-default" : "cursor-pointer"}`}
+            style={percentBox(PRINT_BUTTON_HIT)}
           />
           {/* the speaker: hovering it (or tabbing to it) opens its popup,
               which stands above it, clear of the plant's top — flush with

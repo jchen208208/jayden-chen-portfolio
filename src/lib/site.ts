@@ -22,7 +22,7 @@ import birdbrainedHeroShot from "@/assets/projects/birdbrained-hero.webp";
 import birdbrainedLandingShot from "@/assets/projects/birdbrained-landing.webp";
 import birdbrainedTemplatesShot from "@/assets/projects/birdbrained-templates.webp";
 import birdbrainedVideoPoster from "@/assets/projects/birdbrained-video.webp";
-import blackboxHeroShot from "@/assets/projects/blackbox-hero.webp";
+import blackboxEpidemicPlot from "@/assets/projects/blackbox-epidemic.webp";
 import blackboxMarketSlide from "@/assets/projects/blackbox-market.webp";
 import blackboxResultsSlide from "@/assets/projects/blackbox-results.webp";
 import blackboxTurningPointSlide from "@/assets/projects/blackbox-turning-point.webp";
@@ -35,6 +35,7 @@ import catapultTitleShot from "@/assets/projects/catapult-title.webp";
 import cSpaceEmailShot from "@/assets/projects/c-space-email.webp";
 import cSpaceExteriorPhoto from "@/assets/projects/c-space-exterior.webp";
 import cSpaceInteriorPhoto from "@/assets/projects/c-space-interior.webp";
+import forecastingHeroArt from "@/assets/projects/forecasting-hero.webp";
 import orchestratorHeroShot from "@/assets/projects/orchestrator-hero.webp";
 import orchestratorTestsShot from "@/assets/projects/orchestrator-tests.webp";
 import rotomshellFormsShot from "@/assets/projects/rotomshell-forms.webp";
@@ -440,15 +441,21 @@ export const PROJECTS: Project[] = [
     name: "Time-Series Forecasting Models",
     period: "September – October 2026",
     tags: ["Python", "NumPy", "SciPy", "scikit-learn", "Matplotlib"],
-    // the epidemic model forecasting a 940-step run it was never fitted on
-    // (the deck's own plot, with its background carried up and down)
-    image: blackboxHeroShot,
+    // clipart of a forecasting model, at the user's request: a monitor with
+    // measured dots, the model's line through them and its forecast past the
+    // dashed "now", and a gear. Drawn as an SVG and rendered with sharp.
+    image: forecastingHeroArt,
     abstract:
       "At the InstaLILY × Google DeepMind hackathon in Toronto, the challenge was to predict how ten simulated systems would change over time, from an epidemic and a power grid to an ad auction and a hospital queue. We couldn't see how they worked inside, only run experiments on them, with 2,000 steps for each system. Working on my own, I wrote a model for each from its written description, with rules like “hospital beds have a limit and extra patients wait”, and used SciPy to tune the unknown numbers until the model's runs matched the experiments. The mean score went from 0.34 for a day-one baseline to 0.78, in the top 5 of over 110 entrants, and I presented the models in the finals to 9 judges, including InstaLILY's co-founder.",
     galleries: [
       {
         title: "From my finalist presentation",
         figures: [
+          {
+            image: blackboxEpidemicPlot,
+            caption:
+              "The epidemic model forecasting a 940-step experiment it was never fitted on. The dots are what the simulation did, the line is what my model predicted from just the starting reading and the settings",
+          },
           {
             image: blackboxResultsSlide,
             caption:
