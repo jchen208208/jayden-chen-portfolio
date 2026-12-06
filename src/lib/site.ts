@@ -22,9 +22,11 @@ import birdbrainedHeroShot from "@/assets/projects/birdbrained-hero.webp";
 import birdbrainedLandingShot from "@/assets/projects/birdbrained-landing.webp";
 import birdbrainedTemplatesShot from "@/assets/projects/birdbrained-templates.webp";
 import birdbrainedVideoPoster from "@/assets/projects/birdbrained-video.webp";
-import blackboxEpidemicPlot from "@/assets/projects/blackbox-epidemic.webp";
+import blackboxHeroShot from "@/assets/projects/blackbox-hero.webp";
 import blackboxMarketSlide from "@/assets/projects/blackbox-market.webp";
 import blackboxResultsSlide from "@/assets/projects/blackbox-results.webp";
+import blackboxScoresShot from "@/assets/projects/blackbox-scores.webp";
+import blackboxStandingShot from "@/assets/projects/blackbox-standing.webp";
 import blackboxTurningPointSlide from "@/assets/projects/blackbox-turning-point.webp";
 import catapultBounceShot from "@/assets/projects/catapult-bounce.webp";
 import catapultHeroShot from "@/assets/projects/catapult-hero.webp";
@@ -35,8 +37,8 @@ import catapultTitleShot from "@/assets/projects/catapult-title.webp";
 import cSpaceEmailShot from "@/assets/projects/c-space-email.webp";
 import cSpaceExteriorPhoto from "@/assets/projects/c-space-exterior.webp";
 import cSpaceInteriorPhoto from "@/assets/projects/c-space-interior.webp";
-import forecastingHeroArt from "@/assets/projects/forecasting-hero.webp";
 import orchestratorHeroShot from "@/assets/projects/orchestrator-hero.webp";
+import orchestratorStartShot from "@/assets/projects/orchestrator-start.webp";
 import orchestratorTestsShot from "@/assets/projects/orchestrator-tests.webp";
 import rotomshellFormsShot from "@/assets/projects/rotomshell-forms.webp";
 import rotomshellCardShot from "@/assets/projects/rotomshell-card.webp";
@@ -441,21 +443,30 @@ export const PROJECTS: Project[] = [
     name: "Time-Series Forecasting Models",
     period: "September – October 2026",
     tags: ["Python", "NumPy", "SciPy", "scikit-learn", "Matplotlib"],
-    // clipart of a forecasting model, at the user's request: a monitor with
-    // measured dots, the model's line through them and its forecast past the
-    // dashed "now", and a gear. Drawn as an SVG and rendered with sharp.
-    image: forecastingHeroArt,
+    // the epidemic model forecasting a 940-step run it was never fitted on
+    // (the deck's own plot, with its background carried up and down)
+    image: blackboxHeroShot,
     abstract:
       "At the InstaLILY × Google DeepMind hackathon in Toronto, the challenge was to predict how ten simulated systems would change over time, from an epidemic and a power grid to an ad auction and a hospital queue. We couldn't see how they worked inside, only run experiments on them, with 2,000 steps for each system. Working on my own, I wrote a model for each from its written description, with rules like “hospital beds have a limit and extra patients wait”, and used SciPy to tune the unknown numbers until the model's runs matched the experiments. The mean score went from 0.34 for a day-one baseline to 0.78, in the top 5 of over 110 entrants, and I presented the models in the finals to 9 judges, including InstaLILY's co-founder.",
     galleries: [
       {
-        title: "From my finalist presentation",
+        // the user's screenshots of the hackathon's site
+        title: "On the leaderboard",
         figures: [
           {
-            image: blackboxEpidemicPlot,
-            caption:
-              "The epidemic model forecasting a 940-step experiment it was never fitted on. The dots are what the simulation did, the line is what my model predicted from just the starting reading and the settings",
+            image: blackboxStandingShot,
+            caption: "My published standing on October 1: 5th overall, with a score of 0.7794",
           },
+          {
+            image: blackboxScoresShot,
+            caption:
+              "My latest model for each system and its score, from 0.6605 for social contagion to 0.9099 for the ad auction",
+          },
+        ],
+      },
+      {
+        title: "From my finalist presentation",
+        figures: [
           {
             image: blackboxResultsSlide,
             caption:
@@ -503,6 +514,16 @@ export const PROJECTS: Project[] = [
     abstract:
       "For InstaLILY's four-hour software engineering case study, I got a server with 191 mock tools across seven services, including Gmail, Google Calendar, Slack, Linear and GitHub, and built the chat endpoint that answers requests by calling them. Sending all 191 tool schemas with every model call would take about 44K tokens, so a cheap first LLM call reads the conversation and a one-line description of each tool and picks up to 12, and the code adds each chosen service's main search tool, for at most 17. A loop then lets the model call those tools until it can answer. Errors go back to it to fix, it can search for a tool the router missed, and after 8 rounds it has to answer. It passed 16 of my 17 live scenarios, run the way the grader runs them, at about 5 seconds per request.",
     galleries: [
+      {
+        // the user's screenshot of InstaLILY's start page
+        title: "The case study",
+        figures: [
+          {
+            image: orchestratorStartShot,
+            caption: "InstaLILY's case study page: four hours to build it, from pressing start",
+          },
+        ],
+      },
       {
         title: "Testing it",
         figures: [
