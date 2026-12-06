@@ -32,8 +32,9 @@ export const INK: Record<string, string> = {
 export type Stroke = { letter: string; d: string };
 
 /** a grid as one SVG path per letter (in art pixels), each row's runs of a
- *  letter merged into one rectangle */
-export function toPaths(rows: readonly string[]): Stroke[] {
+ *  letter merged into one rectangle — the letters `ink` paints, the rest
+ *  left empty */
+export function toPaths(rows: readonly string[], ink: Record<string, string> = INK): Stroke[] {
   const byLetter = new Map<string, string>();
   rows.forEach((row, y) => {
     let x = 0;
@@ -41,7 +42,7 @@ export function toPaths(rows: readonly string[]): Stroke[] {
       const letter = row[x];
       let n = 1;
       while (row[x + n] === letter) n++;
-      if (letter in INK) byLetter.set(letter, `${byLetter.get(letter) ?? ""}M${x} ${y}h${n}v1h-${n}z`);
+      if (letter in ink) byLetter.set(letter, `${byLetter.get(letter) ?? ""}M${x} ${y}h${n}v1h-${n}z`);
       x += n;
     }
   });

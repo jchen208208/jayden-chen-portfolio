@@ -70,6 +70,7 @@ function layoutWord(text: string) {
 /* ── the squares ──────────────────────────────────────────────────────── */
 const PITCH = 13;
 const CELL = 10;
+const CELL_RADIUS = 2;
 
 /** how strongly a letter leans: gold letters sit at `LEAN`, charcoal ones at
  *  `1 - LEAN`. At 0.8 about one square in five goes against its letter, so the
@@ -112,7 +113,18 @@ function paintWord(text: string, seed: number) {
 /** the name's width on the page; every word is sized against it, so all the
  *  squares on the page are the same size */
 const NAME_WIDTH = "min(92vw, 50rem)";
+/** …which on a desktop is its cap, in px */
+const NAME_MAX_PX = 800;
 const NAME_VIEW_W = paintWord(PROFILE.name, NAME_SEED).viewW;
+
+/** one of the name's squares on a desktop, in px: its side, the step from
+ *  one to the next, and its corners' radius — for drawing more of them
+ *  elsewhere at the same size (the footer) */
+export const HERO_SQUARE = {
+  cell: (CELL * NAME_MAX_PX) / NAME_VIEW_W,
+  pitch: (PITCH * NAME_MAX_PX) / NAME_VIEW_W,
+  radius: (CELL_RADIUS * NAME_MAX_PX) / NAME_VIEW_W,
+} as const;
 
 /** `text` spelled out in contribution squares, its squares the size of the
  *  hero name's. Decorative — put the word itself alongside as text. */
@@ -127,7 +139,7 @@ export function ContributionWord({ text, seed }: { text: string; seed: number })
       style={{ width: share === 1 ? NAME_WIDTH : `calc(${NAME_WIDTH} * ${share})` }}
     >
       {cells.map((c) => (
-        <rect key={`${c.x}-${c.y}`} x={c.x} y={c.y} width={CELL} height={CELL} rx={2} fill={c.fill} />
+        <rect key={`${c.x}-${c.y}`} x={c.x} y={c.y} width={CELL} height={CELL} rx={CELL_RADIUS} fill={c.fill} />
       ))}
     </svg>
   );

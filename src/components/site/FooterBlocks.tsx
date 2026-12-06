@@ -1,14 +1,30 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
-import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
-import { rampColour } from "@/lib/goldRamp";
+import { useMemo, useRef } from "react";
+import { rampColour, rampPosition } from "@/lib/goldRamp";
 import { mulberry32 } from "@/lib/svg";
+import {
+  CLEAR,
+  DRIFT_TEXT,
+  FADE_H,
+  GUTTER_W,
+  MIDDLE_W,
+  PATTERN_H,
+  TEXT_W,
+  driftOf as driftOfJitter,
+  driftStyle as driftStyleJitter,
+  jitterOf as jitterAt,
+  r2,
+  smooth,
+  useSize,
+} from "./footerShared";
 
 /**
  * The footer's background of blocks: faint parallel diagonals, the strips
- * between them cut into blocks, and some of the blocks filled with blank
- * keycaps seen from above, in the light's shades. Two parts:
+ * between them cut into blocks, and some of the blocks filled — with blank
+ * keycaps seen from above, or with contribution squares like the hero
+ * name's (`look`, tried on the dev board in `FooterFill`) — in the light's
+ * shades. Two parts:
  *
  * - `FooterBlocks` fills one side gutter — the black either side of the
  *   centred text on a wide screen, from the footer's top down to the bottom
@@ -49,14 +65,6 @@ import { mulberry32 } from "@/lib/svg";
  * the two aren't copies.
  */
 
-/** a gutter's pattern width, in px — enough for the gutter on a ~2600px screen */
-const GUTTER_W = 720;
-/** the text's width (`max-w-6xl` less its `px-6` padding: 72rem − 3rem), in
- *  px, and the middle pattern's — a touch wider, to cover it */
-const TEXT_W = 1104;
-const MIDDLE_W = 1120;
-/** every pattern's height, in px */
-const PATTERN_H = 480;
 /** a strip's width, and a block's length unit, in px */
 const STRIP = 24;
 /** in the gutters, the odds of a block being filled at the screen's edge… */
@@ -82,12 +90,6 @@ const MAX_LONG = 3;
  *  block's distance from the footer's middle is under this share of the way
  *  to the text's edge (0.5 = the middle half — behind Explore and Elsewhere) */
 const SINGLES_ONLY = 0.5;
-/** everywhere, the odds fall to none at the area's top and bottom, over
- *  this far (px) */
-const FADE_H = 44;
-/** the room a filled block always leaves to its area's edges, in px. The nearest a gutter's block can sit to the text is 6.5px,
- *  so this lets the closest ones in. */
-const CLEAR = 6;
 /** a gutter's block hanging further than this past the screen's edge isn't
  *  filled */
 const OVERHANG = 30;
@@ -101,19 +103,21 @@ const CAP_BASE = { line: 1.4, radius: 1, fill: 10 } as const;
 /** its top: the same, rounder and brighter, and how far in from the base's
  *  edges it sits, in px — nearer the back than the front, as on a real key */
 const CAP_TOP = { line: 1, radius: 2.5, fill: 34, side: 3.6, back: 2.4, front: 5 } as const;
-/** as the footer scrolls in, how far (px) a block at the screen's edge
- *  starts above its place (`FooterDrift`). It all plays out over the
- *  footer's ~300px of scroll, so it has to be this big to read — 60 went
- *  unnoticed… */
-const DRIFT_MAX = 100;
-/** …a block beside the text, this share of that (and less toward the
- *  footer's middle)… */
-const DRIFT_TEXT = 0.4;
-/** …each varied by up to this share, so neighbours drift apart */
-const DRIFT_JITTER = 0.4;
-/** how long (s) a block takes to catch up with the scroll — between these,
- *  block to block — so it keeps gliding after a fast scroll stops */
-const DRIFT_SETTLE = [0.6, 1.2] as const;
+/** the squares look (`SquarePatch`): two contribution squares across a
+ *  strip, the gap between them, and how far the outer ones sit in from the
+ *  block's lines — wider than the gap, so each block's rectangle still reads
+ *  as one, apart from its neighbours (px) */
+const SQ_GAP = 3;
+const SQ_EDGE = 2.3;
+const SQ_CELL = (STRIP - SQ_EDGE * 2 - SQ_GAP) / 2;
+/** their corners, as the hero name's (2 on a 10 square) */
+const SQ_RADIUS = SQ_CELL * 0.2;
+/** each square's shade strays this far either way along the ramp from its
+ *  block's… */
+const SQ_SPREAD = 0.09;
+/** …and this share of them are quiet days, in the ramp's greys — about as
+ *  many as go against their letter in the hero name */
+const SQ_QUIET = 0.2;
 /** the stretch of the ramp the shades come from: bronze to the pale highlight */
 const SHADE_MIN = 0.55;
 const SHADE_MAX = 1;
@@ -130,7 +134,6 @@ const MIN_STEP = 0.16;
 const SEEDS = { left: 883, right: 1186, middle: 846 } as const;
 
 const K = Math.SQRT1_2;
-const r2 = (v: number) => Math.round(v * 100) / 100;
 
 /** a block of a pattern: how many strips long it is and where its fill sits
  *  in the turned frame; its box and centre on screen, x running from the
@@ -147,6 +150,7 @@ type Block = {
   cx: number;
   cy: number;
   roll: number;
+  shade: number;
   colour: string;
 };
 
@@ -218,6 +222,7 @@ function layBlocks(seed: number, width: number) {
           cx: (cu - cv) * K,
           cy: (cu + cv) * K,
           roll,
+          shade,
           colour: rampColour(shade),
         });
       }
@@ -235,12 +240,6 @@ const LAYOUTS = {
 };
 /** the middle's blocks in the order they're tried for filling, lowest roll first */
 const MIDDLE_ORDER = [...LAYOUTS.middle.blocks].sort((a, b) => a.roll - b.roll);
-
-/** eases 0 → 1 with a slow start and finish */
-function smooth(t: number) {
-  const k = Math.min(1, Math.max(0, t));
-  return k * k * (3 - 2 * k);
-}
 
 /** how the odds fall off toward an area's top and bottom (1 → 0) */
 const downFrom = (b: Block, h: number) => smooth(Math.min(b.cy, h - b.cy) / FADE_H);
@@ -285,49 +284,10 @@ function fillMiddle(w: number, h: number) {
   return fills;
 }
 
-/** the size of `ref`'s element, kept up to date as it resizes */
-function useSize(ref: RefObject<HTMLDivElement | null>) {
-  const [size, setSize] = useState<{ w: number; h: number } | null>(null);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const ro = new ResizeObserver(() => {
-      const r = el.getBoundingClientRect();
-      const w = Math.round(r.width);
-      const h = Math.round(r.height);
-      setSize((s) => (s && s.w === w && s.h === h ? s : { w, h }));
-    });
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [ref]);
-  return size;
-}
-
-/** a steady 0–1 for a block, from where it sits — so each drifts by its own
- *  amount without drawing on (and so reshuffling) the seeded dice */
-function jitterOf(b: Block) {
-  const x = Math.sin(b.u * 12.9898 + b.v * 78.233) * 43758.5453;
-  return x - Math.floor(x);
-}
-
-/** how far (px) a block starts above its place: `reach` (0–1, its share of
- *  the full drift), varied a little block to block */
-const driftOf = (b: Block, reach: number) =>
-  r2(DRIFT_MAX * reach * (1 - DRIFT_JITTER + DRIFT_JITTER * jitterOf(b)));
-
-/** a block's drift as a style — it reads the footer's `--drift` (1 → 0 as
- *  the footer scrolls in; set by `FooterDrift`), so one variable moves them
- *  all, each by its own amount. Each also eases after it over its own
- *  `DRIFT_SETTLE` time, so a fast scroll doesn't snap them into place: they
- *  keep floating there, one after another, after the page has stopped. */
-const driftStyle = (px: number, b: Block) => {
-  const [lo, hi] = DRIFT_SETTLE;
-  const settle = r2(lo + (hi - lo) * jitterOf(b));
-  return {
-    transform: `translateY(calc(var(--drift, 0) * ${-px}px))`,
-    transition: `transform ${settle}s cubic-bezier(0.22, 1, 0.36, 1)`,
-  };
-};
+/** a block's steady 0–1, from where it sits (`footerShared`) */
+const jitterOf = (b: Block) => jitterAt(b.u, b.v);
+const driftOf = (b: Block, reach: number) => driftOfJitter(jitterOf(b), reach);
+const driftStyle = (px: number, b: Block) => driftStyleJitter(px, jitterOf(b));
 
 /** a blank keycap from above, laid flat and centred on the origin (`Fills`
  *  turns it): a base the size of the block's fill, its line kept inside the
@@ -358,6 +318,39 @@ function Keycap({ len, colour }: { len: number; colour: string }) {
   );
 }
 
+/** a block filled with contribution squares, laid flat and centred on the
+ *  origin like a keycap (`Fills` turns it): two across, two to a strip along
+ *  it, filling the block's rectangle. Each square's shade is its block's,
+ *  give or take, with a few gone grey — dice of its own, from where the block
+ *  sits, so they don't disturb the layout's. */
+function SquarePatch({ block }: { block: Block }) {
+  const along = block.strips * STRIP - SQ_EDGE * 2;
+  const n = block.strips * 2;
+  const step = SQ_CELL + (along - n * SQ_CELL) / (n - 1);
+  const rnd = mulberry32(Math.floor(jitterOf(block) * 2 ** 31));
+  const squares = [];
+  for (let i = 0; i < n; i++) {
+    for (let j = 0; j < 2; j++) {
+      const quiet = rnd() < SQ_QUIET;
+      const t = quiet
+        ? rampPosition(rnd, false)
+        : Math.min(1, Math.max(SHADE_MIN, block.shade + (rnd() * 2 - 1) * SQ_SPREAD));
+      squares.push(
+        <rect
+          key={`${i}-${j}`}
+          x={r2(-along / 2 + i * step)}
+          y={r2(-STRIP / 2 + SQ_EDGE + j * (SQ_CELL + SQ_GAP))}
+          width={r2(SQ_CELL)}
+          height={r2(SQ_CELL)}
+          rx={r2(SQ_RADIUS)}
+          style={{ fill: rampColour(t) }}
+        />,
+      );
+    }
+  }
+  return <g>{squares}</g>;
+}
+
 /** the filled blocks as SVG, in a `width`-wide pattern, each in its own
  *  group so it drifts up and down the screen (the group isn't turned). The
  *  SVG is only as tall as its area (`h-full`) — taller, its empty bottom
@@ -372,12 +365,14 @@ function Fills({
   fills,
   driftPx,
   flipped,
+  look,
   className,
 }: {
   width: number;
   fills: Block[];
   driftPx: (b: Block) => number;
   flipped?: (b: Block) => boolean;
+  look: BlockLook;
   className: string;
 }) {
   return (
@@ -385,7 +380,7 @@ function Fills({
       {fills.map((b) => (
         <g key={`${b.u}-${b.v}`} style={driftStyle(driftPx(b), b)}>
           <g transform={`translate(${r2(b.cx)} ${r2(b.cy)})${flipped?.(b) ? " scale(-1 1)" : ""} rotate(-45)`}>
-            <Keycap len={b.len} colour={b.colour} />
+            {look === "squares" ? <SquarePatch block={b} /> : <Keycap len={b.len} colour={b.colour} />}
           </g>
         </g>
       ))}
@@ -393,7 +388,10 @@ function Fills({
   );
 }
 
-export default function FooterBlocks({ side }: { side: "left" | "right" }) {
+/** what fills a block: a blank keycap, or contribution squares */
+export type BlockLook = "keycaps" | "squares";
+
+export default function FooterBlocks({ side, look = "keycaps" }: { side: "left" | "right"; look?: BlockLook }) {
   const { lines, blocks } = LAYOUTS[side];
   const ref = useRef<HTMLDivElement>(null);
   const size = useSize(ref);
@@ -432,7 +430,7 @@ export default function FooterBlocks({ side }: { side: "left" | "right" }) {
           />
         </svg>
       </div>
-      <Fills width={GUTTER_W} fills={fills} driftPx={driftPx} className="absolute top-0 right-0" />
+      <Fills width={GUTTER_W} fills={fills} driftPx={driftPx} look={look} className="absolute top-0 right-0" />
     </div>
   );
 }
@@ -445,7 +443,7 @@ export default function FooterBlocks({ side }: { side: "left" | "right" }) {
  *  its half's gutter — the pattern's own way left of the middle, flipped
  *  right of it. A block flipped in place keeps its footprint, so it stays
  *  whole and spaced. */
-export function FooterScatter() {
+export function FooterScatter({ look = "keycaps" }: { look?: BlockLook }) {
   const ref = useRef<HTMLDivElement>(null);
   const size = useSize(ref);
 
@@ -468,56 +466,10 @@ export function FooterScatter() {
           // at the footer's middle
           driftPx={(b) => driftOf(b, (DRIFT_TEXT * Math.abs(b.cx - size.w / 2)) / (size.w / 2))}
           flipped={(b) => b.cx > size.w / 2}
+          look={look}
           className="absolute top-0 left-0"
         />
       )}
     </div>
   );
-}
-
-/**
- * Drives the blocks' drift. As the footer scrolls into view — from its top
- * entering at the bottom of the screen to the page's end — it writes how far
- * the footer still has to come (1 → 0, eased out: falling fastest as the
- * footer appears, settling gently at the end) to `--drift` on the footer.
- * Each block starts that share of its own drift above its place, so the
- * blocks lag behind the scroll — hardest just as they come into view — each
- * at its own speed, and the footer catches them up until all of them land
- * together as the page bottoms out. Lenis (`SmoothScroll`) smooths the
- * scroll it reads, and each block eases after it (`DRIFT_SETTLE`), so the
- * drift glides even after a fast flick. Held still under
- * `prefers-reduced-motion`.
- */
-export function FooterDrift() {
-  const ref = useRef<HTMLSpanElement>(null);
-  const reduced = usePrefersReducedMotion();
-
-  useEffect(() => {
-    const footer = ref.current?.closest("footer");
-    if (!footer) return;
-    if (reduced) {
-      footer.style.setProperty("--drift", "0");
-      return;
-    }
-    let raf = 0;
-    const apply = () => {
-      raf = 0;
-      const r = footer.getBoundingClientRect();
-      const come = Math.min(1, Math.max(0, (window.innerHeight - r.top) / r.height));
-      footer.style.setProperty("--drift", ((1 - come) ** 2).toFixed(4));
-    };
-    const onScroll = () => {
-      if (!raf) raf = requestAnimationFrame(apply);
-    };
-    apply();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll);
-    return () => {
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
-      cancelAnimationFrame(raf);
-    };
-  }, [reduced]);
-
-  return <span ref={ref} hidden />;
 }

@@ -28,9 +28,13 @@ const BUILDERS: Record<SectionId, (opts: CardOptions) => SectionCard[]> = {
 /** the section header's title (the big one above the cards) — every section
  *  alike, in the desk screens' face (`.section-title`) and the amber
  *  lettering of Skills' mat. Sized in `em`, so it follows the header's own
- *  font size. */
+ *  font size. About's photo trail keeps clear of it (`data-trail-avoid`). */
 export function SectionTitle({ id }: { id: SectionId }) {
-  return <span className="skills-heading section-title">{SECTIONS[id].screenLabel}</span>;
+  return (
+    <span className="skills-heading section-title" data-trail-avoid>
+      {SECTIONS[id].screenLabel}
+    </span>
+  );
 }
 
 /** What a section lays out under everything else, behind its header and

@@ -148,6 +148,59 @@
   -webkit-mask-image: linear-gradient(to right, #000 35%, transparent);
 }
 
+/* The footer's wiring (`FooterWiring`): each device's cable in the room's
+   greys, lit in the one light while its footer link is hovered or focused
+   (`data-cable-link` in `SiteFooter`) — and the speaker's while the desk
+   speaker plays — with a spark running down it to the strip. The cables
+   need a little more room under the text for their lanes. */
+footer[data-fill="wiring"] .footer-content {
+  padding-bottom: 4rem;
+}
+.wiring .cable {
+  stroke: var(--cable, var(--cable-idle));
+  transition:
+    stroke 250ms ease-out,
+    stroke-dashoffset 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.wiring .cable-plug {
+  fill: var(--card);
+  stroke: var(--cable, var(--cable-idle));
+  opacity: calc(1 - var(--drift, 0) * 12);
+  transition:
+    stroke 250ms ease-out,
+    opacity 0.4s ease-out;
+}
+.wiring .cable-spark {
+  stroke: var(--glow-pale);
+  opacity: var(--spark, 0);
+  animation: cable-spark var(--spark-s) linear infinite;
+  animation-play-state: var(--spark-state, paused);
+}
+footer:has([data-cable-link="projects"]:is(:hover, :focus-visible)) [data-cable="projects"],
+footer:has([data-cable-link="experience"]:is(:hover, :focus-visible)) [data-cable="experience"],
+footer:has([data-cable-link="skills"]:is(:hover, :focus-visible)) [data-cable="skills"],
+footer:has([data-cable-link="about"]:is(:hover, :focus-visible)) [data-cable="about"],
+footer:has([data-cable-link="pc"]:is(:hover, :focus-visible)) [data-cable="pc"],
+footer:has([data-cable-link="printer"]:is(:hover, :focus-visible)) [data-cable="printer"],
+.wiring[data-speaker-on] [data-cable="speaker"] {
+  --cable: var(--glow);
+  --spark: 1;
+  --spark-state: running;
+}
+@keyframes cable-spark {
+  from {
+    stroke-dashoffset: var(--spark-from);
+  }
+  to {
+    stroke-dashoffset: var(--spark-to);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wiring .cable-spark {
+    display: none;
+  }
+}
+
 @theme inline {
   --color-paper: var(--paper);
   --color-card: var(--card);
@@ -2267,5 +2320,176 @@ body {
   .award-art {
     translate: none !important;
     rotate: none !important;
+  }
+}
+
+/* ── résumé themes, on trial at /dev/resume-themes ─────────────────────────
+   Pixel art round the résumé and under its links (`components/resume`). A
+   link's art brightens a shade when it's lit (hovered, or focused from the
+   keyboard): the mushroom-cap letters `u q r` read these. Delete what the
+   themes that lose use once one's picked. */
+.rt-btn {
+  --rt-hi: var(--glow);
+  --rt-cap: var(--glow-deep);
+  --rt-rim: var(--glow-bronze);
+  --rt-big-hi: var(--glow-deep);
+  --rt-big: var(--glow-bronze);
+  --rt-big-rim: var(--screen-bg);
+  outline: none;
+}
+.rt-btn.rt-lit {
+  --rt-hi: var(--glow-pale);
+  --rt-cap: var(--glow);
+  --rt-rim: var(--glow-deep);
+  --rt-big-hi: var(--glow-pale);
+  --rt-big: var(--glow);
+  --rt-big-rim: var(--glow-deep);
+}
+.rt-btn:focus-visible {
+  outline: 2px solid var(--glow);
+  outline-offset: 4px;
+}
+/* a link's name, in the screens' font, lit with the art */
+.rt-label {
+  font-family: var(--font-screen), monospace;
+  font-size: 22px;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  color: var(--ink-soft);
+  pointer-events: none;
+}
+.rt-lit .rt-label {
+  color: var(--glow);
+}
+/* a dark label on a lit cap or a pale sign */
+.rt-label-ink {
+  color: var(--card);
+}
+.rt-lit .rt-label-ink {
+  color: var(--card);
+}
+
+/* specks of the light (`Drift`): one art pixel each, moving in whole-pixel
+   steps so they stay as crisp as the art */
+.rt-drift {
+  position: absolute;
+}
+.rt-firefly,
+.rt-ember {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  background: var(--glow);
+}
+.rt-firefly {
+  animation:
+    rt-wander var(--dur) steps(12, end) var(--delay) infinite,
+    rt-blink var(--blink) step-end var(--delay) infinite;
+}
+.rt-ember {
+  background: var(--glow-pale);
+  animation: rt-rise var(--dur) steps(16, end) var(--delay) infinite;
+}
+@keyframes rt-wander {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  25% {
+    translate: var(--x1) var(--y1);
+  }
+  50% {
+    translate: var(--x2) var(--y2);
+  }
+  75% {
+    translate: var(--x3) var(--y3);
+  }
+}
+@keyframes rt-blink {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.5;
+  }
+  25%,
+  60% {
+    opacity: 1;
+  }
+  70% {
+    opacity: 0.5;
+  }
+  80% {
+    opacity: 0;
+  }
+}
+@keyframes rt-rise {
+  0% {
+    translate: 0 0;
+    opacity: 1;
+    background: var(--glow-pale);
+  }
+  40% {
+    background: var(--glow);
+  }
+  70% {
+    opacity: 1;
+    background: var(--glow-deep);
+  }
+  85% {
+    opacity: 0.5;
+  }
+  100% {
+    translate: var(--x1) var(--up);
+    opacity: 0;
+    background: var(--glow-bronze);
+  }
+}
+/* a spore puffed off a mushroom: up and out, then gone */
+.rt-spore {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  background: var(--glow-pale);
+  animation: rt-puff 900ms steps(6, end) var(--delay, 0ms) forwards;
+}
+@keyframes rt-puff {
+  0% {
+    translate: 0 0;
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    translate: var(--dx) var(--dy);
+    opacity: 0;
+  }
+}
+/* a pulse along a thread (Mycelium) or a flame's frames (Trailhead) — both
+   drawn by script; here only the pace of the flames */
+.rt-flame > :not(:first-child) {
+  visibility: hidden;
+}
+.rt-flame > * {
+  animation: rt-flame 720ms step-end infinite;
+  animation-delay: calc(var(--f) * -240ms);
+}
+@keyframes rt-flame {
+  0% {
+    visibility: visible;
+  }
+  33.33% {
+    visibility: hidden;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rt-drift,
+  .rt-spore {
+    display: none;
+  }
+  .rt-flame > * {
+    animation: none;
   }
 }

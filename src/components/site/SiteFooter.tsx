@@ -1,7 +1,8 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { PROFILE, SECTION_ORDER, SECTIONS } from "@/lib/site";
-import FooterBlocks, { FooterDrift, FooterScatter } from "./FooterBlocks";
+import FooterFill from "./FooterFill";
+import { FooterDrift } from "./footerShared";
 import { Icon } from "./icons";
 import ThemeBar from "./ThemeBar";
 
@@ -23,10 +24,12 @@ function Column({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-/** opens in a new tab, with a small ↗ that stays with the label's last word */
-function ExternalLink({ href, children }: { href: string; children: ReactNode }) {
+/** opens in a new tab, with a small ↗ that stays with the label's last word.
+ *  `cable` names the desk device whose cable it lights in the footer's
+ *  wiring (`FooterWiring`). */
+function ExternalLink({ href, cable, children }: { href: string; cable?: string; children: ReactNode }) {
   return (
-    <a href={href} target="_blank" rel="noreferrer" className={`group ${LINK}`}>
+    <a href={href} target="_blank" rel="noreferrer" data-cable-link={cable} className={`group ${LINK}`}>
       <span className="whitespace-nowrap">
         {children}
         <Icon
@@ -50,15 +53,14 @@ export default function SiteFooter() {
     // positioned, so it paints over the desk's pinned stage, whose bottom it
     // tucks up over (`FOOTER_TUCK_VH` in `DeskStage`)
     <footer className="relative bg-paper text-ink-soft">
-      {/* the blocks sit behind the content and stop above the bottom bar:
-          the side gutters' fill, and a sparser scatter behind the text —
-          all drifting into place as the footer scrolls in */}
+      {/* the fill sits behind the content and stops above the bottom bar
+          (the wiring alone reaches down into it, to its power strip):
+          the side gutters, and for some a sparser scatter behind the text —
+          drifting into place as the footer scrolls in */}
       <FooterDrift />
       <div className="relative">
-        <FooterBlocks side="left" />
-        <FooterBlocks side="right" />
-        <FooterScatter />
-        <div className="relative mx-auto max-w-6xl px-4 pt-10 pb-8 sm:px-6 sm:pt-12">
+        <FooterFill />
+        <div className="footer-content relative mx-auto max-w-6xl px-4 pt-10 pb-8 sm:px-6 sm:pt-12">
           {/* on wide screens the four columns sit an equal space apart */}
           <div className="grid gap-8 sm:grid-cols-2 sm:gap-10 lg:flex lg:justify-between">
             <div className="space-y-4 sm:col-span-2">
@@ -72,7 +74,7 @@ export default function SiteFooter() {
               <ul className="grid grid-cols-2 gap-x-6 gap-y-2 text-base sm:grid-cols-1">
                 {SECTION_ORDER.map((id) => (
                   <li key={id}>
-                    <Link href={SECTIONS[id].route} className={LINK}>
+                    <Link href={SECTIONS[id].route} data-cable-link={id} className={LINK}>
                       {SECTIONS[id].deskLabel}
                     </Link>
                   </li>
@@ -83,13 +85,15 @@ export default function SiteFooter() {
             <Column title="Elsewhere">
               <ul className="space-y-2 text-base">
                 <li>
-                  <ExternalLink href={PROFILE.github}>GitHub</ExternalLink>
+                  <ExternalLink href={PROFILE.github} cable="pc">
+                    GitHub
+                  </ExternalLink>
                 </li>
                 <li>
                   <ExternalLink href={PROFILE.linkedin}>LinkedIn</ExternalLink>
                 </li>
                 <li>
-                  <Link href={PROFILE.resume} className={`font-title ${LINK}`}>
+                  <Link href={PROFILE.resume} data-cable-link="printer" className={`font-title ${LINK}`}>
                     Résumé
                   </Link>
                 </li>
@@ -110,8 +114,10 @@ export default function SiteFooter() {
         </div>
       </div>
 
-      {/* the bottom bar runs the full width: © at the left edge, the theme bar at the right */}
-      <div>
+      {/* the bottom bar runs the full width: © at the left edge, the theme bar
+          at the right. Positioned, so it paints over anything the fill puts
+          behind it (the image trail reaches down under it). */}
+      <div className="relative">
         <div className="flex flex-col items-start gap-3 px-4 py-4 text-sm sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <p>
             © {new Date().getFullYear()} {PROFILE.name}
