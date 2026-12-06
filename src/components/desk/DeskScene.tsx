@@ -219,6 +219,11 @@ const PC_IDLE_OFF_MS: [number, number] = [8_000, 14_000];
  *  244–264, 616–636), with a hit box a little bigger all round */
 const PRINT_BUTTON_HIT: Rect = { x: 238, y: 610, w: 32, h: 32 };
 
+/** the office chair, base and all (`DeskSvg`'s pixels at 720–904, 384–662):
+ *  the pointer coming onto it swivels it slightly. Below every screen's
+ *  glass (the lowest ends at 376), so it never takes a screen's hover. */
+const CHAIR_HIT: Rect = { x: 716, y: 384, w: 192, h: 278 };
+
 /** the speaker's popup, in desk units: how far it runs to the right from
  *  the speaker's left edge — out over the plant — and how far its bottom
  *  stands clear above the plant's tallest leaf, so it never covers it */
@@ -264,6 +269,8 @@ export default function DeskScene({
   // the 3D printer: which print it's on, and whether one's running
   const [printRun, setPrintRun] = useState(0);
   const [printing, setPrinting] = useState(false);
+  // how many times the pointer has come onto the chair (`DeskChair`)
+  const [chairNudge, setChairNudge] = useState(0);
   const [origin, setOrigin] = useState({ x: 50, y: 50 });
   // How big the clicked screen's glass was on screen, as a fraction of the
   // viewport — the fullscreen content starts at this scale (roughly the
@@ -706,6 +713,8 @@ export default function DeskScene({
             printing={printing}
             reduced={reduced}
             onPrinted={printed}
+            chairStill={reduced || openId !== null}
+            chairNudge={chairNudge}
           />
           <button
             type="button"
@@ -733,6 +742,14 @@ export default function DeskScene({
             onMouseDown={(e) => e.preventDefault()}
             className={`absolute rounded-full outline-none ${printing ? "cursor-default" : "cursor-pointer"}`}
             style={percentBox(PRINT_BUTTON_HIT)}
+          />
+          {/* the chair: nothing to press, it just swivels a little as the
+              pointer comes onto it */}
+          <div
+            aria-hidden
+            onMouseEnter={() => setChairNudge((n) => n + 1)}
+            className="absolute"
+            style={percentBox(CHAIR_HIT)}
           />
           {/* the speaker: hovering it (or tabbing to it) opens its popup,
               which stands above it, clear of the plant's top — flush with

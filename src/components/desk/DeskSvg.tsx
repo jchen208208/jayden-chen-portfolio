@@ -10,6 +10,7 @@ import {
   POWER_ON,
 } from "./pixel/deskArt";
 import { DESK_FILL, type Cells } from "./pixel/palette";
+import DeskChair from "./DeskChair";
 import PcFanLights from "./PcFanLights";
 import PrinterJob from "./PrinterJob";
 
@@ -31,7 +32,8 @@ import PrinterJob from "./PrinterJob";
  * at any size. Over it, in the theme's light, go the parts that change: the
  * lamp's bulb and pull chain, the PC's fans and power button, the 3D
  * printer's head, rail and vase and the dial that sets it printing (all
- * switched in `DeskScene`), and the notes rising off the speaker. Each screen's glass is
+ * switched in `DeskScene`), the chair's top, which now and then swivels on
+ * its base (`DeskChair`), and the notes rising off the speaker. Each screen's glass is
  * left open: what's on it is an HTML layer over the desk (`DeskScene`).
  */
 
@@ -51,6 +53,8 @@ export default function DeskSvg({
   printing = false,
   reduced = false,
   onPrinted,
+  chairStill = false,
+  chairNudge = 0,
 }: {
   className?: string;
   /** which print this is — each one runs from the start */
@@ -61,6 +65,11 @@ export default function DeskSvg({
   reduced?: boolean;
   /** the print's done */
   onPrinted?: () => void;
+  /** the chair holds still (reduced motion, or a section over the desk) */
+  chairStill?: boolean;
+  /** counts up each time the pointer comes onto the chair, which swivels
+   *  slightly (`DeskChair`) */
+  chairNudge?: number;
   /** the PC's RGB fans are lit (`PcFanLights`) */
   pcFans?: boolean;
   /** lit, the bulb fills with the glow */
@@ -101,6 +110,7 @@ export default function DeskSvg({
         {/* the fans' switch, in the light, lit while they're on */}
         <Pixels cells={pcFans ? POWER_ON : POWER_OFF} />
         <PrinterJob key={printRun} printing={printing} reduced={reduced} onDone={onPrinted ?? noop} />
+        <DeskChair still={chairStill} nudge={chairNudge} />
         {/* a couple of notes gliding up off the speaker and fading
             (`.speaker-note`, globals.css) — it's playing, and there to be
             played with */}

@@ -89,7 +89,7 @@ export default function SiteFooter() {
                   <ExternalLink href={PROFILE.linkedin}>LinkedIn</ExternalLink>
                 </li>
                 <li>
-                  <Link href={PROFILE.resume} className={LINK}>
+                  <Link href={PROFILE.resume} className={`font-title ${LINK}`}>
                     Résumé
                   </Link>
                 </li>
