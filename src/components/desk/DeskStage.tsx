@@ -41,6 +41,14 @@ const DESK_POSE = {
 } as const;
 
 /**
+ * The desk's pose at the top of the page (progress 0), written into the
+ * server HTML so the first paint already has it low under the title. The
+ * scroll effect only runs after hydration; without this the desk painted
+ * centred, over the title, then dropped into place.
+ */
+const DESK_REST_STYLE = { transform: `translate3d(0, ${DESK_POSE.restY}px, 0) scale(1)` };
+
+/**
  * How far the footer tucks up over the bottom of the pinned stage, in `vh`,
  * so less empty black sits between the parked desk's floor and the footer.
  * It's the runway's negative bottom margin, so the pin still releases exactly
@@ -193,7 +201,11 @@ export default function DeskStage({ tracks }: { tracks: Track[] }) {
         <div ref={frameRef} className="desk-frame">
           {/* desk — visible from the first frame, the scroll only reframes it
               (promoted only while it moves — see the effect above) */}
-          <div ref={deskRef} className="absolute inset-0 flex items-center justify-center">
+          <div
+            ref={deskRef}
+            className="absolute inset-0 flex items-center justify-center"
+            style={DESK_REST_STYLE}
+          >
             <DeskScene className="w-full" tracks={tracks} />
           </div>
           {/* title — sits over the desk, lifts away on scroll */}
