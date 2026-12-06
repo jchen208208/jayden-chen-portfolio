@@ -6,10 +6,11 @@
  */
 
 import type { StaticImageData } from "next/image";
+import { C3M_PAPER } from "@/lib/c3m";
 import { FINDVER_PAPER } from "@/lib/findver";
 import type { ResearchPaper } from "@/lib/research";
 import { SPARC_TIMELINE, type TimelineStage } from "@/lib/sparcTimeline";
-import c3mPhoto from "@/assets/experience/c3m.jpeg";
+import c3mOverview from "@/assets/experience/c3m-overview.webp";
 import findverPhoto from "@/assets/experience/findver.jpeg";
 import hitWithLukeShot from "@/assets/experience/hitwithluke.webp";
 import itTechnicianPhoto from "@/assets/experience/it-technician.jpeg";
@@ -21,6 +22,10 @@ import birdbrainedHeroShot from "@/assets/projects/birdbrained-hero.webp";
 import birdbrainedLandingShot from "@/assets/projects/birdbrained-landing.webp";
 import birdbrainedTemplatesShot from "@/assets/projects/birdbrained-templates.webp";
 import birdbrainedVideoPoster from "@/assets/projects/birdbrained-video.webp";
+import blackboxHeroShot from "@/assets/projects/blackbox-hero.webp";
+import blackboxMarketSlide from "@/assets/projects/blackbox-market.webp";
+import blackboxResultsSlide from "@/assets/projects/blackbox-results.webp";
+import blackboxTurningPointSlide from "@/assets/projects/blackbox-turning-point.webp";
 import catapultBounceShot from "@/assets/projects/catapult-bounce.webp";
 import catapultHeroShot from "@/assets/projects/catapult-hero.webp";
 import catapultPickerShot from "@/assets/projects/catapult-picker.webp";
@@ -30,6 +35,8 @@ import catapultTitleShot from "@/assets/projects/catapult-title.webp";
 import cSpaceEmailShot from "@/assets/projects/c-space-email.webp";
 import cSpaceExteriorPhoto from "@/assets/projects/c-space-exterior.webp";
 import cSpaceInteriorPhoto from "@/assets/projects/c-space-interior.webp";
+import orchestratorHeroShot from "@/assets/projects/orchestrator-hero.webp";
+import orchestratorTestsShot from "@/assets/projects/orchestrator-tests.webp";
 import rotomshellFormsShot from "@/assets/projects/rotomshell-forms.webp";
 import rotomshellCardShot from "@/assets/projects/rotomshell-card.webp";
 import rotomshellHologramShot from "@/assets/projects/rotomshell-hologram.webp";
@@ -425,6 +432,94 @@ export const PROJECTS: Project[] = [
     ],
   },
   {
+    // TODO — user: confirm the abstract, captions and bullets (written from
+    // the repo, the slides and the presentation script). The deck calls it
+    // "Ground Truth", so its footer is cropped off the slides. Its repo is
+    // private, so there's no Source link. No timeline: it's a hackathon.
+    slug: "time-series-forecasting",
+    name: "Time-Series Forecasting Models",
+    period: "September – October 2026",
+    tags: ["Python", "NumPy", "SciPy", "scikit-learn", "Matplotlib"],
+    // the epidemic model forecasting a 940-step run it was never fitted on
+    // (the deck's own plot, with its background carried up and down)
+    image: blackboxHeroShot,
+    abstract:
+      "At the InstaLILY × Google DeepMind hackathon in Toronto, the challenge was to predict how ten simulated systems would change over time, from an epidemic and a power grid to an ad auction and a hospital queue. We couldn't see how they worked inside, only run experiments on them, with 2,000 steps for each system. Working on my own, I wrote a model for each from its written description, with rules like “hospital beds have a limit and extra patients wait”, and used SciPy to tune the unknown numbers until the model's runs matched the experiments. The mean score went from 0.34 for a day-one baseline to 0.78, in the top 5 of over 110 entrants, and I presented the models in the finals to 9 judges, including InstaLILY's co-founder.",
+    galleries: [
+      {
+        title: "From my finalist presentation",
+        figures: [
+          {
+            image: blackboxResultsSlide,
+            caption:
+              "Every system's score, from the day-one baseline to the final model: 0.34 to 0.78 on average",
+          },
+          {
+            image: blackboxTurningPointSlide,
+            caption:
+              "The turning point: matching my local scoring to the leaderboard and testing the way the real test does took the mean score from 0.60 to 0.71 in about a day",
+          },
+          {
+            image: blackboxMarketSlide,
+            caption:
+              "Breaking my own market assumption. Past the dashed line the model hadn't seen the data: it predicted the price would fall to 68.4, and it fell to 67.4",
+          },
+        ],
+      },
+      {
+        // TODO — user: add the photo to src/assets/projects, import it above,
+        // and swap `pending` for `image`
+        title: "At the finals",
+        figures: [{ pending: "blackbox-finals", caption: "Presenting in the finals" }],
+      },
+    ],
+    highlights: [
+      "Built time-series models of 10 simulated systems whose inner workings were hidden, fitting their unknown parameters with SciPy from only 2,000 experiment steps each.",
+      "Models scored top 5 of 110+ at the Google DeepMind × InstaLILY hackathon; demoed to 9 judges including InstaLILY's co-founder.",
+      "Calibrated my local scoring against the public leaderboard and kept a model only if it scored better there, reverting 6 that looked better locally.",
+    ],
+  },
+  {
+    // TODO — user: confirm the abstract, captions and bullets (written from
+    // the repo, DESIGN.md and STATE.md). InstaLILY wrote the mock server and
+    // its 191 tools; the router, the loop and the tests are the user's.
+    slug: "agentic-tool-orchestrator",
+    name: "Agentic Tool Orchestrator",
+    period: "November 2026",
+    tags: ["Python", "FastAPI", "OpenAI API"],
+    repo: "https://github.com/jchen208208/agent-tool-orchestrator",
+    // the walkthrough recorded for InstaLILY (linked in DESIGN.md)
+    demo: "https://www.loom.com/share/cf01ccbf4f444abdbb7a423a6ecf7f2b",
+    // the mock server's whole tool catalog (`python -m backend.cli tools`),
+    // its own output laid out in four columns so all 191 fit
+    image: orchestratorHeroShot,
+    abstract:
+      "For InstaLILY's four-hour software engineering case study, I got a server with 191 mock tools across seven services, including Gmail, Google Calendar, Slack, Linear and GitHub, and built the chat endpoint that answers requests by calling them. Sending all 191 tool schemas with every model call would take about 44K tokens, so a cheap first LLM call reads the conversation and a one-line description of each tool and picks up to 12, and the code adds each chosen service's main search tool, for at most 17. A loop then lets the model call those tools until it can answer. Errors go back to it to fix, it can search for a tool the router missed, and after 8 rounds it has to answer. It passed 16 of my 17 live scenarios, run the way the grader runs them, at about 5 seconds per request.",
+    galleries: [
+      {
+        title: "Testing it",
+        figures: [
+          {
+            image: orchestratorTestsShot,
+            caption:
+              "The 12 unit tests, run against a fake model so they need no API key. In the log the router picks tools, and search_tools finds one it missed",
+          },
+          // TODO — user: needs a working OpenAI key in the case study's .env
+          // (the one there has expired), then a screenshot of one request
+          {
+            pending: "orchestrator-live",
+            caption: "A live request: the router's picks, then each round and tool call",
+          },
+        ],
+      },
+    ],
+    highlights: [
+      "Built an LLM router narrowing 191 tool schemas to at most 17 per request; it can only pick names from the real list, so it can't invent a tool.",
+      "Wrote the orchestration loop on OpenAI's Responses API: errors go back to the model to fix, a search_tools call recovers tools the router missed, repeated calls are skipped, and the last of 8 rounds forces an answer that says what wasn't finished.",
+      "Tested it with 12 unit tests against a fake model and 17 live scenarios run like the grader's; 16 of 17 passed, at a median of about 5 seconds per request.",
+    ],
+  },
+  {
     // TODO — user: confirm the abstract and bullets (written from the repo's
     // commits, README and ROADMAP)
     slug: "rotomshell",
@@ -606,13 +701,17 @@ export const EXPERIENCE: Role[] = [
   {
     slug: "c3m",
     project: "C3M",
-    image: c3mPhoto,
+    // the paper's Fig. 2, its overview of C3M (see `c3m.ts`)
+    image: c3mOverview,
+    paper: C3M_PAPER,
     blurb: "C3M: a multimodal memory framework for long-horizon AI agents",
     role: "Research Assistant/Co-author",
     place: "Under Prof. Zhen Bi, Huzhou Normal University",
     start: "August 2026",
     end: "Present",
-    stack: ["Python", "PyTorch", "Hugging Face Transformers", "NumPy"],
+    // the released code's own (github.com/HuzhouNLP/C3M), which has no PyTorch
+    // or Transformers in it
+    stack: ["Python", "FAISS", "NumPy", "Pillow", "OpenAI SDK"],
     bullets: [
       "Co-developed C3M, a multimodal memory framework maintaining a 36-entry, 6,144-token active index for long-horizon AI agents.",
       "Achieved 73%/68% accuracy on the MemLens benchmark at 32K/64K token histories, beating the next best baseline by 9/3%.",

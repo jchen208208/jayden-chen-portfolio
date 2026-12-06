@@ -50,7 +50,7 @@ export function RolePage({ slug }: { slug: string }) {
 
   const meta = [role.project, role.place].filter(Boolean).join(" · ");
   // a research role ends its bullets with what comes next
-  const bullets = role.paper ? [...role.bullets, role.paper.next] : role.bullets;
+  const bullets = role.paper?.next ? [...role.bullets, role.paper.next] : role.bullets;
 
   return (
     <FocusFrame

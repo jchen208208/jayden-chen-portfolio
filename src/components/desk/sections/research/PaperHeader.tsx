@@ -48,12 +48,16 @@ export function PaperHeader({ paper }: { paper: ResearchPaper }) {
             {f.name}
           </span>
         ))}
-        <span className="inline-block">* corresponding author</span>
+        {(paper.footnotes ?? ["* corresponding author"]).map((n) => (
+          <span key={n} className="mr-3 inline-block">
+            {n}
+          </span>
+        ))}
       </p>
 
       <div className="flex flex-col gap-1">
         <p className="rs-venue font-screen uppercase">{paper.venue}</p>
-        <p className="text-xs text-white/50">{paper.venueFull}</p>
+        {paper.venueFull && <p className="text-xs text-white/50">{paper.venueFull}</p>}
       </div>
 
       <p className="flex flex-wrap gap-x-5 gap-y-2 text-sm uppercase tracking-wide">

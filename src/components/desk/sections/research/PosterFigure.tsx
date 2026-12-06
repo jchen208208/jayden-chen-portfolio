@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import type { ResearchPaper } from "@/lib/research";
+import type { Poster, ResearchPaper } from "@/lib/research";
 import { OutLink } from "./PaperHeader";
 
 /**
@@ -13,8 +13,7 @@ import { OutLink } from "./PaperHeader";
  * capture phase, so the page's own Esc (`FocusFrame`, which would close the
  * role's page) never hears it.
  */
-export function PosterFigure({ paper }: { paper: ResearchPaper }) {
-  const { poster } = paper;
+export function PosterFigure({ paper, poster }: { paper: ResearchPaper; poster: Poster }) {
   const [open, setOpen] = useState(false);
   const opener = useRef<HTMLButtonElement>(null);
   const closer = useRef<HTMLButtonElement>(null);

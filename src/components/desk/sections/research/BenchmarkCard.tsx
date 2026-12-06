@@ -1,13 +1,12 @@
 import type { ResearchPaper } from "@/lib/research";
 
 /**
- * What the system is tested on: the benchmark in a few lines, its three kinds
- * of claim, and one real claim from it with its answer, the figure the claim
- * gets wrong marked in the theme's light.
+ * What the system is tested on: the benchmark in a few lines, its kinds of
+ * question, and (FinDVer's) one real claim from it with its answer, the
+ * figure the claim gets wrong marked in the theme's light.
  */
-export function BenchmarkCard({ benchmark }: { benchmark: ResearchPaper["benchmark"] }) {
+export function BenchmarkCard({ benchmark }: { benchmark: NonNullable<ResearchPaper["benchmark"]> }) {
   const { example } = benchmark;
-  const [before, after] = example.claim.split(example.highlight);
 
   return (
     <section className="flex flex-col gap-4">
@@ -22,19 +21,28 @@ export function BenchmarkCard({ benchmark }: { benchmark: ResearchPaper["benchma
         ))}
       </ul>
 
-      <figure className="rs-panel rs-example">
-        <p className="rs-example-tag font-screen">Claim</p>
-        <blockquote className="text-base leading-relaxed text-white/85">
-          “{before}
-          <mark className="rs-mark-hl">{example.highlight}</mark>
-          {after}”
-        </blockquote>
-        <p className="rs-example-tag font-screen">Answer</p>
-        <figcaption className="flex flex-wrap items-center gap-3 text-sm text-white/75">
-          <span className="rs-stamp font-screen">{example.answer}</span>
-          {example.why}
-        </figcaption>
-      </figure>
+      {example && <Example example={example} />}
     </section>
+  );
+}
+
+type ExampleClaim = NonNullable<NonNullable<ResearchPaper["benchmark"]>["example"]>;
+
+function Example({ example }: { example: ExampleClaim }) {
+  const [before, after] = example.claim.split(example.highlight);
+  return (
+    <figure className="rs-panel rs-example">
+      <p className="rs-example-tag font-screen">Claim</p>
+      <blockquote className="text-base leading-relaxed text-white/85">
+        “{before}
+        <mark className="rs-mark-hl">{example.highlight}</mark>
+        {after}”
+      </blockquote>
+      <p className="rs-example-tag font-screen">Answer</p>
+      <figcaption className="flex flex-wrap items-center gap-3 text-sm text-white/75">
+        <span className="rs-stamp font-screen">{example.answer}</span>
+        {example.why}
+      </figcaption>
+    </figure>
   );
 }

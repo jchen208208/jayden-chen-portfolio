@@ -10,7 +10,7 @@ const CHAR_MS = 14;
 /** …and each line waits this long after the one before */
 const LINE_GAP_MS = 140;
 
-type Milestone = ResearchPaper["milestones"][number];
+type Milestone = NonNullable<ResearchPaper["milestones"]>[number];
 
 /** today, as YYYY-MM-DD, in the browser; the server has none, so the
  *  server and the first render agree */
