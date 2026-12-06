@@ -21,6 +21,7 @@ import birdbrainedHeroShot from "@/assets/projects/birdbrained-hero.webp";
 import birdbrainedLandingShot from "@/assets/projects/birdbrained-landing.webp";
 import birdbrainedTemplatesShot from "@/assets/projects/birdbrained-templates.webp";
 import birdbrainedVideoPoster from "@/assets/projects/birdbrained-video.webp";
+import cSpaceEmailShot from "@/assets/projects/c-space-email.webp";
 import rotomshellFormsShot from "@/assets/projects/rotomshell-forms.webp";
 import rotomshellCardShot from "@/assets/projects/rotomshell-card.webp";
 import rotomshellHologramShot from "@/assets/projects/rotomshell-hologram.webp";
@@ -245,8 +246,21 @@ export const PROJECTS: Project[] = [
     // the résumé's link (the local clone's remote is still ECE198-project)
     repo: "https://github.com/jchen208208/C-Space",
     abstract:
-      "C-Space replaces the paper exercise logs at CCCARE, which runs supervised exercise programs for older adults, including people with cancer. Each participant taps an RFID card at a station, sees their next exercise with the sets, reps and load their plan calls for, and logs what they actually did, one set at a time. Staff use a web app to see each participant's history, edit their plans, and get flags when it's time to raise a load or bring in new exercises. We built it as a team for ECE 198 at Waterloo, and our professor chose it, out of about 360 first-year ECE students, as the project to present to CCCARE's clinical exercise team. I built the staff app and the REST API the station talks to.",
+      "C-Space replaces the paper exercise logs at CCCARE, which runs supervised exercise programs for older adults, including people with cancer. Each participant taps an RFID card at a station, sees their next exercise with the sets, reps and load their plan calls for, and logs what they actually did, one set at a time. Staff use a web app to see each participant's history, edit their plans, and get flags when it's time to raise a load or bring in new exercises. We built it as a team for ECE 198 at Waterloo. Out of the whole first-year ECE class of 2031, about 360 students, Prof. Saini picked our project for CCCARE's clinical exercise team to see. I built the staff app and the REST API the station talks to.",
     galleries: [
+      {
+        title: "Chosen for CCCARE",
+        intro:
+          "Out of the whole first-year ECE class of 2031, about 360 students, ours was the project picked for CCCARE's team to see.",
+        figures: [
+          {
+            // the names before "@uwaterloo.ca" are blurred dummy text, so no
+            // one's address is on the page
+            image: cSpaceEmailShot,
+            caption: "The email",
+          },
+        ],
+      },
       {
         // TODO — user: add each photo or screenshot to src/assets/projects,
         // import it above, and swap `pending` for `image`
@@ -271,7 +285,7 @@ export const PROJECTS: Project[] = [
     ],
     highlights: [
       "Co-designed an RFID tap-in station and staff app to replace paper exercise logs for CCCARE's older adult and cancer patients.",
-      "Selected by the professor out of ~360 first-year ECE students as the project to present to CCCARE's clinical exercise team.",
+      "Wired the station's circuit on an Arduino UNO Q, connecting an RC522 RFID reader over SPI, a 16×2 LCD in 4-bit parallel mode, two OLED displays on separate hardware and software I2C buses, a potentiometer to dial in reps, and two control buttons.",
       "Built the Flask staff app and REST API; an RFID tap loads each participant's next exercise and logs every set to the database.",
     ],
   },
