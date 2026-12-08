@@ -18,6 +18,7 @@ import {
   sign,
 } from "../art/trailhead";
 import Drift from "../Drift";
+import ResumeBody from "../ResumeBody";
 import { Art, PX, PixelArea, at, linkProps, useLit, useStep, type Size } from "../pixel";
 import type { ResumeTheme } from "../theme";
 
@@ -101,7 +102,8 @@ function Scene({ preview, tagline }: { preview: ReactNode; tagline: ReactNode })
       </>
     );
   };
-  // the ground across the whole page, its line just under the posts
+  // the ground across the whole page, its line just under the posts, with
+  // the campfire standing on it off in the left margin
   const underlay = ({ rows }: Size) => (
     <div
       aria-hidden
@@ -111,11 +113,12 @@ function Scene({ preview, tagline }: { preview: ReactNode; tagline: ReactNode })
       <PixelArea pad={{ t: 0, r: 0, b: 0, l: 0 }} paint={paintGround}>
         <div style={{ height: (GROUND_AIR + GROUND_SOIL) * PX }} />
       </PixelArea>
+      <Campfire />
     </div>
   );
 
   return (
-    <div className="mt-6">
+    <div className="mt-16">
       <PixelArea pad={TRAILHEAD_PAD} paint={paintTrailhead} overlay={overlay} underlay={underlay}>
         {preview}
       </PixelArea>
@@ -123,23 +126,37 @@ function Scene({ preview, tagline }: { preview: ReactNode; tagline: ReactNode })
   );
 }
 
+/** a campfire, embers rising off it. Placed in the ground strip (not the
+ *  fixed backdrop) so it scrolls with the page, its stones on the grass line. */
+function Campfire() {
+  return (
+    <div
+      className="pointer-events-none absolute left-[5vw]"
+      style={{ width: FIRE_BASE[0].length * PX, bottom: GROUND_SOIL * PX }}
+    >
+      <Drift kind="ember" count={10} seed={6} className="bottom-[60px] left-[16px] h-[40vh] w-[48px]" />
+      <div className="rt-flame relative" style={{ height: FLAMES[0].length * PX, marginLeft: 3 * PX }}>
+        {FLAMES.map((f, i) => (
+          <Art key={i} rows={f} className="absolute bottom-0 left-0" style={{ "--f": i } as CSSProperties} />
+        ))}
+      </div>
+      <Art rows={FIRE_BASE} className="relative -mt-3" />
+    </div>
+  );
+}
+
 function Backdrop() {
-  const fireW = FIRE_BASE[0].length;
   return (
     <div aria-hidden className="pointer-events-none fixed inset-0">
-      {/* a campfire off in the left margin, embers rising off it */}
-      <div className="absolute bottom-6 left-[5vw]" style={{ width: fireW * PX }}>
-        <Drift kind="ember" count={10} seed={6} className="bottom-[60px] left-[16px] h-[40vh] w-[48px]" />
-        <div className="rt-flame relative" style={{ height: FLAMES[0].length * PX, marginLeft: 3 * PX }}>
-          {FLAMES.map((f, i) => (
-            <Art key={i} rows={f} className="absolute bottom-0 left-0" style={{ "--f": i } as CSSProperties} />
-          ))}
-        </div>
-        <Art rows={FIRE_BASE} className="relative -mt-3" />
-      </div>
       <Art rows={EDGE_R} className="absolute right-0 bottom-0" />
     </div>
   );
 }
 
 export const TRAILHEAD: ResumeTheme = { id: "trailhead", name: "Trailhead board", Scene, Backdrop, bleed: true };
+
+/** The live `/resume` page wears this one for now. A server page can't dot
+ *  into this client module for `TRAILHEAD.Scene`, so it renders this. */
+export function TrailheadResume() {
+  return <ResumeBody theme={TRAILHEAD} />;
+}

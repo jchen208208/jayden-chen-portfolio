@@ -6,8 +6,9 @@ import type { ResumeTheme } from "./theme";
 
 /**
  * The résumé page: the way back, the heading, the download buttons, then the
- * résumé, the social links and the tagline — as they've always been, or
- * drawn by a `theme` (on trial on the dev board, `/dev/resume-themes`).
+ * résumé, the social links and the tagline — plain, or drawn by a `theme`.
+ * `/resume` wears Trailhead for now; the rest stay on trial on the dev board
+ * (`/dev/resume-themes`).
  */
 export default function ResumeBody({ theme }: { theme?: ResumeTheme }) {
   const tagline = <p className="font-mono text-xs text-ink-faint">{PROFILE.tagline}</p>;

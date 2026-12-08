@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import ResumeBody from "@/components/resume/ResumeBody";
+import { TrailheadResume } from "@/components/resume/themes/trailhead";
 import { PROFILE } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -7,6 +7,7 @@ export const metadata: Metadata = {
   description: `Résumé for ${PROFILE.name} — ${PROFILE.tagline}.`,
 };
 
+// Trailhead for now; the other themes stay on trial at /dev/resume-themes.
 export default function ResumePage() {
-  return <ResumeBody />;
+  return <TrailheadResume />;
 }
