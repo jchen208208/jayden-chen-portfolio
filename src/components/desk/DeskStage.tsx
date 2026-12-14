@@ -269,7 +269,7 @@ function NextSection({
               Like my work? Let&apos;s build something together!
             </p>
             <p className="mt-2 font-screen text-xl text-white/65 sm:text-[1.625rem]">
-              <span className="text-[var(--glow)]">#opentowork</span> · Looking for a Summer 2027 co-op
+              <span className="text-[var(--glow)]">#opentowork</span> · Looking for a Summer 2027 internship
             </p>
           </div>
         </div>

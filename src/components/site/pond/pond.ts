@@ -14,10 +14,11 @@
  * little cupped, their stalks down to the same root.
  *
  * Everything on the water floats in it: a pad's underside sits a pixel
- * below the surface line, its top a pixel above. Koi cruise at their own depths,
- * turning about now and then and now and then coming up for a gulp; a
- * school of minnows darts about by each bank, a snail creeps along, and
- * bubbles rise.
+ * below the surface line, its top a pixel above. A frog sits on the
+ * lotus's biggest leaf, eating the dragonflies that dart over the water
+ * (`frog.ts`). Koi cruise at their own depths, turning about now and then
+ * and now and then coming up for a gulp; a school of minnows darts about by
+ * each bank, a snail creeps along, and bubbles rise.
  *
  * The surface is calm: a slow swell no more than a pixel high, stirred only
  * where something breaks it — a koi's gulp, a bubble, the pointer — and the
@@ -26,6 +27,7 @@
  */
 
 import { pickCol, type Field, type Pointer } from "./field";
+import { Frog } from "./frog";
 import { DARKER, Grid, LIGHTER, P, along, bayer, between, koiPatch, pickKoi, type Koi, type Rnd } from "./paint";
 
 /** rows above the water, for the reeds standing up out of it */
@@ -131,22 +133,6 @@ const LOTUS_LEAVES = [
   [-41, 22],
   [10, 10],
 ] as const;
-/** the frog, facing out of the screen — light from the upper left, its eyes
- *  in the light — and the same with its eyes shut, for a blink now and then
- *  (about every this many ticks, for this many) */
-const FROG = [
-  "..am.....mb..",
-  ".avkm...mvkb.",
-  ".ammmmmmmmmd.",
-  "amdmmmmmmmdbd",
-  "ammdddddddmbd",
-  "ambaaaaaaabdc",
-  "mbdbmbbbmbddc",
-  "bd.bdb.bdb.dc",
-];
-const FROG_SHUT = FROG.map((row, y) => (y === 1 ? ".abma...mbdb." : row));
-const BLINK_EVERY = 260;
-const BLINK_TICKS = 6;
 /** how far a koi's fins and tail reach past its middle: along it, besides
  *  half its length (columns, either way: it may be turned either way), and
  *  up or down (rows) — all kept in the water */
@@ -241,6 +227,7 @@ export class Pond {
   private snails: { x: number; dir: 1 | -1 }[] = [];
   private glints: number[] = [];
   private p: Pointer | null = null;
+  private frog: Frog | null = null;
   private t = 0;
 
   constructor(
@@ -258,6 +245,8 @@ export class Pond {
     this.layGround();
     this.layPlants();
     this.layPads();
+    const lily = this.pads.find((pad) => pad.frog);
+    if (lily) this.frog = new Frog(f, rnd, this.g, this.S, lily.x, (x) => this.surface(x));
     const n = Math.max(3, Math.round(cols / KOI_EVERY));
     for (let i = 0; i < n; i++) this.koi.push(this.newKoi(i));
     for (const side of [0, 1] as const) {
@@ -666,6 +655,7 @@ export class Pond {
   }
 
   pointer(p: Pointer | null) {
+    this.frog?.pointer(p);
     if (!p) {
       this.p = null;
       return;
@@ -859,6 +849,7 @@ export class Pond {
     for (let x = 0; x < cols; x++) wave[x] += vel[x];
     for (const k of this.koi) this.swim(k);
     this.moveSchools();
+    this.frog?.tick(this.t);
     if (rnd() < BUBBLES) {
       const eel = this.plants.filter((p) => p.kind === "eel" || p.kind === "horn");
       const from = eel[Math.floor(rnd() * eel.length)];
@@ -943,6 +934,7 @@ export class Pond {
     }
     for (const gl of this.glints) g.put(gl, this.surface(gl), P.a);
     for (const pad of this.pads) this.drawPad(pad);
+    this.frog?.drawAir();
   }
 
   /** a pad floating: its underside a pixel into the water, its edge on
@@ -968,10 +960,7 @@ export class Pond {
         g.put(x1, y - 2, P.d);
       }
     }
-    if (pad.frog) {
-      const shut = this.t % BLINK_EVERY < BLINK_TICKS;
-      this.stampSprite(shut ? FROG_SHUT : FROG, Math.round(pad.x) - 6, y - 1 - FROG.length, false);
-    }
+    if (pad.frog) this.frog?.draw();
     if (pad.bloom === "lily") this.stampSprite(LILY, Math.round(pad.x) - 2, y - 4, false);
     else if (pad.bloom === "bud") {
       const bx = x1 - 1;
@@ -983,13 +972,7 @@ export class Pond {
   }
 
   private stampSprite(sprite: readonly string[], x0: number, y0: number, flip: boolean) {
-    const w = sprite[0].length;
-    sprite.forEach((row, j) => {
-      for (let i = 0; i < w; i++) {
-        const l = row[flip ? w - 1 - i : i] as keyof typeof P;
-        if (l in P) this.g.put(x0 + i, y0 + j, P[l]);
-      }
-    });
+    this.g.stamp(sprite, x0, y0, flip);
   }
 
   /** each school wanders its own side, the fish keeping together round it */

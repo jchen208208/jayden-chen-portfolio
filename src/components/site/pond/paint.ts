@@ -95,6 +95,18 @@ export class Grid {
     if (!this.at(x, y)) this.put(x, y, s);
   }
 
+  /** a sprite — rows of palette letters, "." for nothing — its top-left at
+   *  (`x0`, `y0`), mirrored if `flip` */
+  stamp(sprite: readonly string[], x0: number, y0: number, flip = false) {
+    const w = sprite[0].length;
+    sprite.forEach((row, j) => {
+      for (let i = 0; i < w; i++) {
+        const l = row[flip ? w - 1 - i : i] as keyof typeof P;
+        if (l in P) this.put(x0 + i, y0 + j, P[l]);
+      }
+    });
+  }
+
   line(x0: number, y0: number, x1: number, y1: number, s: number, onlyEmpty = false) {
     const n = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0))));
     for (let i = 0; i <= n; i++) {
