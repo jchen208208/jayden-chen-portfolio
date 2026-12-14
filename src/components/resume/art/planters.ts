@@ -7,6 +7,7 @@
  */
 
 import { Canvas, noise, type Pad } from "./canvas";
+import { cactus, snakePlant } from "./sprites";
 
 /** the packet's paper round the window */
 const BAND = 8;
@@ -116,57 +117,6 @@ export function pot(): string[] {
 /** rows of each plant kept under the soil until it's hovered */
 export const RISE = 5;
 
-/** the snake plant: stiff upright leaves with pale margins, banded across */
-function snakePlant(): string[] {
-  const leaves = [
-    { x: 1, h: 17, lean: -1 },
-    { x: 5, h: 22, lean: 0 },
-    { x: 10, h: 19, lean: 1 },
-    { x: 14, h: 14, lean: 1 },
-  ];
-  const H = 22 + RISE;
-  const c = new Canvas(19, H, { t: 0, r: 0, b: 0, l: 0 });
-  for (const { x, h, lean } of leaves) {
-    for (let j = 0; j < h + RISE; j++) {
-      const y = H - 1 - j;
-      const left = x + Math.round((lean * j) / 14);
-      const fromTip = h + RISE - 1 - j;
-      const w = fromTip < 1 ? 1 : fromTip < 3 ? 2 : 3;
-      for (let i = 0; i < w; i++) {
-        const l = i === 0 ? "z" : i === w - 1 && w > 1 ? "b" : (y + x) % 4 === 0 ? "c" : "e";
-        c.put(left + i, y, l);
-      }
-    }
-  }
-  return c.toRows();
-}
-
-/** the desk's cactus (`scripts/desk-pixels.mjs --dump cactus`, above its
- *  pot), with a flower that brightens with the link */
-function cactus(): string[] {
-  return [
-    ".......uq.........",
-    "......uqqr........",
-    ".......aaaa.......",
-    ".......accb.......",
-    ".......babc...aa..",
-    "......aeeeea.aeb..",
-    "..aa.beecceb.aeeb.",
-    "..aea.aecceebeeb..",
-    ".beeb.aecceb.aeb..",
-    "..aeb.aecceb.aeb..",
-    "..aeebeeccebbeeb..",
-    "..aeeeaeccebcbb...",
-    "..aeeeaecceb......",
-    "...abbaecceeb.....",
-    "......aecceb......",
-    "......aecceb......",
-    "......aecceb......",
-    "......aecceb......",
-    "......aecceb......",
-  ];
-}
-
 /** a mossy log with mushrooms on it */
 function mushroomLog(): string[] {
   return [
@@ -186,7 +136,7 @@ function mushroomLog(): string[] {
   ].map((r) => r.padEnd(22, "."));
 }
 
-export const PLANTS = [snakePlant(), cactus(), mushroomLog()];
+export const PLANTS = [snakePlant(RISE), cactus(), mushroomLog()];
 
 /** the shelf the pots stand on */
 export function shelf(w: number): string[] {

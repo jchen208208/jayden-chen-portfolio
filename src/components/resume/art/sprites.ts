@@ -1,5 +1,6 @@
 /**
- * Sprites more than one résumé theme uses: mushrooms, pines, ferns, grass.
+ * Sprites more than one résumé theme uses — mushrooms, pines, ferns, grass —
+ * and the desk's plants, which the footer's fireflies use too.
  * Letter grids in the desk's palette (see `canvas.ts`); a mushroom's cap is
  * `u` (its lit side) `q` (the cap) `r` (the rim and gills), which a button
  * brightens when it's hovered, and its stem the desk's greys.
@@ -127,6 +128,61 @@ export function grass(w: number, tall: number, seed: number, density = 0.45): st
     x += 2 + Math.floor(noise(seed, x, 4) * 3);
   }
   return c.toRows();
+}
+
+/* ── the desk's plants ─────────────────────────────────────────────────── */
+
+/** the snake plant: stiff upright leaves with pale margins, banded across —
+ *  with `rise` more rows of each leaf below its foot, kept in a pot until it
+ *  grows up out of it */
+export function snakePlant(rise = 0): string[] {
+  const leaves = [
+    { x: 1, h: 17, lean: -1 },
+    { x: 5, h: 22, lean: 0 },
+    { x: 10, h: 19, lean: 1 },
+    { x: 14, h: 14, lean: 1 },
+  ];
+  const H = 22 + rise;
+  const c = new Canvas(19, H, { t: 0, r: 0, b: 0, l: 0 });
+  for (const { x, h, lean } of leaves) {
+    for (let j = 0; j < h + rise; j++) {
+      const y = H - 1 - j;
+      const left = x + Math.round((lean * j) / 14);
+      const fromTip = h + rise - 1 - j;
+      const w = fromTip < 1 ? 1 : fromTip < 3 ? 2 : 3;
+      for (let i = 0; i < w; i++) {
+        const l = i === 0 ? "z" : i === w - 1 && w > 1 ? "b" : (y + x) % 4 === 0 ? "c" : "e";
+        c.put(left + i, y, l);
+      }
+    }
+  }
+  return c.toRows();
+}
+
+/** the desk's cactus (`scripts/desk-pixels.mjs --dump cactus`, above its
+ *  pot), with a flower in the button letters `u q r` */
+export function cactus(): string[] {
+  return [
+    ".......uq.........",
+    "......uqqr........",
+    ".......aaaa.......",
+    ".......accb.......",
+    ".......babc...aa..",
+    "......aeeeea.aeb..",
+    "..aa.beecceb.aeeb.",
+    "..aea.aecceebeeb..",
+    ".beeb.aecceb.aeb..",
+    "..aeb.aecceb.aeb..",
+    "..aeebeeccebbeeb..",
+    "..aeeeaeccebcbb...",
+    "..aeeeaecceb......",
+    "...abbaecceeb.....",
+    "......aecceb......",
+    "......aecceb......",
+    "......aecceb......",
+    "......aecceb......",
+    "......aecceb......",
+  ];
 }
 
 /* ── moss ──────────────────────────────────────────────────────────────── */

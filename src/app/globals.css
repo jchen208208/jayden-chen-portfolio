@@ -148,57 +148,11 @@
   -webkit-mask-image: linear-gradient(to right, #000 35%, transparent);
 }
 
-/* The footer's wiring (`FooterWiring`): each device's cable in the room's
-   greys, lit in the one light while its footer link is hovered or focused
-   (`data-cable-link` in `SiteFooter`) — and the speaker's while the desk
-   speaker plays — with a spark running down it to the strip. The cables
-   need a little more room under the text for their lanes. */
-footer[data-fill="wiring"] .footer-content {
-  padding-bottom: 4rem;
-}
-.wiring .cable {
-  stroke: var(--cable, var(--cable-idle));
-  transition:
-    stroke 250ms ease-out,
-    stroke-dashoffset 0.8s cubic-bezier(0.22, 1, 0.36, 1);
-}
-.wiring .cable-plug {
-  fill: var(--card);
-  stroke: var(--cable, var(--cable-idle));
-  opacity: calc(1 - var(--drift, 0) * 12);
-  transition:
-    stroke 250ms ease-out,
-    opacity 0.4s ease-out;
-}
-.wiring .cable-spark {
-  stroke: var(--glow-pale);
-  opacity: var(--spark, 0);
-  animation: cable-spark var(--spark-s) linear infinite;
-  animation-play-state: var(--spark-state, paused);
-}
-footer:has([data-cable-link="projects"]:is(:hover, :focus-visible)) [data-cable="projects"],
-footer:has([data-cable-link="experience"]:is(:hover, :focus-visible)) [data-cable="experience"],
-footer:has([data-cable-link="skills"]:is(:hover, :focus-visible)) [data-cable="skills"],
-footer:has([data-cable-link="about"]:is(:hover, :focus-visible)) [data-cable="about"],
-footer:has([data-cable-link="pc"]:is(:hover, :focus-visible)) [data-cable="pc"],
-footer:has([data-cable-link="printer"]:is(:hover, :focus-visible)) [data-cable="printer"],
-.wiring[data-speaker-on] [data-cable="speaker"] {
-  --cable: var(--glow);
-  --spark: 1;
-  --spark-state: running;
-}
-@keyframes cable-spark {
-  from {
-    stroke-dashoffset: var(--spark-from);
-  }
-  to {
-    stroke-dashoffset: var(--spark-to);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .wiring .cable-spark {
-    display: none;
-  }
+/* The footer's pond seen from above draws its own lotus, opening along
+   with this one (`pondTop`), so this one steps aside — hidden, not gone:
+   the pond still measures where it is, and its bloom still sets the pace. */
+html[data-pond="top"] [data-pond-lotus] {
+  visibility: hidden;
 }
 
 @theme inline {

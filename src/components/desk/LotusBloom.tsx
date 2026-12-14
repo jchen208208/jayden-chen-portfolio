@@ -2,7 +2,9 @@
 
 import { useEffect, useRef, type CSSProperties } from "react";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
+import { LOTUS_AFLOAT } from "./lotusAfloat";
 import { LOTUS_FRAMES, LOTUS_H, LOTUS_W } from "./lotusFrames";
+import { onThemeChange, readGlow, type Rgb } from "./pixel/themeRgb";
 
 /**
  * A pixel-art lotus on a still pond, beside the sign-off under the desk,
@@ -18,6 +20,13 @@ import { LOTUS_FRAMES, LOTUS_H, LOTUS_W } from "./lotusFrames";
  * whenever the theme bar changes them. The canvas holds the art at its own
  * size and CSS scales it up with `image-rendering: pixelated`, so every pixel
  * stays crisp. Under `prefers-reduced-motion` it's simply the open flower.
+ *
+ * When the footer's a pond (`SimLayer` marks `<html data-pond>`), the lotus
+ * goes along with it: seen side on, its pads are left to float on the pond's
+ * own surface and its stem runs down into it (`lotusAfloat`); seen from
+ * above, the pond draws its own lotus, so this one's hidden (globals.css) —
+ * still blooming, and saying how far on it is (`data-bloom`, 0–1) for the
+ * pond's lotus to open with it.
  */
 
 /** how many screen px each of the art's pixels takes */
@@ -30,7 +39,9 @@ const HOLDS = [400, 275, 215, 190, 200, 250, 325];
 const ARRIVED = 0.9;
 const GONE = 0.05;
 
-type Rgb = [number, number, number];
+/** where the stem comes down into the pads, as a share of the art's width —
+ *  the footer's pond (`SimLayer`) carries it on down to the pond's floor */
+export const LOTUS_STEM = 93.5 / LOTUS_W;
 
 /** the pond's greys, light → darkest */
 const GREYS: Record<string, Rgb> = {
@@ -40,41 +51,18 @@ const GREYS: Record<string, Rgb> = {
   e: [0x26, 0x26, 0x2b],
 };
 
-const FALLBACK: Record<string, Rgb> = {
-  "--glow-pale": [0xff, 0xe3, 0xb0],
-  "--glow": [0xff, 0xbe, 0x5c],
-  "--glow-deep": [0xc1, 0x8a, 0x2e],
-  "--glow-bronze": [0x8f, 0x74, 0x42],
-};
-
-/** a `#rrggbb` token off `<html>`, as RGB */
-function readToken(name: string): Rgb {
-  const raw = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-  const m = /^#([0-9a-f]{6})$/i.exec(raw);
-  if (!m) return FALLBACK[name];
-  const n = parseInt(m[1], 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-}
-
 /** the art's letters as colours: the petals pale → glow → deep → bronze in
- *  the theme's shades, the rest greys */
+ *  the theme's shades (`themeRgb`), the rest greys */
 function readPalette(): Record<string, Rgb> {
-  const pale = readToken("--glow-pale");
-  const glow = readToken("--glow");
-  const half: Rgb = [0, 1, 2].map((i) => Math.round((pale[i] + glow[i]) / 2)) as Rgb;
-  return {
-    v: pale,
-    w: half,
-    x: glow,
-    y: readToken("--glow-deep"),
-    z: readToken("--glow-bronze"),
-    ...GREYS,
-  };
+  return { ...readGlow(), ...GREYS };
 }
+
+/** the frames to show: without their pads when the pond's seen side on */
+const framesFor = () => (document.documentElement.dataset.pond === "side" ? LOTUS_AFLOAT : LOTUS_FRAMES);
 
 /** every frame as pixels, in the given colours */
 function paint(palette: Record<string, Rgb>) {
-  return LOTUS_FRAMES.map((rows) => {
+  return framesFor().map((rows) => {
     const img = new ImageData(LOTUS_W, LOTUS_H);
     rows.forEach((row, y) => {
       for (let x = 0; x < LOTUS_W; x++) {
@@ -105,16 +93,26 @@ export default function LotusBloom({ className = "", style }: { className?: stri
     let frame = reduced ? last : 0;
     let timer = 0;
     let raf = 0;
-    const show = () => ctx.putImageData(images[frame], 0, 0);
+    const show = () => {
+      ctx.putImageData(images[frame], 0, 0);
+      canvas.dataset.bloom = String(frame / last);
+    };
     show();
 
-    // the theme bar swaps the glow's shades on <html>
-    const mo = new MutationObserver(() => {
+    // the theme bar swaps the glow's shades on <html>, and the footer's
+    // pond says there how it's being seen
+    const repaint = () => {
       images = paint(readPalette());
       show();
-    });
-    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
-    if (reduced) return () => mo.disconnect();
+    };
+    const stopTheme = onThemeChange(repaint);
+    const pond = new MutationObserver(repaint);
+    pond.observe(document.documentElement, { attributes: true, attributeFilter: ["data-pond"] });
+    const stop = () => {
+      stopTheme();
+      pond.disconnect();
+    };
+    if (reduced) return stop;
 
     /** play on from the current frame to the open flower */
     const bloom = () => {
@@ -149,7 +147,7 @@ export default function LotusBloom({ className = "", style }: { className?: stri
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll);
     return () => {
-      mo.disconnect();
+      stop();
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
       window.clearTimeout(timer);
@@ -163,6 +161,8 @@ export default function LotusBloom({ className = "", style }: { className?: stri
       width={LOTUS_W}
       height={LOTUS_H}
       aria-hidden
+      // the footer's pond finds it by this, to meet its pads (`SimLayer`)
+      data-pond-lotus=""
       className={`pointer-events-none [image-rendering:pixelated] ${className}`}
       style={{ width: LOTUS_W * SCALE, height: LOTUS_H * SCALE, ...style }}
     />
