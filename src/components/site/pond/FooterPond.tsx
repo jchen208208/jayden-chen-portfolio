@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { PX } from "@/components/resume/pixel";
-import { LOTUS_STEM } from "@/components/desk/LotusBloom";
+import { LOTUS_STEM, LOTUS_SURFACE } from "@/components/desk/LotusBloom";
 import { lettersRgb, onThemeChange } from "@/components/desk/pixel/themeRgb";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { DESK_SCROLL } from "@/lib/deskScroll";
@@ -14,10 +14,10 @@ import { ABOVE, HZ, Pond, WARM } from "./pond";
 /**
  * What fills the footer: the whole bottom of the page as the lotus's pond,
  * cut through from the side (`pond.ts`) — reaching up out of the footer to
- * the foot of the lotus beside the sign-off, its water's surface, and down
- * over the bottom bar to the page's foot (`usePondPlace`). Its grid's set to
- * the lotus's own, so the lotus's stem runs on down into the water pixel
- * for pixel.
+ * its water's surface, where the lotus beside the sign-off stands in it
+ * (`LOTUS_SURFACE`), and down over the bottom bar to the page's foot
+ * (`usePondPlace`). Its grid's set to the lotus's own, so the lotus's stem
+ * runs on down into the water pixel for pixel.
  *
  * A canvas a pixel to the art pixel, scaled up crisp, behind the footer's
  * text — which comes after it in the page, so it paints over it. The pond's
@@ -204,8 +204,8 @@ const samePlace = (a: Place | null, b: Place) => !!a && JSON.stringify(a) === JS
 /**
  * Where the pond goes: measured off the page, again on every resize.
  *
- * Its surface is the foot of the lotus beside the sign-off — where it
- * *settles*, once the desk's move is over. Till then the sign-off is still
+ * Its surface is where the lotus beside the sign-off meets the water
+ * (`LOTUS_SURFACE`) — where it *settles*, once the desk's move is over. Till then the sign-off is still
  * rising into place (its section's own transform) and the stage it's on is
  * pinned while the footer scrolls up toward it, so where they'll meet is
  * worked out from how much of the move is left; past it, the two scroll
@@ -253,18 +253,18 @@ function measurePond(host: HTMLElement, footer: HTMLElement): Place {
   if (art?.offsetParent) {
     const foot = art.getBoundingClientRect();
     const section = art.closest("section");
-    // what's left of the sign-off's rise, in screen px…
+    // the sign-off's scale on screen (under 1 where a phone shrinks the desk
+    // to fit), and what's left of its rise, in screen px…
+    const scale = section?.offsetHeight ? section.getBoundingClientRect().height / section.offsetHeight : 1;
     let rise = 0;
     const t = section ? getComputedStyle(section).transform : "none";
-    if (section && t && t !== "none") {
-      const scale = section.offsetHeight ? section.getBoundingClientRect().height / section.offsetHeight : 1;
-      rise = new DOMMatrixReadOnly(t).m42 * scale;
-    }
+    if (section && t && t !== "none") rise = new DOMMatrixReadOnly(t).m42 * scale;
     // …and of the footer's scroll up toward the pinned stage
     const left = document.querySelector(".desk-runway")
       ? Math.max(0, window.innerHeight * DESK_SCROLL - window.scrollY)
       : 0;
-    gap = Math.max(0, Math.round(box.top - left - (foot.bottom - rise)));
+    const water = foot.top + foot.height * LOTUS_SURFACE;
+    gap = Math.max(0, Math.round(box.top - left - (water - rise)));
     // the grid shifted left to put a column's edge on the lotus's
     const into = foot.left - box.left;
     shift = Math.round((((PX - (into % PX)) % PX) + PX) % PX * 100) / 100;

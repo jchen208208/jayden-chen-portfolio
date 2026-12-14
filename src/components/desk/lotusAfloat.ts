@@ -13,9 +13,14 @@ const PADS_TOP = 41;
 /** the columns the stem comes down through */
 const STEM_FROM = 90;
 const STEM_TO = 97;
-/** the stem's last row in the art; below it, it's run on down like this */
+/** the stem's last row in the art; below it, it's run on down like this:
+ *  its lit side at `STEM_COL`, its shadowed side just right of it */
 const STEM_FOOT = 46;
-const STEM = ".".repeat(92) + "bc" + ".".repeat(LOTUS_W - 94);
+export const STEM_COL = 92;
+/** the row the art's water starts at — where the stem met it before the
+ *  pads came off: the footer's pond puts its surface here */
+export const WATER_ROW = STEM_FOOT + 1;
+const STEM = ".".repeat(STEM_COL) + "bc" + ".".repeat(LOTUS_W - STEM_COL - 2);
 
 export const LOTUS_AFLOAT: readonly (readonly string[])[] = LOTUS_FRAMES.map((rows) =>
   rows.map((row, y) => {

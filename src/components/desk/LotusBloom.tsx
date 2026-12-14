@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, type CSSProperties } from "react";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
-import { LOTUS_AFLOAT } from "./lotusAfloat";
+import { LOTUS_AFLOAT, STEM_COL, WATER_ROW } from "./lotusAfloat";
 import { LOTUS_H, LOTUS_W } from "./lotusFrames";
 import { onThemeChange, readGlow, type Rgb } from "./pixel/themeRgb";
 
@@ -21,9 +21,16 @@ import { onThemeChange, readGlow, type Rgb } from "./pixel/themeRgb";
  * size and CSS scales it up with `image-rendering: pixelated`, so every pixel
  * stays crisp. Under `prefers-reduced-motion` it's simply the open flower.
  *
- * It stands in the footer's pond, which reaches up to its foot (`FooterPond`):
- * drawn without its pads, its stem running down into the water
- * (`lotusAfloat`), and the pond floats its leaves on its own surface.
+ * It stands in the footer's pond (`FooterPond`), drawn without its pads
+ * (`lotusAfloat`) — the pond floats its leaves on its own surface. It sits
+ * low beside the sign-off, the pond's surface at the art's `WATER_ROW`,
+ * `LOTUS_WATER` under the sign-off's last line; the art's foot is under the
+ * water. The stem hangs on down from there right to the bottom of the
+ * screen, behind the pond: above the water it's the stem, and under it the
+ * pond's own stem covers it, pixel for pixel. So the flower's always joined
+ * to the water — even while the desk's move is still under way, the sign-off
+ * pinned with it and the footer scrolling up toward them, which used to
+ * leave a gap.
  */
 
 /** how many screen px each of the art's pixels takes */
@@ -38,7 +45,12 @@ const GONE = 0.05;
 
 /** where the stem comes down into the water, as a share of the art's width —
  *  the footer's pond (`FooterPond`) carries it on down to the pond's floor */
-export const LOTUS_STEM = 93.5 / LOTUS_W;
+export const LOTUS_STEM = (STEM_COL + 1.5) / LOTUS_W;
+/** where the pond's surface meets it, as a share of the art's height */
+export const LOTUS_SURFACE = WATER_ROW / LOTUS_H;
+/** how far (px) under the sign-off's last line the pond's surface sits, so
+ *  the words have some room above the water */
+export const LOTUS_WATER = 40;
 
 /** the pond's greys, light → darkest */
 const GREYS: Record<string, Rgb> = {
@@ -138,16 +150,42 @@ export default function LotusBloom({ className = "", style }: { className?: stri
     };
   }, [reduced]);
 
+  const [b, c] = [GREYS.b, GREYS.c].map((g) => `rgb(${g.join(",")})`);
   return (
-    <canvas
-      ref={ref}
-      width={LOTUS_W}
-      height={LOTUS_H}
+    <div
       aria-hidden
-      // the footer's pond finds it by this, to meet its foot (`FooterPond`)
-      data-pond-lotus=""
-      className={`pointer-events-none [image-rendering:pixelated] ${className}`}
-      style={{ width: LOTUS_W * SCALE, height: LOTUS_H * SCALE, ...style }}
-    />
+      className={`pointer-events-none ${className}`}
+      // its foot under the water: the surface `LOTUS_WATER` under the
+      // sign-off's last line, which its container ends level with
+      style={{
+        width: LOTUS_W * SCALE,
+        height: LOTUS_H * SCALE,
+        bottom: -(LOTUS_WATER + (LOTUS_H - WATER_ROW) * SCALE),
+        ...style,
+      }}
+    >
+      <canvas
+        ref={ref}
+        width={LOTUS_W}
+        height={LOTUS_H}
+        // the footer's pond finds it by this, to meet its foot (`FooterPond`)
+        data-pond-lotus=""
+        className="block h-full w-full [image-rendering:pixelated]"
+      />
+      {/* the stem, on down to the bottom of the screen (the pinned stage
+          clips it there) — not under reduced motion, where nothing moves
+          and the art's own stem already reaches into the water */}
+      {!reduced && (
+        <div
+          className="absolute top-full"
+          style={{
+            left: STEM_COL * SCALE,
+            width: 2 * SCALE,
+            height: "100vh",
+            background: `linear-gradient(to right, ${b} 50%, ${c} 50%)`,
+          }}
+        />
+      )}
+    </div>
   );
 }

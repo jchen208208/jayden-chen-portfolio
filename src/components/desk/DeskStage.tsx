@@ -56,12 +56,14 @@ const DESK_REST_STYLE = { transform: `translate3d(0, ${DESK_POSE.restY}px, 0) sc
  * the move, when the desk is long clear of the stage's bottom. The next
  * section's bottom padding (`pb-[…cqh]` below — a share of the frame's
  * height, which on a desktop is the viewport's) must stay above this — it's
- * 4–5vh above now — or the footer covers it. (It was 16 until the sign-off
- * grew to three lines under a big "Hi!" and needed the room.) On a phone held
- * upright the frame is a band across the middle of the stage, well clear of
- * the footer.
+ * 9–10vh above now — or the footer covers it. (It was 16 until the sign-off
+ * grew to three lines under a big "Hi!" and needed the room, then 12 until
+ * the footer became the lotus's pond, whose surface sits `LOTUS_WATER`
+ * under the sign-off's last line and needs the room above the footer.) On a
+ * phone held upright the frame is a band across the middle of the stage,
+ * well clear of the footer.
  */
-const FOOTER_TUCK_VH = 12;
+const FOOTER_TUCK_VH = 2;
 /** the "Hi!"'s shades (`ContributionWord`) — picked so the gold strokes (the
  *  H's left column, the "!") each carry a couple of grey squares, apart */
 const HI_SEED = 62;
@@ -217,10 +219,12 @@ export default function DeskStage({ tracks }: { tracks: Track[] }) {
           </div>
           {/* next section — hidden under the framed desk until it zooms back
               out. Its padding clears the footer tucked over the stage's
-              bottom (`FOOTER_TUCK_VH`) by 4–5vh. */}
+              bottom (`FOOTER_TUCK_VH`) by 9–10vh, room for the pond's
+              surface under it (was 16–17cqh: lowered to leave more room
+              between the parked desk's floor and the "Hi!") */}
           <NextSection
             ref={nextRef}
-            className="absolute inset-x-0 bottom-0 flex justify-center pb-[16cqh] opacity-0 will-change-transform sm:pb-[17cqh]"
+            className="absolute inset-x-0 bottom-0 flex justify-center pb-[11cqh] opacity-0 will-change-transform sm:pb-[12cqh]"
           />
         </div>
       </div>
@@ -253,9 +257,9 @@ function NextSection({
           lotus beside it right under its right end */}
       <div className="mx-auto w-full max-w-[1180px] px-4">
         <div className="relative" style={{ paddingLeft: FLOOR_START }}>
-          {/* level with the text's foot, on the wide screens with room for
-              it beside the text */}
-          <LotusBloom className="absolute bottom-0 hidden xl:block" style={{ right: FLOOR_START }} />
+          {/* low beside the text, its water a little under the text's foot
+              (`LotusBloom`), on the wide screens with room for it */}
+          <LotusBloom className="absolute hidden xl:block" style={{ right: FLOOR_START }} />
           <div className="relative flex flex-col items-start text-left">
             <h2 id="after-desk">
               <span className="sr-only">Hi!</span>
