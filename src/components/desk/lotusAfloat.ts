@@ -1,10 +1,10 @@
 import { LOTUS_FRAMES, LOTUS_W } from "./lotusFrames";
 
 /**
- * The lotus's frames (`lotusFrames`) for when the footer's pond is seen side
- * on (`pondSide`): its pads and their bit of water cleared away and its stem
+ * The lotus's frames (`lotusFrames`) as it stands in the footer's pond
+ * (`FooterPond`): its pads and their bit of water cleared away and its stem
  * run on down to the art's foot — the pond's own surface — so the flower
- * stands up out of the pond, and the pond floats the pads on its surface
+ * stands up out of the pond, and the pond floats the leaves on its surface
  * itself rather than leaving them hanging over it.
  */
 

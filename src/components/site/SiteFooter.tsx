@@ -1,9 +1,8 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { PROFILE, SECTION_ORDER, SECTIONS } from "@/lib/site";
-import FooterFill from "./FooterFill";
-import { FooterDrift } from "./footerShared";
 import { Icon } from "./icons";
+import FooterPond from "./pond/FooterPond";
 import ThemeBar from "./ThemeBar";
 
 const mailto = `mailto:${PROFILE.email}`;
@@ -51,12 +50,10 @@ export default function SiteFooter() {
     // positioned, so it paints over the desk's pinned stage, whose bottom it
     // tucks up over (`FOOTER_TUCK_VH` in `DeskStage`)
     <footer className="relative bg-paper text-ink-soft">
-      {/* the fill sits behind the content and stops above the bottom bar:
-          the side gutters, and for the keycaps a sparser scatter behind the
-          text — drifting into place as the footer scrolls in */}
-      <FooterDrift />
+      {/* the lotus's pond behind the content: up to the lotus beside the
+          sign-off, and on down over the bottom bar to the page's foot */}
       <div className="relative">
-        <FooterFill />
+        <FooterPond />
         <div className="footer-content relative mx-auto max-w-6xl px-4 pt-10 pb-8 sm:px-6 sm:pt-12">
           {/* on wide screens the four columns sit an equal space apart */}
           <div className="grid gap-8 sm:grid-cols-2 sm:gap-10 lg:flex lg:justify-between">

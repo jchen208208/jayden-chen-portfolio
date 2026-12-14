@@ -3,7 +3,7 @@
 import { useEffect, useRef, type CSSProperties } from "react";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { LOTUS_AFLOAT } from "./lotusAfloat";
-import { LOTUS_FRAMES, LOTUS_H, LOTUS_W } from "./lotusFrames";
+import { LOTUS_H, LOTUS_W } from "./lotusFrames";
 import { onThemeChange, readGlow, type Rgb } from "./pixel/themeRgb";
 
 /**
@@ -21,12 +21,9 @@ import { onThemeChange, readGlow, type Rgb } from "./pixel/themeRgb";
  * size and CSS scales it up with `image-rendering: pixelated`, so every pixel
  * stays crisp. Under `prefers-reduced-motion` it's simply the open flower.
  *
- * When the footer's a pond (`SimLayer` marks `<html data-pond>`), the lotus
- * goes along with it: seen side on, its pads are left to float on the pond's
- * own surface and its stem runs down into it (`lotusAfloat`); seen from
- * above, the pond draws its own lotus, so this one's hidden (globals.css) —
- * still blooming, and saying how far on it is (`data-bloom`, 0–1) for the
- * pond's lotus to open with it.
+ * It stands in the footer's pond, which reaches up to its foot (`FooterPond`):
+ * drawn without its pads, its stem running down into the water
+ * (`lotusAfloat`), and the pond floats its leaves on its own surface.
  */
 
 /** how many screen px each of the art's pixels takes */
@@ -39,8 +36,8 @@ const HOLDS = [400, 275, 215, 190, 200, 250, 325];
 const ARRIVED = 0.9;
 const GONE = 0.05;
 
-/** where the stem comes down into the pads, as a share of the art's width —
- *  the footer's pond (`SimLayer`) carries it on down to the pond's floor */
+/** where the stem comes down into the water, as a share of the art's width —
+ *  the footer's pond (`FooterPond`) carries it on down to the pond's floor */
 export const LOTUS_STEM = 93.5 / LOTUS_W;
 
 /** the pond's greys, light → darkest */
@@ -57,12 +54,9 @@ function readPalette(): Record<string, Rgb> {
   return { ...readGlow(), ...GREYS };
 }
 
-/** the frames to show: without their pads when the pond's seen side on */
-const framesFor = () => (document.documentElement.dataset.pond === "side" ? LOTUS_AFLOAT : LOTUS_FRAMES);
-
 /** every frame as pixels, in the given colours */
 function paint(palette: Record<string, Rgb>) {
-  return framesFor().map((rows) => {
+  return LOTUS_AFLOAT.map((rows) => {
     const img = new ImageData(LOTUS_W, LOTUS_H);
     rows.forEach((row, y) => {
       for (let x = 0; x < LOTUS_W; x++) {
@@ -87,32 +81,21 @@ export default function LotusBloom({ className = "", style }: { className?: stri
     const canvas = ref.current;
     const ctx = canvas?.getContext("2d");
     if (!canvas || !ctx) return;
-    const last = LOTUS_FRAMES.length - 1;
+    const last = LOTUS_AFLOAT.length - 1;
 
     let images = paint(readPalette());
     let frame = reduced ? last : 0;
     let timer = 0;
     let raf = 0;
-    const show = () => {
-      ctx.putImageData(images[frame], 0, 0);
-      canvas.dataset.bloom = String(frame / last);
-    };
+    const show = () => ctx.putImageData(images[frame], 0, 0);
     show();
 
-    // the theme bar swaps the glow's shades on <html>, and the footer's
-    // pond says there how it's being seen
-    const repaint = () => {
+    // the theme bar swaps the glow's shades on <html>
+    const stopTheme = onThemeChange(() => {
       images = paint(readPalette());
       show();
-    };
-    const stopTheme = onThemeChange(repaint);
-    const pond = new MutationObserver(repaint);
-    pond.observe(document.documentElement, { attributes: true, attributeFilter: ["data-pond"] });
-    const stop = () => {
-      stopTheme();
-      pond.disconnect();
-    };
-    if (reduced) return stop;
+    });
+    if (reduced) return stopTheme;
 
     /** play on from the current frame to the open flower */
     const bloom = () => {
@@ -147,7 +130,7 @@ export default function LotusBloom({ className = "", style }: { className?: stri
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll);
     return () => {
-      stop();
+      stopTheme();
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
       window.clearTimeout(timer);
@@ -161,7 +144,7 @@ export default function LotusBloom({ className = "", style }: { className?: stri
       width={LOTUS_W}
       height={LOTUS_H}
       aria-hidden
-      // the footer's pond finds it by this, to meet its pads (`SimLayer`)
+      // the footer's pond finds it by this, to meet its foot (`FooterPond`)
       data-pond-lotus=""
       className={`pointer-events-none [image-rendering:pixelated] ${className}`}
       style={{ width: LOTUS_W * SCALE, height: LOTUS_H * SCALE, ...style }}

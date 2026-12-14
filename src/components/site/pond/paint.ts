@@ -1,8 +1,6 @@
 /**
- * What the two ponds share (`pondTop`, seen from above, and `pondSide`, cut
- * through from the side): the bottom of the page as the lotus's pond — its
- * surface level with the foot of the lotus's pads beside the sign-off, down
- * to the page's foot.
+ * What the footer's pond (`pond.ts`) is painted with: its shades, a grid to
+ * paint them on, and its koi.
  *
  * Everything's in the desk's palette (`desk/pixel/palette.ts`): the greys
  * `a m b d c e k`, lit from the upper left, for the pads, stones, plants and
@@ -72,7 +70,7 @@ export function along(table: readonly (readonly [number, number])[], t: number) 
   return table[table.length - 1][1];
 }
 
-/** a grid of shades to paint on — the sim's `cells` */
+/** a grid of shades to paint on — the pond's `cells` */
 export class Grid {
   constructor(
     readonly cols: number,
@@ -106,39 +104,18 @@ export class Grid {
       else this.put(x, y, s);
     }
   }
-
-  /** a circle's outline, radius `r`, on empty spots only */
-  ring(cx: number, cy: number, r: number, s: number) {
-    const n = Math.max(8, Math.ceil(r * 7));
-    let px = NaN;
-    let py = NaN;
-    for (let i = 0; i < n; i++) {
-      const a = (i / n) * Math.PI * 2;
-      const x = Math.round(cx + Math.cos(a) * r);
-      const y = Math.round(cy + Math.sin(a) * r);
-      if (x === px && y === py) continue;
-      px = x;
-      py = y;
-      this.under(x, y, s);
-    }
-  }
 }
 
 /* ── koi ─────────────────────────────────────────────────────────────── */
 
 /** a koi's markings: its body's shade, patches over it (ellipses in the
- *  fish's own frame — `s` 0 at the nose to 1 at the tail's root, `u` −1 to
- *  1 side to side, or top to belly seen side on) and its fins' shade */
+ *  fish's own frame — `s` 0 at the nose to 1 at the tail's root, `u` −1 at
+ *  its back to 1 at its belly) and its fins' shade */
 export type Koi = {
   base: number;
   patches: { s: number; u: number; rs: number; ru: number; shade: number }[];
   fin: number;
-  /** the darker shade along its edges, for roundness */
-  edge: (shade: number) => number;
 };
-
-/** white edges darken to a pale grey, not toward the light */
-const KOI_EDGE = (s: number) => (s === P.v ? P.a : s === P.k ? P.k : DARKER[s]);
 
 type Variety = { weight: number; make: (rnd: Rnd) => Koi };
 
@@ -163,7 +140,6 @@ const VARIETIES: Variety[] = [
         ...blobs(rnd, 2 + Math.floor(rnd() * 2), P.x, [0.2, 0.75], [0.08, 0.15]),
       ],
       fin: P.a,
-      edge: KOI_EDGE,
     }),
   },
   // sanke: kohaku with a few small black spots, never on the head
@@ -182,7 +158,6 @@ const VARIETIES: Variety[] = [
         })),
       ],
       fin: P.a,
-      edge: KOI_EDGE,
     }),
   },
   // showa: black, wrapped in red and white
@@ -196,13 +171,12 @@ const VARIETIES: Variety[] = [
         ...blobs(rnd, 1 + Math.floor(rnd() * 2), P.v, [0.3, 0.85], [0.06, 0.1]),
       ],
       fin: P.c,
-      edge: KOI_EDGE,
     }),
   },
   // tancho: white, but for one round red spot on the head
   {
     weight: 1,
-    make: () => ({ base: P.v, patches: [{ s: 0.09, u: 0, rs: 0.06, ru: 0.55, shade: P.x }], fin: P.a, edge: KOI_EDGE }),
+    make: () => ({ base: P.v, patches: [{ s: 0.09, u: 0, rs: 0.06, ru: 0.55, shade: P.x }], fin: P.a }),
   },
   // ogon: one metallic shade all over, brighter down the back
   {
@@ -213,14 +187,13 @@ const VARIETIES: Variety[] = [
         base: platinum ? P.a : P.w,
         patches: [{ s: 0.45, u: 0, rs: 0.45, ru: 0.32, shade: P.v }],
         fin: platinum ? P.m : P.x,
-        edge: (s) => (s === P.v ? (platinum ? P.a : P.w) : DARKER[s]),
       };
     },
   },
   // chagoi: plain bronze, the big friendly one
   {
     weight: 1,
-    make: () => ({ base: P.z, patches: [{ s: 0.45, u: 0, rs: 0.45, ru: 0.3, shade: P.y }], fin: P.b, edge: (s) => DARKER[s] }),
+    make: () => ({ base: P.z, patches: [{ s: 0.45, u: 0, rs: 0.45, ru: 0.3, shade: P.y }], fin: P.b }),
   },
 ];
 
@@ -241,11 +214,4 @@ export function koiPatch(k: Koi, s: number, u: number) {
     if (ds * ds + du * du < 1) shade = p.shade;
   }
   return shade;
-}
-
-/** a koi's shade at (`s`, `u`) of its body, seen from above: its markings,
- *  darker down its sides */
-export function koiShade(k: Koi, s: number, u: number) {
-  const shade = koiPatch(k, s, u);
-  return Math.abs(u) > 0.72 ? k.edge(shade) : shade;
 }

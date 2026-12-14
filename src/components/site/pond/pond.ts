@@ -1,7 +1,8 @@
 /**
- * "Pond, side on": the bottom of the page as the lotus's pond cut through
- * from the side (`pond.ts`) — its surface level with the foot of the
- * lotus's pads, its floor at the page's foot.
+ * The footer: the bottom of the page as the lotus's pond, cut through from
+ * the side — its surface level with the foot of the lotus beside the
+ * sign-off, its floor at the page's foot (laid out by `FooterPond`, on the
+ * grid in `field.ts`, painted with `paint.ts`).
  *
  * It's a basin: the banks rise out of the water at the screen's two edges,
  * reeds and cattails standing up out of the shallows into the air beside
@@ -9,8 +10,8 @@
  * sunk in it. Eelgrass and hornwort sway in the water, lily pads float on
  * top with their stems running down to the floor, and the lotus's own stem
  * carries on down to its root in the mud. The lotus's leaves float here too
- * (the lotus itself, seen side on, leaves them to the pond: `lotusAfloat`),
- * broad and a little cupped, their stalks down to the same root.
+ * (the lotus itself is drawn without its pads: `lotusAfloat`), broad and a
+ * little cupped, their stalks down to the same root.
  *
  * Everything on the water floats in it: a pad's underside sits a pixel
  * below the surface line, its top a pixel above. Koi cruise at their own depths,
@@ -24,11 +25,15 @@
  * lingers in the water, and dart off if it sweeps at them.
  */
 
-import { pickCol, type Field, type Pointer, type Sim, type SimSpec } from "./field";
-import { DARKER, Grid, LETTERS, LIGHTER, P, along, bayer, between, koiPatch, pickKoi, type Koi, type Rnd } from "./pond";
+import { pickCol, type Field, type Pointer } from "./field";
+import { DARKER, Grid, LIGHTER, P, along, bayer, between, koiPatch, pickKoi, type Koi, type Rnd } from "./paint";
 
 /** rows above the water, for the reeds standing up out of it */
-const ABOVE = 26;
+export const ABOVE = 26;
+/** ticks a second, and how many it's run for before it's first shown — so
+ *  it arrives already going, and under reduced motion, the still it shows */
+export const HZ = 30;
+export const WARM = 90;
 /** the floor: its thickness (rows) in the middle, and how far the banks
  *  stand up out of the water at the screen's edges */
 const FLOOR = 8;
@@ -120,7 +125,7 @@ type Pad = { x: number; w: number; bloom: "lily" | "bud" | null; stemTo: number;
 const LILY = [".v.v.", "vwvwv", ".yxy."];
 const SNAIL = [".bm..", "bacbd", "ddddd"];
 
-class PondSide implements Sim {
+export class Pond {
   readonly cells: Uint8Array;
   private readonly g: Grid;
   private readonly S: number;
@@ -147,7 +152,7 @@ class PondSide implements Sim {
     const { cols, rows } = f;
     this.cells = new Uint8Array(cols * rows);
     this.g = new Grid(cols, rows, this.cells);
-    this.S = f.pond?.surface ?? ABOVE;
+    this.S = f.pond.surface;
     this.ground = new Int16Array(cols);
     this.earth = new Uint8Array(cols * rows);
     this.wave = new Float32Array(cols);
@@ -322,7 +327,7 @@ class PondSide implements Sim {
   /** lily pads on the surface, stems to the floor — some round the lotus */
   private layPads() {
     const { f, rnd, S, ground } = this;
-    const lotus = f.pond?.lotus;
+    const lotus = f.pond.lotus;
     const fits = (x: number, w: number) => {
       for (let i = Math.floor(x - w / 2); i <= x + w / 2; i++) if (i < 0 || i >= f.cols || ground[i] < S + 4) return false;
       return !this.pads.some((p) => Math.abs(p.x - x) < (p.w + w) / 2 + 1);
@@ -337,7 +342,7 @@ class PondSide implements Sim {
       }
     // a flower stands up out of the water into the sign-off's last line, so
     // only where it's clear of the words
-    const words = f.pond?.words;
+    const words = f.pond.words;
     const clear = (x: number) => !words || x < words.left - 10 || x > words.right + 10;
     const add = (x: number) => {
       const w = Math.round(between(PAD_W, rnd()));
@@ -600,7 +605,7 @@ class PondSide implements Sim {
         g.under(x, y, P.k);
       }
     }
-    const lotus = f.pond?.lotus;
+    const lotus = f.pond.lotus;
     if (lotus != null && lotus > 0 && lotus < cols) {
       // the stem on down from where the lotus leaves it at the surface (its
       // two columns there, a shade darker under the water)
@@ -716,11 +721,3 @@ class PondSide implements Sim {
     }
   }
 }
-
-export const SPEC: SimSpec = {
-  letters: LETTERS,
-  hz: 30,
-  warm: 90,
-  pond: { view: "side", above: ABOVE },
-  make: (f, rnd) => new PondSide(f, rnd),
-};

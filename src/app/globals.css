@@ -138,23 +138,6 @@
   outline-color: var(--ink-soft);
 }
 
-/* The faint lines of the footer's side fill (`FooterBlocks`) — not its
-   filled blocks, which stay opaque and thin out instead: they fade out
-   toward the content, so they never end on a hard edge beside the text.
-   The right side's container is mirrored, mask and all, so both fade
-   inward. */
-.footer-blocks {
-  mask-image: linear-gradient(to right, #000 35%, transparent);
-  -webkit-mask-image: linear-gradient(to right, #000 35%, transparent);
-}
-
-/* The footer's pond seen from above draws its own lotus, opening along
-   with this one (`pondTop`), so this one steps aside — hidden, not gone:
-   the pond still measures where it is, and its bloom still sets the pace. */
-html[data-pond="top"] [data-pond-lotus] {
-  visibility: hidden;
-}
-
 @theme inline {
   --color-paper: var(--paper);
   --color-card: var(--card);
