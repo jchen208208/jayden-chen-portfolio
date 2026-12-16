@@ -441,28 +441,69 @@ function wallShelf(): ObjectArt {
   return a.done();
 }
 
-/** a chest of drawers from the side, every drawer pulled out, a sock
- *  hanging over the middle one in the light */
+/** a chest of drawers from the side, every drawer pulled out — the middle
+ *  one not as far — and clothes hanging off them in the light: a T-shirt
+ *  over the top drawer, a sock off the middle one, trousers over the bottom */
 function chestOfDrawers(): ObjectArt {
-  const a = new Art(13);
+  const W = 15;
+  const a = new Art(W);
   // the chest, on its feet
-  a.part(rect(0, 0, 5, 23), DARK);
-  a.flat(rect(0, 0, 5, 1), "a");
-  a.part(union(rect(0.5, 23, 1.5, 24), rect(3.5, 23, 4.5, 24)), BLACK);
+  a.part(rect(0, 0, 4.5, 23), DARK);
+  a.flat(rect(0, 0, 4.5, 1), "a");
+  a.part(union(rect(0.5, 23, 1.5, 24), rect(3, 23, 4, 24)), BLACK);
   // the drawers: each one's side, its front, and the knob on the front
   for (const [y0, y1, end] of [
-    [1.5, 6, 11],
-    [10.5, 14.5, 9.5],
-    [18.5, 23, 11],
+    [1.5, 6, 10],
+    [10.5, 14.5, 7],
+    [18.5, 23, 10],
   ] as const) {
-    a.part(rect(5, y0, end, y1), METAL);
-    a.flat(rect(5, y0, end, y0 + 1), "S");
+    a.part(rect(4.5, y0, end, y1), METAL);
+    a.flat(rect(4.5, y0, end, y0 + 1), "S");
     a.part(rect(end, y0 - 0.5, end + 1.5, y1 + 0.5), DARK);
     a.px(Math.floor(end + 1.5), Math.floor((y0 + y1) / 2), "c");
   }
-  // the sock over the middle drawer's front, toe out
-  const sock = union(rect(8.5, 10, 10.5, 16.5), rect(8.5, 15.5, 12.5, 17.5), ellipse(12, 16.5, 1, 1));
-  a.glow(sock, (x, y) => (y < 11 ? "v" : y >= 15.5 && x >= 11 ? "y" : y >= 16 && x < 9.5 ? "y" : y % 3 === 0 ? "w" : "x"), "a");
+  // clothes: a pattern of letters where each one goes and how it's lit,
+  // with a dark edge round it so it stands off the drawers
+  const hang = (rows: string[], x0: number, y0: number, shade: (c: string, x: number, y: number) => string) => {
+    const on = (i: number, j: number) => rows[j]?.[i] !== undefined && rows[j][i] !== ".";
+    rows.forEach((row, j) =>
+      [...row].forEach((_, i) => {
+        if (on(i, j)) return;
+        const edge = on(i - 1, j) || on(i + 1, j) || on(i, j - 1) || on(i, j + 1);
+        if (edge && x0 + i < W) a.px(x0 + i, y0 + j, "c");
+      }),
+    );
+    rows.forEach((row, j) =>
+      [...row].forEach((c, i) => {
+        if (c === ".") return;
+        a.px(x0 + i, y0 + j, "a");
+        a.light.put(x0 + i, y0 + j, shade(c, i, j));
+      }),
+    );
+  };
+  // the T-shirt, hung by its shoulders over the top drawer's front: the
+  // neckline dipping between them, short sleeves out, a stripe across it
+  hang(
+    [".##.##.", "###n###", "#######", ".#####.", ".sssss.", ".#####.", ".#####."],
+    8,
+    2,
+    (c, i) => (c === "s" ? "z" : c === "n" ? "y" : i <= 1 ? "v" : i >= 5 ? "y" : "x"),
+  );
+  // a striped sock off the middle drawer: the leg, the heel, the foot out
+  // to its toe
+  hang(
+    ["##", "ss", "##", "ss", "###.", "####"],
+    7,
+    11,
+    (c, i, j) => (c === "s" ? "z" : j >= 4 && i >= 2 ? "y" : i === 0 ? "v" : "x"),
+  );
+  // a pair of trousers over the bottom drawer: the waistband, the two legs
+  hang(
+    ["wwwww", "#####", "##.##", "##.##", "##.##", "##.##", "##.##"],
+    10,
+    17,
+    (c, i) => (c === "w" ? "z" : i === 0 || i === 3 ? "v" : i === 1 || i === 4 ? "x" : "y"),
+  );
   return a.done();
 }
 
@@ -885,6 +926,7 @@ export const OBJECTS2: Candidate[][] = [
   [
     { id: "knife", name: "Pocket knife", art: pocketKnife() },
     { id: "plug", name: "Plug", art: plug() },
+    { id: "drawers", name: "Drawers", art: chestOfDrawers() },
   ],
   [],
 ];
