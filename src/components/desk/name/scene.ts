@@ -118,12 +118,24 @@ function objectsScene(text: string): Scene {
   );
 }
 
+/** a creature hiding behind `face`, laid out to peek over it */
+function peekerOf(peek: Peek, face: readonly string[]): Peeker {
+  return {
+    peek,
+    area: shownArea(peek, face, 30),
+    hidden: headAt(peek, 0),
+    blink: blinkRows(peek),
+    paws: pawsOf(peek, face),
+  };
+}
+
 function objects2Scene(text: string, picks: Picks): Scene {
-  const arts = OBJECTS2.map((_, i) => candidateFor(i, picks[i])?.art);
-  const { letters, width } = spell(text, (c, i) => arts[i]?.rows ?? letter(c));
+  const chosen = OBJECTS2.map((_, i) => candidateFor(i, picks[i]));
+  const { letters, width } = spell(text, (c, i) => chosen[i]?.art.rows ?? letter(c));
   return finish(
     letters.map((l, i) => {
-      const art = arts[i];
+      const art = chosen[i]?.art;
+      const peek = chosen[i]?.peek;
       return {
         char: l.char,
         x: l.x,
@@ -132,6 +144,7 @@ function objects2Scene(text: string, picks: Picks): Scene {
           { kind: "face" as const, rows: l.rows, x: 0, y: 0, order: 0 },
           ...(art ? [{ kind: "lit" as const, rows: art.lit, x: 0, y: 0, order: 0 }] : []),
         ],
+        peeker: peek && peekerOf({ index: i, side: "top", ...peek }, l.rows),
       };
     }),
     width,
@@ -169,13 +182,7 @@ function crittersScene(text: string): Scene {
         x: l.x,
         w: l.w,
         layers: [{ kind: "face" as const, rows: face, x: 0, y: 0, order: 0 }],
-        peeker: peek && {
-          peek,
-          area: shownArea(peek, face, 30),
-          hidden: headAt(peek, 0),
-          blink: blinkRows(peek),
-          paws: pawsOf(peek, face),
-        },
+        peeker: peek && peekerOf(peek, face),
       };
     }),
     width,

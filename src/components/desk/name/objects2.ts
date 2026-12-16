@@ -14,8 +14,15 @@
 import { CAP } from "./letters";
 import { Art, BLACK, DARK, METAL, type ObjectArt } from "./objects";
 import { capsule, ellipse, minus, poly, rect, ring, union, within, type Shape } from "./raster";
+import type { Critter } from "../sections/critters";
 
-export type Candidate = { id: string; name: string; art: ObjectArt };
+/** a creature hiding in an object and peeking out of it, as the Critters
+ *  name's do over their letters (`peekers.ts`): its head's left edge at
+ *  column `at`, hidden below row `edge`, `rest` rows of it out at rest and
+ *  `up` with its letter hovered */
+export type ObjectPeek = { critter: Critter; at: number; edge: number; rest: number; up: number };
+
+export type Candidate = { id: string; name: string; art: ObjectArt; peek?: ObjectPeek };
 
 /* ── J ─────────────────────────────────────────────────────────────────────── */
 
@@ -535,37 +542,134 @@ function coatRack(): ObjectArt {
 
 /* ── N ─────────────────────────────────────────────────────────────────────── */
 
-/** plumbing: a pipe up from its floor flange, an elbow, a run down across,
- *  another elbow, and up to an open flanged end; a valve's handwheel on the
- *  right-hand pipe, in the light */
+/** plumbing, like a cartoon pipe: up from its floor flange, bent smoothly
+ *  over the top, down across, bent back round under and up to an open
+ *  rim. Each bend is an elbow fitting in the light, a touch fatter than
+ *  the pipe, with a ring across it at each end where it slips over; a
+ *  ghost lives in it and peeks out of the rim (`GHOST`) */
 function pipes(): ObjectArt {
-  const a = new Art(16);
-  const run = (t: number) => [2 + 12 * t, 3 + 18 * t] as const;
-  // the run down across, its ends under the elbows
-  a.part(capsule(...run(0), ...run(1), 2), METAL);
-  // the two upright runs
-  a.part(rect(0, 3, 4, 22), METAL);
-  a.part(rect(12, 2, 16, 21), METAL);
-  // the elbows: each one sleeved over both pipes where they meet, a band
-  // round each end of it
-  const [ax, ay] = run(0.2);
-  const [bx, by] = run(0.8);
-  a.part(union(rect(-0.5, 0.5, 4.5, 6), capsule(2, 2.5, ax, ay, 2.5)), DARK);
-  a.part(union(rect(11.5, 18, 16.5, 23.5), capsule(14, 21.5, bx, by, 2.5)), DARK);
-  a.flat(union(rect(0, 5, 4, 6), rect(12, 18, 16, 19)), "b");
-  // the flange on the floor, bolted down, and the open end up top
+  const W = 16;
+  const a = new Art(W);
+  const PIPE = 2;
+  const FIT = 2.5;
+  // the pipe's centre line bends round a small circle at each corner: up the
+  // left at x 2, over the top-left one, down across, round under the
+  // bottom-right one and up the right at x 14 — the two bends the same
+  // turned round, the run across leaving each one tangent, through the middle
+  const RC = 1.2;
+  const c1: [number, number] = [2 + RC, RC + FIT];
+  const c2: [number, number] = [W - c1[0], CAP - c1[1]];
+  const on1 = (f: number): [number, number] => [c1[0] + RC * Math.cos(f), c1[1] + RC * Math.sin(f)];
+  const miss = (f: number) => {
+    const [px, py] = on1(f);
+    return (W / 2 - px) * Math.cos(f) + (CAP / 2 - py) * Math.sin(f);
+  };
+  let lo = 1.5 * Math.PI;
+  let hi = 2 * Math.PI;
+  for (let i = 0; i < 40; i++) {
+    const m = (lo + hi) / 2;
+    if (Math.sign(miss(m)) === Math.sign(miss(lo))) lo = m;
+    else hi = m;
+  }
+  const f1 = lo;
+  const p1 = on1(f1);
+  const p2: [number, number] = [W - p1[0], CAP - p1[1]];
+  const len = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]);
+  const run: [number, number] = [(p2[0] - p1[0]) / len, (p2[1] - p1[1]) / len];
+  // how far a point is from a straight run (from `o`, along `d`, `l` long),
+  // and how far along it; from a bend (only within its sweep of angles)
+  const along = (x: number, y: number, o: [number, number], d: [number, number], l: number) => {
+    const t = (x - o[0]) * d[0] + (y - o[1]) * d[1];
+    const off = Math.abs((x - o[0]) * d[1] - (y - o[1]) * d[0]);
+    return t >= 0 && t <= l ? { off, t } : undefined;
+  };
+  const round = (x: number, y: number, c: [number, number], from: number, to: number) => {
+    let f = Math.atan2(y - c[1], x - c[0]);
+    while (f < from) f += 2 * Math.PI;
+    return f <= to ? Math.abs(Math.hypot(x - c[0], y - c[1]) - RC) : Infinity;
+  };
+  const bend1 = (x: number, y: number) => round(x, y, c1, Math.PI, f1);
+  const bend2 = (x: number, y: number) => round(x, y, c2, 0, f1 - Math.PI);
+  const pipe: Shape = (x, y) =>
+    Math.min(
+      along(x, y, [2, c1[1]], [0, 1], CAP - c1[1])?.off ?? Infinity,
+      bend1(x, y),
+      along(x, y, p1, run, len)?.off ?? Infinity,
+      bend2(x, y),
+      along(x, y, [14, c2[1]], [0, -1], c2[1])?.off ?? Infinity,
+    ) <= PIPE;
+  a.part(pipe, METAL);
+  // the flange on the floor, bolted down, and the rim of the open end
   a.part(rect(0, 22, 5.5, 24), DARK);
   a.px(4, 22, "c");
-  a.part(rect(11.5, 0, 16, 2), DARK);
-  a.flat(rect(12.5, 0, 15, 1), "c");
-  // a valve low on the left pipe, its handwheel out in the gap, in the light
-  a.part(rect(0, 16.5, 5, 21), DARK);
-  const wheel = ring(7, 18.75, 2.5, 2.5, 1);
-  const spokes = union(rect(6.5, 16.5, 7.5, 21), rect(4.5, 18.25, 9.5, 19.25));
-  a.glow(union(wheel, spokes), (x, y) => (x < 6.5 && y < 18 ? "v" : x > 7.5 && y > 19 ? "y" : "x"), "b");
-  a.light.put(6, 18, "z");
+  a.part(rect(11, 0, 16, 2), DARK);
+  a.flat(rect(12, 0, 15, 1), "c");
+  // the elbows, over the bends: round the bend and a little way along both
+  // pipes, crimped across with two rings at each end, as a gutter's is
+  const STUB = 3.2;
+  const elbow = (
+    bend: (x: number, y: number) => number,
+    c: [number, number],
+    legs: [[number, number], [number, number]][],
+  ) => {
+    // the crimps run straight across the whole elbow, two rings measured
+    // along its upright end (the other end's rings would cross them)
+    const [[o, d]] = legs;
+    const crimp = (y: number) => {
+      const t = (y - o[1]) * d[1];
+      return (t > STUB - 1 && t <= STUB) || (t > STUB - 2.6 && t < STUB - 1.6);
+    };
+    const where = (x: number, y: number) => {
+      const inBend = bend(x, y) <= FIT || Math.hypot(x - c[0], y - c[1]) <= FIT - RC;
+      const inLeg = legs.some(([lo, ld]) => {
+        const at = along(x, y, lo, ld, STUB);
+        return at && at.off <= FIT;
+      });
+      return inBend || inLeg ? { ring: crimp(y) } : undefined;
+    };
+    const on = (x: number, y: number) => x >= 0 && x < W && y >= 0 && y < CAP && !!where(x + 0.5, y + 0.5);
+    for (let y = 0; y < CAP; y++) {
+      for (let x = 0; x < W; x++) {
+        const w = on(x, y) && where(x + 0.5, y + 0.5);
+        if (!w) continue;
+        const lit = !on(x - 1, y) || !on(x, y - 1);
+        const dark = !on(x + 1, y) || !on(x, y + 1);
+        a.px(x, y, w.ring ? "b" : lit ? "a" : dark ? "b" : "m");
+        a.light.put(x, y, w.ring ? "z" : lit ? "v" : dark ? "y" : "x");
+      }
+    }
+  };
+  elbow(bend1, c1, [
+    [[2, c1[1]], [0, 1]],
+    [p1, run],
+  ]);
+  elbow(bend2, c2, [
+    [[14, c2[1]], [0, -1]],
+    [p2, [-run[0], -run[1]]],
+  ]);
   return a.done();
 }
+
+/** the ghost in the pipes, in white, shaded in the palest of the light — the
+ *  Experience creatures' grid (`sections/critters.ts`); it peeks out of the
+ *  pipe's open end and hangs on to the rim when it's up */
+const GHOST: Critter = {
+  head: [
+    "..www..",
+    ".wwwwp.",
+    "wwwwwwp",
+    "wkwwwkp",
+    "wkwwwkp",
+    "wwwwwwp",
+    "wwwkwwp",
+    "wwwwwwp",
+  ],
+  blink: { from: 3, rows: ["wwwwwwp"] },
+  // its fingers curled over the rim
+  paws: [".w...w.", ".w...w.", ".p...p."],
+  rest: 5,
+  up: 7,
+};
 
 /** a carpenter's folding rule, folded up, across and up again: the rule
  *  itself in the light, its marks dark, a rivet at each hinge */
@@ -1022,7 +1126,12 @@ export const OBJECTS2: Candidate[][] = [
     { id: "coats", name: "Coat rack", art: coatRack() },
   ],
   [
-    { id: "pipes", name: "Pipes", art: pipes() },
+    {
+      id: "pipes",
+      name: "Pipes",
+      art: pipes(),
+      peek: { critter: GHOST, at: 10, edge: 0, rest: GHOST.rest, up: GHOST.up },
+    },
     { id: "ruler", name: "Folding ruler", art: foldingRuler() },
     { id: "books", name: "Books", art: books() },
   ],
