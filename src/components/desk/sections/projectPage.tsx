@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import FocusFrame from "@/components/focus/FocusFrame";
 import { PROJECTS } from "@/lib/site";
 import { takeFromList } from "@/lib/experienceNav";
-import { FigureList } from "./FigureList";
+import { GallerySection } from "./FigureList";
 import { ProjectTimeline } from "./timeline/ProjectTimeline";
 import { ProjectVideo } from "./projectVideo";
 import { ProjectWindow } from "./projects";
@@ -106,18 +106,7 @@ export function ProjectPage({ slug }: { slug: string }) {
         )}
 
         {project.galleries?.map((gallery) => (
-          <section key={gallery.title} className="flex flex-col gap-4">
-            <h2 className="text-xs uppercase tracking-wide text-white/50">{gallery.title}</h2>
-            {gallery.intro && (
-              <p className="text-base leading-relaxed text-white/75">{gallery.intro}</p>
-            )}
-            {gallery.link && (
-              <p className="text-sm uppercase tracking-wide">
-                <CardLink href={gallery.link.href}>{gallery.link.label}</CardLink>
-              </p>
-            )}
-            <FigureList figures={gallery.figures} />
-          </section>
+          <GallerySection key={gallery.title} gallery={gallery} />
         ))}
 
         <section className="flex flex-col gap-2">

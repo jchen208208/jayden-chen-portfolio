@@ -15,6 +15,9 @@ import findverPhoto from "@/assets/experience/findver.jpeg";
 import hitWithLukeShot from "@/assets/experience/hitwithluke.webp";
 import itTechnicianPhoto from "@/assets/experience/it-technician.jpeg";
 import privateTutorPhoto from "@/assets/experience/private-tutor.jpeg";
+import spaisLogo from "@/assets/experience/spais-logo.webp";
+import spaisRobotPhoto from "@/assets/experience/spais-robot.webp";
+import spaisTeamPhoto from "@/assets/experience/spais-team.webp";
 import tracePhoto from "@/assets/experience/trace.jpeg";
 import birdbrainedDashboardShot from "@/assets/projects/birdbrained-dashboard.webp";
 import birdbrainedFlightShot from "@/assets/projects/birdbrained-flight.webp";
@@ -683,6 +686,9 @@ export type Role = {
    *  (a 4:3 photo loses a little off its top and bottom) — a placeholder
    *  stands in until there is one */
   image?: StaticImageData;
+  /** the pictures on the role's own page, a section for each set, as on a
+   *  project's page */
+  galleries?: Gallery[];
   /** the paper behind a research role: its page shows it in full
    *  (`sections/research/`) between the lead and the bullets */
   paper?: ResearchPaper;
@@ -750,13 +756,35 @@ export const EXPERIENCE: Role[] = [
   {
     slug: "uw-spais",
     project: "UW SPAIS",
-    blurb: "Software engineering on the Sustainable Physical AI Society, a University of Waterloo design team",
+    // the team's logo, centred on a white 16:10 card
+    image: spaisLogo,
+    // TODO — user: confirm the title and captions
+    galleries: [
+      {
+        title: "With the team",
+        figures: [
+          { image: spaisRobotPhoto, caption: "Testing control algorithms" },
+          { image: spaisTeamPhoto, caption: "The SPAIS team" },
+        ],
+      },
+    ],
+    blurb: "Computer vision for a precision-spraying farm robot",
+    // the team's goal (the bullets say what the user did). The tagline is the
+    // one on the team's own slides. TODO — user: finish the farmers sentence
+    story: [
+      "SPAIS, the Sustainable Physical AI Society, is a University of Waterloo design team bringing AI into the real world for a sustainable future. Right now we're building a precision-spraying robot for crops like strawberries: it sprays pesticide only on the plants that need it, rather than over the whole field. We work closely with local farmers.",
+    ],
     role: "Software Engineer",
-    place: "Sustainable Physical AI Society, University of Waterloo design team",
-    // TODO — user: confirm the start date, and add the stack and bullets
+    // "a University of Waterloo design team" is in the story, just under it
+    place: "Perception and Vision team, Sustainable Physical AI Society",
+    // TODO — user: confirm the start date
     start: "Sept 2026",
     end: "Present",
-    bullets: [],
+    stack: ["OpenCV", "PyTorch"],
+    bullets: [
+      "Developing the vision pipeline for a precision-spraying farm robot, using OpenCV to detect crops, flag outliers, and guide its steering.",
+      "Training PyTorch models to detect weeds and diseased crops like strawberries, so the robot’s arm can remove or spray the right plants.",
+    ],
   },
   {
     slug: "it-technician",
