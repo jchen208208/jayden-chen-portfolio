@@ -739,6 +739,105 @@ function cpp(): ObjectArt {
   return a.done();
 }
 
+/* ── H ─────────────────────────────────────────────────────────────────────── */
+
+/** a dumbbell side-on, standing on its two plates: a collar inside each,
+ *  the handle across, its knurled grip in the light */
+function dumbbell(): ObjectArt {
+  const a = new Art(16);
+  // the handle, its knurled grip in the light
+  const grip = rect(5.5, 10.5, 10.5, 13.5);
+  a.part(rect(4, 10.5, 12, 13.5), METAL);
+  a.glow(grip, (x, y) => (y === 10 ? "v" : y === 12 ? "y" : (x + y) % 2 ? "x" : "z"));
+  // each end: a collar, a big plate, a smaller plate outside it
+  const plate = (x0: number, x1: number, y0: number, y1: number) =>
+    union(rect(x0, y0 + 1, x1, y1 - 1), rect(x0 + 0.5, y0, x1 - 0.5, y1));
+  a.part(union(rect(4.5, 9.5, 5.5, 14.5), rect(10.5, 9.5, 11.5, 14.5)), BLACK);
+  a.part(union(plate(2, 4.5, 0, 24), plate(11.5, 14, 0, 24)), METAL);
+  a.part(union(plate(0, 2, 4, 20), plate(14, 16, 4, 20)), DARK);
+  a.flat(union(rect(3, 2, 3.5, 22), rect(12.5, 2, 13, 22)), "S");
+  return a.done();
+}
+
+/** a spool of thread on its side: the two wooden flanges, the thread
+ *  wound across between them in the light, its loose end hanging down */
+function spool(): ObjectArt {
+  const a = new Art(16);
+  // the thread, wound round: a fine line for every turn
+  const thread = union(rect(3.5, 8.5, 12.5, 15.5), rect(5, 8, 11, 16));
+  a.part(thread, METAL);
+  a.glow(
+    thread,
+    (x, y) => (y <= 8 ? "v" : y >= 15 ? "z" : x % 2 ? "x" : "y"),
+    "S",
+  );
+  // the loose end, hanging down and curling
+  const end = union(rect(9, 15, 10, 19), rect(10, 19, 11, 20), rect(9, 20, 10, 21));
+  a.glow(end, "y", "G");
+  // the flanges, edge on, rounded
+  for (const x0 of [0, 12.5]) {
+    a.part(
+      union(rect(x0, 2, x0 + 3.5, 22), ellipse(x0 + 1.75, 2, 1.75, 2), ellipse(x0 + 1.75, 22, 1.75, 2)),
+      DARK,
+    );
+    a.flat(rect(x0 + 1, 2, x0 + 2, 22), "a");
+  }
+  return a.done();
+}
+
+/* ── E, CHEN's ─────────────────────────────────────────────────────────────── */
+
+/** a pocket knife stood on end, three tools folded out: the blade, the
+ *  bottle opener, the screwdriver; its handle in the light */
+function pocketKnife(): ObjectArt {
+  const a = new Art(13);
+  // the blade: a straight back along the top, the edge rising to the point
+  a.part(
+    poly([
+      [3, 0.5],
+      [10.5, 0.5],
+      [13, 1.2],
+      [10.5, 4],
+      [3, 4],
+    ]),
+    METAL,
+  );
+  a.flat(rect(5, 3, 10.5, 3.6), "H");
+  a.px(6, 1, "S");
+  // the bottle opener, its hooked lip at the end
+  a.part(minus(union(rect(3, 11, 8, 14), rect(8, 10, 10.5, 14)), rect(8.5, 11.5, 10.5, 12.5)), METAL);
+  // the screwdriver, narrowing to its flat tip
+  a.part(union(rect(3, 20, 10, 23), rect(10, 20.5, 12, 22.5)), METAL);
+  a.flat(rect(11.5, 20.5, 12, 22.5), "S");
+  // the handle, round-ended, its pivot rivets
+  const handle = union(rect(0, 1.5, 4.5, 22.5), ellipse(2.25, 1.6, 2.25, 1.6), ellipse(2.25, 22.4, 2.25, 1.6));
+  a.part(handle, DARK);
+  a.glow(handle, litShade(handle));
+  for (const y of [2, 21]) {
+    a.px(2, y, "H");
+    a.light.clear(2, y);
+  }
+  return a.done();
+}
+
+/** a three-prong plug stood on end: the body, its grip ridges, the two
+ *  flat blades and the shorter round ground pin; an indicator light on it */
+function plug(): ObjectArt {
+  const a = new Art(13);
+  // the blades, each with its hole near the tip, and the round pin
+  a.part(union(rect(5, 1, 13, 4), rect(5, 20, 13, 23)), METAL);
+  a.px(11, 2, "c");
+  a.px(11, 21, "c");
+  a.part(union(rect(5, 10.5, 9, 13.5), ellipse(9, 12, 1.5, 1.5)), METAL);
+  // the body, a lip where the prongs come out, grip ridges down its back
+  a.part(union(rect(0, 1, 5.5, 23), rect(0.5, 0.5, 5, 23.5)), BLACK);
+  a.flat(rect(5, 0.5, 5.5, 23.5), "a");
+  for (let y = 3; y < 22; y += 2) a.flat(rect(0, y, 1.5, y + 1), "d");
+  // the indicator light
+  a.glow(rect(2.5, 6, 4, 8), (x, y) => (y === 6 ? "v" : "x"), "c");
+  return a.done();
+}
+
 /* ── the name ──────────────────────────────────────────────────────────────── */
 
 /** each letter of "JAYDEN CHEN" in order: its candidates, the first the
@@ -779,8 +878,14 @@ export const OBJECTS2: Candidate[][] = [
     { id: "magnet", name: "Magnet", art: magnet() },
     { id: "cpp", name: "C++", art: cpp() },
   ],
-  [],
-  [],
+  [
+    { id: "dumbbell", name: "Dumbbell", art: dumbbell() },
+    { id: "spool", name: "Spool of thread", art: spool() },
+  ],
+  [
+    { id: "knife", name: "Pocket knife", art: pocketKnife() },
+    { id: "plug", name: "Plug", art: plug() },
+  ],
   [],
 ];
 
