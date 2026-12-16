@@ -29,6 +29,7 @@ function DevHeroName() {
           <span className="sr-only">{PROFILE.name}</span>
           <NameArt
             key={`${choice.design}-${choice.entrance}-${choice.take}`}
+            picks={choice.picks}
             design={choice.design}
             entrance={choice.entrance}
             text={PROFILE.name}

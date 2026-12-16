@@ -4,7 +4,7 @@ import { useId, type CSSProperties } from "react";
 import { DESK_FILL } from "../pixel/palette";
 import { INK as CRITTER_INK, toPaths } from "../sections/pixelArt";
 import { CAP, NAME_GREYS } from "./letters";
-import { sceneFor, type Design, type Entrance, type SceneLetter } from "./scene";
+import { sceneFor, type Design, type Entrance, type Picks, type SceneLetter } from "./scene";
 
 /**
  * The hero name drawn in one of the designs on trial (`scene.ts`), and its
@@ -153,12 +153,15 @@ export default function NameArt({
   design,
   entrance,
   text,
+  picks,
 }: {
   design: Design;
   entrance: Entrance;
   text: string;
+  /** Objects 2's candidate for each letter */
+  picks?: Picks;
 }) {
-  const s = sceneFor(design, text);
+  const s = sceneFor(design, text, picks);
   const t = TIMING[entrance];
   const last = t.start + (s.letters.length - 1) * t.stagger + t.settle;
   const g = s.ground;

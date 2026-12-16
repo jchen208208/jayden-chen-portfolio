@@ -29,15 +29,15 @@ import { Grid, capsule, ellipse, poly, rect, ring, shaded, union, within, type S
  *  comes on over it */
 export type ObjectArt = { rows: string[]; lit: string[] };
 
-type Tones = { lit: string; body: string; dark: string };
+export type Tones = { lit: string; body: string; dark: string };
 /** metal and pale plastic */
-const METAL: Tones = { lit: "H", body: "G", dark: "S" };
+export const METAL: Tones = { lit: "H", body: "G", dark: "S" };
 /** rubber grips, wood */
-const DARK: Tones = { lit: "a", body: "m", dark: "b" };
+export const DARK: Tones = { lit: "a", body: "m", dark: "b" };
 /** the darkest parts that still show on the black page: cords, motors */
-const BLACK: Tones = { lit: "m", body: "b", dark: "d" };
+export const BLACK: Tones = { lit: "m", body: "b", dark: "d" };
 
-class Art {
+export class Art {
   readonly base: Grid;
   readonly light: Grid;
   constructor(readonly w: number) {

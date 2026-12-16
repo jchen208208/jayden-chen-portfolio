@@ -3,16 +3,22 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { DESIGNS, ENTRANCES, getChoice, replay, setChoice, SERVER_CHOICE, subscribe } from "./devChoice";
+import { candidateFor, OBJECTS2 } from "./objects2";
+import { PROFILE } from "@/lib/site";
 
 /**
- * Dev only: a panel top-left of "/" to try the hero name designs in place —
- * the design (keys 1–4), how it comes in, and a replay (R), which also
- * scrolls back up to the title. Portalled to <body>, since the title's own
+ * Dev only: a panel top-right of "/" to try the hero name designs in place —
+ * the design (keys 1–5), how it comes in, and a replay (R), which also
+ * scrolls back up to the title. On Objects 2, a row for each letter with
+ * candidates on trial switches between them. Portalled to <body>, since the title's own
  * wrapper moves with the scroll and would carry a fixed panel with it.
  * Delete it, and `devChoice.ts`, once a design is picked.
  */
 
 const noop = () => () => {};
+
+/** the name's letters, in the order Objects 2 lists them */
+const LETTERS = [...PROFILE.name.replace(/ /g, "")];
 
 export default function NameDevPanel() {
   const choice = useSyncExternalStore(subscribe, getChoice, () => SERVER_CHOICE);
@@ -42,7 +48,7 @@ export default function NameDevPanel() {
     }`;
 
   return createPortal(
-    <div className="fixed top-3 left-3 z-[70] flex flex-col gap-1.5 rounded-lg border border-white/15 bg-black/85 p-2 backdrop-blur">
+    <div className="fixed top-3 right-3 z-[70] flex flex-col gap-1.5 rounded-lg border border-white/15 bg-black/85 p-2 backdrop-blur">
       <div className="flex items-center gap-1">
         <span className="mr-1 w-12 font-mono text-[9px] uppercase tracking-[0.2em] text-white/35">name</span>
         {DESIGNS.map((d, i) => (
@@ -74,6 +80,30 @@ export default function NameDevPanel() {
           ↻ <span className="opacity-50">R</span>
         </button>
       </div>
+      {choice.design === "objects2" &&
+        OBJECTS2.map((list, i) =>
+          list.length > 1 ? (
+            <div key={i} className="flex items-center gap-1">
+              <span className="mr-1 w-12 font-mono text-[9px] uppercase tracking-[0.2em] text-white/35">
+                {LETTERS[i]}
+              </span>
+              {list.map((c) => {
+                const on = candidateFor(i, choice.picks[i])?.id === c.id;
+                return (
+                  <button
+                    key={c.id}
+                    type="button"
+                    aria-pressed={on}
+                    className={button(on)}
+                    onClick={() => setChoice({ picks: { ...choice.picks, [i]: c.id } })}
+                  >
+                    {c.name}
+                  </button>
+                );
+              })}
+            </div>
+          ) : null,
+        )}
     </div>,
     document.body,
   );

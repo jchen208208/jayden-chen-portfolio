@@ -9,9 +9,12 @@
 import { forestGround, forestName, GRASS } from "./forest";
 import { CAP, letter, spell } from "./letters";
 import { OBJECTS } from "./objects";
+import { candidateFor, OBJECTS2 } from "./objects2";
 import { headAt, pawsOf, PEEKS, shownArea, type Peek, type Sprite } from "./peekers";
 
-export type Design = "objects" | "forest" | "critters";
+export type Design = "objects" | "objects2" | "forest" | "critters";
+/** Objects 2: which candidate each letter is showing, by letter index */
+export type Picks = Readonly<Record<number, string>>;
 export type Entrance = "sprout" | "hop";
 
 export type Layer = {
@@ -115,6 +118,27 @@ function objectsScene(text: string): Scene {
   );
 }
 
+function objects2Scene(text: string, picks: Picks): Scene {
+  const arts = OBJECTS2.map((_, i) => candidateFor(i, picks[i])?.art);
+  const { letters, width } = spell(text, (c, i) => arts[i]?.rows ?? letter(c));
+  return finish(
+    letters.map((l, i) => {
+      const art = arts[i];
+      return {
+        char: l.char,
+        x: l.x,
+        w: l.w,
+        layers: [
+          { kind: "face" as const, rows: l.rows, x: 0, y: 0, order: 0 },
+          ...(art ? [{ kind: "lit" as const, rows: art.lit, x: 0, y: 0, order: 0 }] : []),
+        ],
+      };
+    }),
+    width,
+    false,
+  );
+}
+
 function forestScene(text: string): Scene {
   const { letters, width } = forestName(text);
   // moss and fungus first, so a vine climbing past is drawn over them
@@ -159,8 +183,9 @@ function crittersScene(text: string): Scene {
   );
 }
 
-const BUILD: Record<Design, (text: string) => Scene> = {
+const BUILD: Record<Design, (text: string, picks: Picks) => Scene> = {
   objects: objectsScene,
+  objects2: objects2Scene,
   forest: forestScene,
   critters: crittersScene,
 };
@@ -168,11 +193,11 @@ const BUILD: Record<Design, (text: string) => Scene> = {
 const cache = new Map<string, Scene>();
 
 /** a design's layout for `text`, worked out once */
-export function sceneFor(design: Design, text: string): Scene {
-  const key = `${design}:${text}`;
+export function sceneFor(design: Design, text: string, picks: Picks = {}): Scene {
+  const key = `${design}:${text}:${design === "objects2" ? JSON.stringify(picks) : ""}`;
   let s = cache.get(key);
   if (!s) {
-    s = BUILD[design](text);
+    s = BUILD[design](text, picks);
     cache.set(key, s);
   }
   return s;
