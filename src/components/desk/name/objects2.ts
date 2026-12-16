@@ -510,86 +510,45 @@ function slab(x0: number, y0: number, x1: number, y1: number, half: number) {
   return { shape, along, across };
 }
 
-/** a farm gate: its two posts, the brace from corner to corner, thin rails
- *  behind, a lantern hung on the right post in the light */
-function farmGate(): ObjectArt {
+/** three books: two standing up, spines out, and one leaning across
+ *  between them, turned round so its pages face out — or, `spinesOut`,
+ *  showing its spine too. A title label on each spine is in the light. */
+function books(spinesOut: boolean): ObjectArt {
   const a = new Art(16);
-  // the rails, behind
-  a.flat(union(rect(3.5, 4, 12.5, 5), rect(3.5, 11.5, 12.5, 12.5), rect(3.5, 19, 12.5, 20)), "b");
-  // the brace
-  a.part(slab(2.5, 1.5, 13.5, 22.5, 1.5).shape, METAL);
-  // the posts, capped, the hinge straps on the left one
-  a.part(union(rect(0, 0, 3.5, 24), rect(12.5, 0, 16, 24)), METAL);
-  a.part(union(rect(0, 0, 3.5, 1.5), rect(12.5, 0, 16, 1.5)), DARK);
-  a.part(union(rect(0, 3.5, 5.5, 5), rect(0, 18.5, 5.5, 20)), BLACK);
-  // the lantern on its hook
-  a.flat(rect(10, 2.5, 12, 3.5), "c");
-  a.flat(rect(10, 3.5, 11, 4), "c");
-  a.part(union(rect(9, 4, 12, 5), rect(8.5, 9, 12.5, 10)), BLACK);
-  const glass = rect(9, 5, 12, 9);
-  a.glow(glass, (x, y) => (x === 10 && y > 5 && y < 8 ? "v" : x === 9 || y === 5 ? "x" : "y"), "c");
-  return a.done();
-}
-
-/** two bookends and a book fallen across between them, its spine — the
- *  N's diagonal — in the light */
-function bookends(): ObjectArt {
-  const a = new Art(16);
-  // the bookends: tall plates, short dark feet turned in
-  a.part(union(rect(0, 1, 3.5, 24), rect(0.5, 0.5, 3, 1)), METAL);
-  a.part(union(rect(12.5, 1, 16, 24), rect(13, 0.5, 15.5, 1)), METAL);
-  a.part(union(rect(3.5, 22.5, 6, 24), rect(10, 22.5, 12.5, 24)), BLACK);
-  // the book, leaning from the top of the left one to the foot of the right
-  const book = slab(2.6, 1.8, 13.2, 22.2, 2);
-  a.part(book.shape, DARK);
-  a.glow(book.shape, (x, y) => {
-    const t = book.along(x + 0.5, y + 0.5);
-    const c = book.across(x + 0.5, y + 0.5);
-    if ((t > 0.08 && t < 0.13) || (t > 0.87 && t < 0.92)) return "z";
-    if (t > 0.38 && t < 0.62 && Math.abs(c) < 0.8) return "v";
-    return c < -0.9 ? "x" : c > 0.9 ? "z" : "y";
-  });
-  return a.done();
-}
-
-/** dominoes: two standing on end, a third tipped over and leaning across
- *  between them; their pips in the light */
-function dominoes(): ObjectArt {
-  const a = new Art(16);
-  const PIP = "S";
-  // the two standing, a line across each one's middle
-  for (const x0 of [0, 11.5]) {
-    a.part(union(rect(x0 + 0.5, 0, x0 + 4, 24), rect(x0, 0.5, x0 + 4.5, 23.5)), METAL);
-    a.flat(rect(x0 + 1, 11.5, x0 + 3.5, 12.5), "S");
+  // the leaning one, its ends tucked behind the other two
+  const lean = slab(3.5, 1.2, 12.5, 23, 2.4);
+  if (spinesOut) {
+    a.part(lean.shape, DARK);
+    a.flat((x, y) => {
+      if (!lean.shape(x, y)) return false;
+      const t = lean.along(x + 0.5, y + 0.5);
+      return (t > 0.2 && t < 0.25) || (t > 0.78 && t < 0.83);
+    }, "b");
+    a.glow(
+      (x, y) => lean.shape(x, y) && Math.abs(lean.along(x + 0.5, y + 0.5) - 0.5) < 0.12 && Math.abs(lean.across(x + 0.5, y + 0.5)) < 1.3,
+      (x, y) => (lean.across(x + 0.5, y + 0.5) < 0 ? "v" : "x"),
+    );
+  } else {
+    // its covers along both edges, the page block between them
+    a.part(lean.shape, BLACK);
+    a.flat(
+      (x, y) => lean.shape(x, y) && Math.abs(lean.across(x + 0.5, y + 0.5)) < 1.5,
+      "H",
+    );
+    a.flat((x, y) => {
+      if (!lean.shape(x, y)) return false;
+      const c = lean.across(x + 0.5, y + 0.5);
+      return Math.abs(c) < 1.5 && Math.abs(c) > 0.5;
+    }, "G");
   }
-  // their pips: three over five on the left, six over two on the right
-  const pips: [number, number][] = [
-    [3, 2], [2, 5], [1, 8],
-    [1, 15], [3, 15], [2, 17], [1, 20], [3, 20],
-    [12, 2], [14, 2], [12, 5], [14, 5], [12, 8], [14, 8],
-    [12, 15], [14, 20],
-  ];
-  // the one leaning across, in front
-  const lean = slab(3.4, 1.6, 12.6, 22.4, 2.2);
-  a.part(lean.shape, METAL);
-  a.flat((x, y) => {
-    if (!lean.shape(x, y)) return false;
-    const t = lean.along(x, y);
-    return t > 0.48 && t < 0.52 && Math.abs(lean.across(x, y)) < 1.4;
-  }, "S");
-  // its pips: four over one
-  for (const [t, c] of [
-    [0.12, -0.9], [0.12, 0.9], [0.36, -0.9], [0.36, 0.9],
-    [0.75, 0],
+  // the two standing: a pale one, and a darker one a little shorter
+  for (const [x0, top, tones, band, off] of [
+    [0, 0, METAL, "S", "S"],
+    [11, 1.5, DARK, "b", "c"],
   ] as const) {
-    const len = Math.hypot(9.2, 20.8);
-    const ux = 9.2 / len;
-    const uy = 20.8 / len;
-    pips.push([Math.floor(3.4 + ux * t * len - uy * c), Math.floor(1.6 + uy * t * len + ux * c)]);
-  }
-  for (const [x, y] of pips) {
-    a.px(x, y, PIP);
-    a.light.put(x, y, "x");
+    a.part(union(rect(x0 + 0.5, top, x0 + 4.5, top + 1), rect(x0, top + 1, x0 + 5, 24)), tones);
+    a.flat(union(rect(x0, top + 2.5, x0 + 5, top + 3.5), rect(x0, 20, x0 + 5, 21)), band);
+    a.glow(rect(x0 + 1, 8, x0 + 4, 14), (x, y) => (y === 8 ? "v" : y === 13 ? "y" : "x"), off);
   }
   return a.done();
 }
@@ -625,9 +584,8 @@ export const OBJECTS2: Candidate[][] = [
     { id: "coats", name: "Coat rack", art: coatRack() },
   ],
   [
-    { id: "gate", name: "Farm gate", art: farmGate() },
-    { id: "bookends", name: "Bookends", art: bookends() },
-    { id: "dominoes", name: "Dominoes", art: dominoes() },
+    { id: "books-pages", name: "Books (pages out)", art: books(false) },
+    { id: "books-spines", name: "Books (spines out)", art: books(true) },
   ],
   [],
   [],
