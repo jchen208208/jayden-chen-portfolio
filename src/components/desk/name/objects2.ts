@@ -879,6 +879,106 @@ function plug(): ObjectArt {
   return a.done();
 }
 
+/** skywriting: a little plane has just written the E across the sky. Its
+ *  smoke runs along the strokes, the oldest puffs (at the top, written
+ *  first) drifted bigger and greyer, the freshest tight and white just
+ *  behind it; the plane, flying off right, is in the light */
+function skywriting(): ObjectArt {
+  const W = 15;
+  const a = new Art(W);
+  // the strokes in the order it flew them: along the top from the right,
+  // down the spine, out along the bottom to where it is now — and the
+  // middle stroke, put in on the way past
+  const path: [number, number][] = [];
+  const line = (x0: number, y0: number, x1: number, y1: number, step: number) => {
+    const n = Math.max(1, Math.round(Math.hypot(x1 - x0, y1 - y0) / step));
+    for (let i = 0; i <= n; i++) path.push([x0 + ((x1 - x0) * i) / n, y0 + ((y1 - y0) * i) / n]);
+  };
+  line(12.4, 2.3, 2.3, 2.3, 2.6);
+  line(2.3, 5, 2.3, 9.5, 2.3);
+  line(4.5, 12, 9, 12, 2.2);
+  line(2.3, 14.5, 2.3, 21.5, 2.3);
+  line(4.6, 21.6, 8.4, 21.6, 1.9);
+  // a puff at each point, the older ones bigger and drifting off the
+  // line; the trail drawn the way clouds are — white, its outline bumpy
+  // with the puffs, grey only underneath, the old smoke greyer
+  const puffs = path.map(([px, py], i) => {
+    const age = 1 - i / (path.length - 1);
+    return {
+      x: px + (i % 2 ? 0.3 : -0.3) * age,
+      y: py + (i % 3 === 1 ? -0.4 : 0.3) * age,
+      r: 1.6 + age * 0.6,
+      age,
+    };
+  });
+  const puffAt = (x: number, y: number) =>
+    puffs.find((p) => ((x + 0.5 - p.x) / p.r) ** 2 + ((y + 0.5 - p.y) / p.r) ** 2 <= 1);
+  for (let y = 0; y < CAP; y++) {
+    for (let x = 0; x < W; x++) {
+      const p = puffAt(x, y);
+      if (!p) continue;
+      const old = p.age > 0.5;
+      const under = !puffAt(x, y + 1);
+      const top = !puffAt(x, y - 1);
+      a.px(x, y, under ? (old ? "S" : "G") : top ? "H" : old ? "G" : "H");
+    }
+  }
+  // the plane, flying off right: its tail fin, the canopy, the fuselage
+  // out to the nose, the wing under it
+  const plane = ["#......", "##..##.", "#######", "...##.."];
+  plane.forEach((row, j) =>
+    [...row].forEach((c, i) => {
+      if (c === ".") return;
+      const x = 8 + i;
+      const y = 19 + j;
+      a.px(x, y, "a");
+      a.light.put(x, y, j === 3 ? "z" : j === 1 && i >= 4 ? "v" : i === 6 ? "y" : j === 0 || i === 0 ? "y" : "x");
+    }),
+  );
+  return a.done();
+}
+
+/** the E as a constellation: stars at its corners and ends, in the light,
+ *  joined by faint lines along its strokes */
+function constellation(): ObjectArt {
+  const a = new Art(13);
+  // the lines first, under the stars
+  a.flat(union(rect(2, 2, 10, 3), rect(2, 2, 3, 22), rect(2, 12, 8, 13), rect(2, 21, 10, 22)), "m");
+  // the stars: four-point sparkles, the big ones at the corners
+  const star = (cx: number, cy: number, arm: number) => {
+    for (let k = -arm; k <= arm; k++) {
+      for (const [x, y] of [
+        [cx + k, cy],
+        [cx, cy + k],
+      ]) {
+        const tip = Math.abs(k) === arm && arm > 1;
+        a.px(x, y, "a");
+        a.light.put(x, y, k === 0 ? "v" : tip ? "y" : "x");
+      }
+    }
+    if (arm > 1) {
+      for (const [dx, dy] of [
+        [-1, -1],
+        [1, -1],
+        [-1, 1],
+        [1, 1],
+      ]) {
+        a.px(cx + dx, cy + dy, "S");
+        a.light.put(cx + dx, cy + dy, "z");
+      }
+    }
+  };
+  star(2, 2, 2);
+  star(10, 2, 2);
+  star(2, 21, 2);
+  star(10, 21, 2);
+  star(8, 12, 1);
+  star(2, 12, 1);
+  star(2, 7, 1);
+  star(6, 21, 1);
+  return a.done();
+}
+
 /* ── N, CHEN's ─────────────────────────────────────────────────────────────── */
 
 /** steel girders bolted into an N: two upright beams and one across, each
@@ -980,6 +1080,8 @@ export const OBJECTS2: Candidate[][] = [
     { id: "spool", name: "Spool of thread", art: spool() },
   ],
   [
+    { id: "skywriting", name: "Skywriting", art: skywriting() },
+    { id: "stars", name: "Constellation", art: constellation() },
     { id: "knife", name: "Pocket knife", art: pocketKnife() },
     { id: "plug", name: "Plug", art: plug() },
     { id: "drawers", name: "Drawers", art: chestOfDrawers() },
