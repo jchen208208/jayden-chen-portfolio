@@ -559,9 +559,11 @@ export const PROJECTS: Project[] = [
     frame: "rotom",
     // The pictures are screenshots of the app itself, run on Windows (MSYS2,
     // with SIGWINCH ignored so a resize doesn't end the shell's read), so the
-    // text is in Windows' monospace font, not Menlo. The card has a screenshot of
-    // the app open over this site in Chrome; the page's Dex has just
-    // the app's screen, cut out by its layout.js.
+    // text is in Windows' monospace font, not Menlo. The card has the Dex
+    // floating over an original pixel-art route (painted by the local, gitignored
+    // scripts/rotom-route.py: the frame from the repo's gui/rotom.png, the screen
+    // from the app's capture); the page's Dex has just the app's screen, cut
+    // out by its layout.js.
     image: rotomshellCardShot,
     pageImage: rotomshellScreen,
     period: "June – Sept 2026",
