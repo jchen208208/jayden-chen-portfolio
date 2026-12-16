@@ -40,7 +40,7 @@ import catapultTitleShot from "@/assets/projects/catapult-title.webp";
 import cSpaceEmailShot from "@/assets/projects/c-space-email.webp";
 import cSpaceExteriorPhoto from "@/assets/projects/c-space-exterior.webp";
 import cSpaceInteriorPhoto from "@/assets/projects/c-space-interior.webp";
-import orchestratorHeroShot from "@/assets/projects/orchestrator-hero.webp";
+import orchestratorCardShot from "@/assets/projects/orchestrator-card.webp";
 import orchestratorStartShot from "@/assets/projects/orchestrator-start.webp";
 import orchestratorTestsShot from "@/assets/projects/orchestrator-tests.webp";
 import rotomshellFormsShot from "@/assets/projects/rotomshell-forms.webp";
@@ -518,9 +518,11 @@ export const PROJECTS: Project[] = [
     repo: "https://github.com/jchen208208/agent-tool-orchestrator",
     // the walkthrough recorded for InstaLILY (linked in DESIGN.md)
     demo: "https://www.loom.com/share/cf01ccbf4f444abdbb7a423a6ecf7f2b",
-    // the mock server's whole tool catalog (`python -m backend.cli tools`),
-    // its own output laid out in four columns so all 191 fit
-    image: orchestratorHeroShot,
+    // Pixel art, painted by the local, gitignored scripts/orchestrator-hero.py:
+    // an octopus with a tool in each of its 8 arms (the loop's 8 rounds),
+    // most of them lit as picked, the rest of the 191 drifting dim behind.
+    // The services are plain pictograms, not their logos.
+    image: orchestratorCardShot,
     abstract:
       "For InstaLILY's four-hour software engineering case study, I got a server with 191 mock tools across seven services, including Gmail, Google Calendar, Slack, Linear and GitHub, and built the chat endpoint that answers requests by calling them. Sending all 191 tool schemas with every model call would take about 44K tokens, so a cheap first LLM call reads the conversation and a one-line description of each tool and picks up to 12, and the code adds each chosen service's main search tool, for at most 17. A loop then lets the model call those tools until it can answer. Errors go back to it to fix, it can search for a tool the router missed, and after 8 rounds it has to answer. It passed 16 of my 17 live scenarios, run the way the grader runs them, at about 5 seconds per request.",
     galleries: [
