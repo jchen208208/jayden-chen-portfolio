@@ -670,6 +670,75 @@ function books(): ObjectArt {
   return a.done();
 }
 
+/* ── C ─────────────────────────────────────────────────────────────────────── */
+
+/** lit on its upper-left edges, shaded on its lower-right — for a part
+ *  that's all light */
+const litShade = (shape: Shape) => (x: number, y: number) =>
+  !shape(x - 1, y) || !shape(x, y - 1) ? "v" : !shape(x + 1, y) || !shape(x, y + 1) ? "y" : "x";
+
+/** a croissant, curled into a C: its rolls fanning round it, the whole
+ *  crust in the light */
+function croissant(): ObjectArt {
+  const a = new Art(14);
+  // where round it a point is, from the top horn (−) through the middle
+  // (0) to the bottom horn (+); five rolls, the middle one the biggest
+  const around = (x: number, y: number) => Math.atan2(y - 12, 10 - x);
+  const STEP = 0.72;
+  const nearSeam = (x: number, y: number) => {
+    const f = around(x, y) / STEP + 0.5;
+    return Math.abs(f - Math.round(f));
+  };
+  const outer = ellipse(7, 12, 7, 12);
+  const crescent = minus(outer, ellipse(15, 12, 7.5, 7.5));
+  // each roll bulging out between the seams: the outer rim nicked in at
+  // every seam
+  const rim: Shape = (x, y) => outer(x, y) && !ellipse(7, 12, 6, 11)(x, y);
+  const body = minus(crescent, (x, y) => rim(x, y) && nearSeam(x, y) < 0.14);
+  const seam: Shape = (x, y) => body(x, y) && nearSeam(x + 0.5, y + 0.5) < 0.1;
+  a.part(body, METAL);
+  a.flat(seam, "S");
+  a.light.fill(body, (x, y) => (seam(x, y) ? "z" : litShade(body)(x, y)));
+  return a.done();
+}
+
+/** a horseshoe magnet on its side: the body in the light, the classic
+ *  coloured magnet, its two poles bare metal */
+function magnet(): ObjectArt {
+  const a = new Art(14);
+  const outer = union(within(ellipse(7, 12, 7, 12), rect(0, 0, 7, 24)), rect(7, 0, 14, 24));
+  const hole = union(within(ellipse(7, 12, 3, 7), rect(0, 0, 7, 24)), rect(7, 5, 14, 19));
+  const shoe = minus(outer, hole);
+  const poles = union(rect(11, 0, 14, 5), rect(11, 19, 14, 24));
+  const body = minus(shoe, poles, rect(10, 0, 11, 24));
+  a.part(body, DARK);
+  a.glow(body, litShade(body));
+  a.part(poles, METAL);
+  a.flat(within(shoe, rect(10, 0, 11, 24)), "c");
+  return a.done();
+}
+
+/** the C++ logo without its hexagon: the bold white C, and its "++" in
+ *  the light */
+function cpp(): ObjectArt {
+  const a = new Art(16);
+  const c = minus(
+    ring(6.5, 12, 6.5, 12, 4),
+    poly([
+      [6.5, 12],
+      [17, 3],
+      [17, 21],
+    ]),
+  );
+  a.part(c, METAL);
+  // the first plus tucked inside the C, the second out in its mouth
+  for (const cx of [7, 13]) {
+    const plus = union(rect(cx - 2, 12, cx + 3, 13), rect(cx, 10, cx + 1, 15));
+    a.glow(plus, (x, y) => (x === cx && y === 12 ? "v" : x < cx || y < 12 ? "x" : "y"), "S");
+  }
+  return a.done();
+}
+
 /* ── the name ──────────────────────────────────────────────────────────────── */
 
 /** each letter of "JAYDEN CHEN" in order: its candidates, the first the
@@ -705,7 +774,11 @@ export const OBJECTS2: Candidate[][] = [
     { id: "ruler", name: "Folding ruler", art: foldingRuler() },
     { id: "books", name: "Books", art: books() },
   ],
-  [],
+  [
+    { id: "croissant", name: "Croissant", art: croissant() },
+    { id: "magnet", name: "Magnet", art: magnet() },
+    { id: "cpp", name: "C++", art: cpp() },
+  ],
   [],
   [],
   [],
