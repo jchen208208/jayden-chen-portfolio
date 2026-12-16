@@ -879,44 +879,50 @@ function plug(): ObjectArt {
   return a.done();
 }
 
-/** an E carved out of a block of Swiss cheese, in the light: its holes
- *  sunk into it — shadowed under their top rim, catching light on their
- *  floor — and a few cut through its edges so the outline is bitten */
+/** an E cut from a block of Swiss cheese, in the light: its holes go
+ *  right through it, rounded, and several are bitten into its edges.
+ *  Drawn by hand — a hole this small only reads round placed pixel by
+ *  pixel, worked out by maths it comes out a plus */
 function cheese(): ObjectArt {
-  const W = 13;
-  const a = new Art(W);
-  const block = union(rect(0, 0, 5, CAP), rect(0, 0, W, 5), rect(0, 9.5, 11, 14.5), rect(0, 19, W, CAP));
-  const holes: [number, number, number][] = [
-    [2.5, 7, 1.3],
-    [8, 2.5, 1.2],
-    [12.3, 4.6, 1.5],
-    [7.4, 12, 1.3],
-    [0, 16.6, 1.4],
-    [3, 21.2, 1.1],
-    [10, 21.5, 1.4],
-    [5.8, 24.1, 1.2],
+  const rows = [
+    "########....#",
+    "##..#####..##",
+    "#....########",
+    "##..#########",
+    "#############",
+    "#####........",
+    "#####........",
+    "#####........",
+    "#####........",
+    "###########..",
+    "######..###..",
+    "#####....##..",
+    "######..###..",
+    "###########..",
+    "#####........",
+    ".####........",
+    "..###........",
+    "..###........",
+    ".####........",
+    "#############",
+    "#########..##",
+    "#########..##",
+    "####..#######",
+    "###....######",
   ];
-  const inHole = (x: number, y: number) =>
-    holes.find(([cx, cy, r]) => ((x - cx) / r) ** 2 + ((y - cy) / r) ** 2 <= 1);
-  // a hole reaching the outside is cut away; one inside is sunk in
-  const edgeHole = ([cx, cy, r]: [number, number, number]) =>
-    !block(cx - r, cy) || !block(cx + r, cy) || !block(cx, cy - r) || !block(cx, cy + r);
-  const cheeseShape: Shape = (x, y) => {
-    if (!block(x, y)) return false;
-    const h = inHole(x, y);
-    return !h || !edgeHole(h);
-  };
-  a.part(cheeseShape, METAL);
-  a.light.fill(cheeseShape, (x, y) => {
-    const h = inHole(x + 0.5, y + 0.5);
-    if (h) {
-      a.px(x, y, "S");
-      return y + 0.5 < h[1] ? "z" : "y";
-    }
-    // the rim of a hole catches the light just below it
-    if (inHole(x + 0.5, y - 0.5) && !inHole(x + 0.5, y + 0.5)) return "v";
-    return litShade(cheeseShape)(x, y);
-  });
+  const a = new Art(rows[0].length);
+  const on = (x: number, y: number) => rows[y]?.[x] === "#";
+  rows.forEach((row, y) =>
+    [...row].forEach((c, x) => {
+      if (c !== "#") return;
+      // lit along every top and left edge — the outline's and each hole's
+      // lower lip — shaded along every bottom and right one
+      const top = !on(x - 1, y) || !on(x, y - 1);
+      const under = !on(x + 1, y) || !on(x, y + 1);
+      a.px(x, y, top ? "H" : under ? "S" : "G");
+      a.light.put(x, y, top ? "v" : under ? "y" : "x");
+    }),
+  );
   return a.done();
 }
 
