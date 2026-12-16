@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useRef } from "react";
-import { rampColour, rampPosition } from "@/lib/goldRamp";
+import { rampColour } from "@/lib/goldRamp";
 import { mulberry32 } from "@/lib/svg";
 import {
   CLEAR,
@@ -21,10 +21,8 @@ import {
 
 /**
  * The footer's background of blocks: faint parallel diagonals, the strips
- * between them cut into blocks, and some of the blocks filled — with blank
- * keycaps seen from above, or with contribution squares like the hero
- * name's (`look`, tried on the dev board in `FooterFill`) — in the light's
- * shades. Two parts:
+ * between them cut into blocks, and some of the blocks filled with blank
+ * keycaps seen from above, in the light's shades. Two parts:
  *
  * - `FooterBlocks` fills one side gutter — the black either side of the
  *   centred text on a wide screen, from the footer's top down to the bottom
@@ -103,21 +101,6 @@ const CAP_BASE = { line: 1.4, radius: 1, fill: 10 } as const;
 /** its top: the same, rounder and brighter, and how far in from the base's
  *  edges it sits, in px — nearer the back than the front, as on a real key */
 const CAP_TOP = { line: 1, radius: 2.5, fill: 34, side: 3.6, back: 2.4, front: 5 } as const;
-/** the squares look (`SquarePatch`): two contribution squares across a
- *  strip, the gap between them, and how far the outer ones sit in from the
- *  block's lines — wider than the gap, so each block's rectangle still reads
- *  as one, apart from its neighbours (px) */
-const SQ_GAP = 3;
-const SQ_EDGE = 2.3;
-const SQ_CELL = (STRIP - SQ_EDGE * 2 - SQ_GAP) / 2;
-/** their corners, as the hero name's (2 on a 10 square) */
-const SQ_RADIUS = SQ_CELL * 0.2;
-/** each square's shade strays this far either way along the ramp from its
- *  block's… */
-const SQ_SPREAD = 0.09;
-/** …and this share of them are quiet days, in the ramp's greys — about as
- *  many as go against their letter in the hero name */
-const SQ_QUIET = 0.2;
 /** the stretch of the ramp the shades come from: bronze to the pale highlight */
 const SHADE_MIN = 0.55;
 const SHADE_MAX = 1;
@@ -318,39 +301,6 @@ function Keycap({ len, colour }: { len: number; colour: string }) {
   );
 }
 
-/** a block filled with contribution squares, laid flat and centred on the
- *  origin like a keycap (`Fills` turns it): two across, two to a strip along
- *  it, filling the block's rectangle. Each square's shade is its block's,
- *  give or take, with a few gone grey — dice of its own, from where the block
- *  sits, so they don't disturb the layout's. */
-function SquarePatch({ block }: { block: Block }) {
-  const along = block.strips * STRIP - SQ_EDGE * 2;
-  const n = block.strips * 2;
-  const step = SQ_CELL + (along - n * SQ_CELL) / (n - 1);
-  const rnd = mulberry32(Math.floor(jitterOf(block) * 2 ** 31));
-  const squares = [];
-  for (let i = 0; i < n; i++) {
-    for (let j = 0; j < 2; j++) {
-      const quiet = rnd() < SQ_QUIET;
-      const t = quiet
-        ? rampPosition(rnd, false)
-        : Math.min(1, Math.max(SHADE_MIN, block.shade + (rnd() * 2 - 1) * SQ_SPREAD));
-      squares.push(
-        <rect
-          key={`${i}-${j}`}
-          x={r2(-along / 2 + i * step)}
-          y={r2(-STRIP / 2 + SQ_EDGE + j * (SQ_CELL + SQ_GAP))}
-          width={r2(SQ_CELL)}
-          height={r2(SQ_CELL)}
-          rx={r2(SQ_RADIUS)}
-          style={{ fill: rampColour(t) }}
-        />,
-      );
-    }
-  }
-  return <g>{squares}</g>;
-}
-
 /** the filled blocks as SVG, in a `width`-wide pattern, each in its own
  *  group so it drifts up and down the screen (the group isn't turned). The
  *  SVG is only as tall as its area (`h-full`) — taller, its empty bottom
@@ -365,14 +315,12 @@ function Fills({
   fills,
   driftPx,
   flipped,
-  look,
   className,
 }: {
   width: number;
   fills: Block[];
   driftPx: (b: Block) => number;
   flipped?: (b: Block) => boolean;
-  look: BlockLook;
   className: string;
 }) {
   return (
@@ -380,7 +328,7 @@ function Fills({
       {fills.map((b) => (
         <g key={`${b.u}-${b.v}`} style={driftStyle(driftPx(b), b)}>
           <g transform={`translate(${r2(b.cx)} ${r2(b.cy)})${flipped?.(b) ? " scale(-1 1)" : ""} rotate(-45)`}>
-            {look === "squares" ? <SquarePatch block={b} /> : <Keycap len={b.len} colour={b.colour} />}
+            <Keycap len={b.len} colour={b.colour} />
           </g>
         </g>
       ))}
@@ -388,10 +336,7 @@ function Fills({
   );
 }
 
-/** what fills a block: a blank keycap, or contribution squares */
-export type BlockLook = "keycaps" | "squares";
-
-export default function FooterBlocks({ side, look = "keycaps" }: { side: "left" | "right"; look?: BlockLook }) {
+export default function FooterBlocks({ side }: { side: "left" | "right" }) {
   const { lines, blocks } = LAYOUTS[side];
   const ref = useRef<HTMLDivElement>(null);
   const size = useSize(ref);
@@ -430,7 +375,7 @@ export default function FooterBlocks({ side, look = "keycaps" }: { side: "left" 
           />
         </svg>
       </div>
-      <Fills width={GUTTER_W} fills={fills} driftPx={driftPx} look={look} className="absolute top-0 right-0" />
+      <Fills width={GUTTER_W} fills={fills} driftPx={driftPx} className="absolute top-0 right-0" />
     </div>
   );
 }
@@ -443,7 +388,7 @@ export default function FooterBlocks({ side, look = "keycaps" }: { side: "left" 
  *  its half's gutter — the pattern's own way left of the middle, flipped
  *  right of it. A block flipped in place keeps its footprint, so it stays
  *  whole and spaced. */
-export function FooterScatter({ look = "keycaps" }: { look?: BlockLook }) {
+export function FooterScatter() {
   const ref = useRef<HTMLDivElement>(null);
   const size = useSize(ref);
 
@@ -466,7 +411,6 @@ export function FooterScatter({ look = "keycaps" }: { look?: BlockLook }) {
           // at the footer's middle
           driftPx={(b) => driftOf(b, (DRIFT_TEXT * Math.abs(b.cx - size.w / 2)) / (size.w / 2))}
           flipped={(b) => b.cx > size.w / 2}
-          look={look}
           className="absolute top-0 left-0"
         />
       )}

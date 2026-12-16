@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties, type Reac
 import { getImageProps } from "next/image";
 import { DESK_PX, deskUnits } from "@/lib/desk";
 import { ARTWORK_PX, type Track } from "@/lib/playlist";
-import { attachSpeaker, setSpeakerPlaying } from "@/lib/speakerAudio";
 import ScreenMosaic from "./ScreenMosaic";
 
 /**
@@ -212,14 +211,8 @@ export default function SpeakerPopup({ tracks }: { tracks: Track[] }) {
   }, []);
   const pause = useCallback(() => audioRef.current?.pause(), []);
   const toggle = useCallback(() => {
-    const audio = audioRef.current;
-    if (audio?.paused) {
-      // the press itself, so it can wake a Web Audio context: hooks the
-      // song up to the footer's equalizer, if that's asked for it
-      // (`lib/speakerAudio`)
-      attachSpeaker(audio);
-      play();
-    } else pause();
+    if (audioRef.current?.paused) play();
+    else pause();
   }, [play, pause]);
 
   /** step through the playlist, wrapping at either end */
@@ -303,17 +296,8 @@ export default function SpeakerPopup({ tracks }: { tracks: Track[] }) {
         ref={audioRef}
         src={track?.previewUrl}
         preload="none"
-        // lets the footer's equalizer measure the song (Apple's previews
-        // allow it) — for now only on the dev board that tries it out
-        crossOrigin={process.env.NODE_ENV === "development" ? "anonymous" : undefined}
-        onPlay={() => {
-          setPlaying(true);
-          setSpeakerPlaying(true);
-        }}
-        onPause={() => {
-          setPlaying(false);
-          setSpeakerPlaying(false);
-        }}
+        onPlay={() => setPlaying(true)}
+        onPause={() => setPlaying(false)}
         onTimeUpdate={(e) => setElapsed(e.currentTarget.currentTime)}
         onLoadedMetadata={(e) => {
           const d = e.currentTarget.duration;

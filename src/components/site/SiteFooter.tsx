@@ -24,12 +24,10 @@ function Column({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-/** opens in a new tab, with a small ↗ that stays with the label's last word.
- *  `cable` names the desk device whose cable it lights in the footer's
- *  wiring (`FooterWiring`). */
-function ExternalLink({ href, cable, children }: { href: string; cable?: string; children: ReactNode }) {
+/** opens in a new tab, with a small ↗ that stays with the label's last word */
+function ExternalLink({ href, children }: { href: string; children: ReactNode }) {
   return (
-    <a href={href} target="_blank" rel="noreferrer" data-cable-link={cable} className={`group ${LINK}`}>
+    <a href={href} target="_blank" rel="noreferrer" className={`group ${LINK}`}>
       <span className="whitespace-nowrap">
         {children}
         <Icon
@@ -53,10 +51,9 @@ export default function SiteFooter() {
     // positioned, so it paints over the desk's pinned stage, whose bottom it
     // tucks up over (`FOOTER_TUCK_VH` in `DeskStage`)
     <footer className="relative bg-paper text-ink-soft">
-      {/* the fill sits behind the content and stops above the bottom bar
-          (the wiring alone reaches down into it, to its power strip):
-          the side gutters, and for some a sparser scatter behind the text —
-          drifting into place as the footer scrolls in */}
+      {/* the fill sits behind the content and stops above the bottom bar:
+          the side gutters and a sparser scatter behind the text, drifting
+          into place as the footer scrolls in */}
       <FooterDrift />
       <div className="relative">
         <FooterFill />
@@ -74,7 +71,7 @@ export default function SiteFooter() {
               <ul className="grid grid-cols-2 gap-x-6 gap-y-2 text-base sm:grid-cols-1">
                 {SECTION_ORDER.map((id) => (
                   <li key={id}>
-                    <Link href={SECTIONS[id].route} data-cable-link={id} className={LINK}>
+                    <Link href={SECTIONS[id].route} className={LINK}>
                       {SECTIONS[id].deskLabel}
                     </Link>
                   </li>
@@ -85,15 +82,13 @@ export default function SiteFooter() {
             <Column title="Elsewhere">
               <ul className="space-y-2 text-base">
                 <li>
-                  <ExternalLink href={PROFILE.github} cable="pc">
-                    GitHub
-                  </ExternalLink>
+                  <ExternalLink href={PROFILE.github}>GitHub</ExternalLink>
                 </li>
                 <li>
                   <ExternalLink href={PROFILE.linkedin}>LinkedIn</ExternalLink>
                 </li>
                 <li>
-                  <Link href={PROFILE.resume} data-cable-link="printer" className={`font-title ${LINK}`}>
+                  <Link href={PROFILE.resume} className={`font-title ${LINK}`}>
                     Résumé
                   </Link>
                 </li>
