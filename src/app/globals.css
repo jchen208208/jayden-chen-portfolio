@@ -2440,3 +2440,328 @@ body {
     animation: none;
   }
 }
+
+/* ── the hero name's designs on trial (`desk/name/`, dev only for now) ──────
+   One SVG per letter (`NameArt`), `--npx` screen px to an art pixel. Each
+   letter's slot carries `--start` (when it starts coming in) and `--at`
+   (when it has settled); its finish plays off `--at`, each layer a beat
+   after the last by its `--o`. Transforms pivot on a letter's foot, so a
+   squash keeps it standing on the ground. */
+.nm-name {
+  position: relative;
+  display: block;
+  margin-inline: auto;
+}
+.nm-row {
+  position: absolute;
+  inset-inline: 0;
+}
+.nm-slot {
+  position: absolute;
+  top: 0;
+  z-index: 1;
+}
+.nm-letter,
+.nm-bob {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 100%;
+}
+.nm-bob svg,
+.nm-ground {
+  position: absolute;
+  max-width: none;
+}
+.nm-grass {
+  z-index: 2;
+}
+
+/* hover: a little hop, and a creature pops up and hooks its paws on */
+.nm-slot:hover {
+  --lit: 1;
+}
+.nm-slot:hover .nm-bob {
+  animation: nm-bob 460ms;
+}
+@keyframes nm-bob {
+  0% {
+    transform: none;
+    animation-timing-function: ease-out;
+  }
+  14% {
+    transform: scale(1.08, 0.9);
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1);
+  }
+  44% {
+    transform: translateY(-16%) scale(0.95, 1.06);
+    animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.5);
+  }
+  70% {
+    transform: scale(1.07, 0.93);
+    animation-timing-function: ease-out;
+  }
+  100% {
+    transform: none;
+  }
+}
+
+/* sprout: the ground draws out from the middle; each letter pushes up out of
+   it (nothing of it shows below the ground), overshoots, drops back with a
+   squash and settles, kicking up a little dirt. A plain ground line goes
+   again once every letter's up; the Forest's grass stays. */
+.nm-sprout .nm-slot {
+  clip-path: polygon(-300% -400%, 400% -400%, 400% 100%, -300% 100%);
+}
+.nm-sprout .nm-letter {
+  animation: nm-rise 620ms var(--start) both;
+}
+@keyframes nm-rise {
+  0% {
+    transform: translateY(104%) scale(0.86, 1.1);
+    animation-timing-function: cubic-bezier(0.25, 0.7, 0.45, 1);
+  }
+  42% {
+    transform: translateY(-18%) scale(0.92, 1.12);
+    animation-timing-function: cubic-bezier(0.55, 0, 0.85, 0.45);
+  }
+  64% {
+    transform: translateY(0) scale(1.16, 0.82);
+    animation-timing-function: cubic-bezier(0.3, 0.6, 0.5, 1);
+  }
+  80% {
+    transform: translateY(-4%) scale(0.97, 1.04);
+    animation-timing-function: ease-in;
+  }
+  100% {
+    transform: none;
+  }
+}
+.nm-ground:not(.nm-grass) {
+  clip-path: inset(0 50%);
+}
+.nm-sprout .nm-ground {
+  animation: nm-ground-in 320ms ease-out both;
+}
+.nm-sprout .nm-ground:not(.nm-grass) {
+  animation:
+    nm-ground-in 320ms ease-out both,
+    nm-ground-out 380ms ease-in var(--end) forwards;
+}
+@keyframes nm-ground-in {
+  from {
+    clip-path: inset(0 50%);
+  }
+  to {
+    clip-path: inset(0 0);
+  }
+}
+@keyframes nm-ground-out {
+  from {
+    clip-path: inset(0 0);
+  }
+  to {
+    clip-path: inset(0 50%);
+  }
+}
+.nm-dirt {
+  position: absolute;
+  bottom: 0;
+  width: var(--npx);
+  height: var(--npx);
+  opacity: 0;
+  animation: nm-dirt 600ms calc(var(--start) + 60ms) forwards;
+}
+@keyframes nm-dirt {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0);
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1);
+  }
+  45% {
+    transform: translate(calc(var(--dx) * 0.6 * var(--npx)), calc(var(--up) * -1 * var(--npx)));
+    animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.5);
+  }
+  90% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(var(--dx) * var(--npx)), 0);
+  }
+}
+
+/* hop: each letter drops in from up and to the right, tumbling a little,
+   lands with a squash, bounces once more and settles. Across and down are
+   two animations so the drop curves rather than sliding in a line. */
+.nm-hop .nm-letter {
+  animation:
+    nm-hop-x 880ms var(--start) both,
+    nm-hop-y 880ms var(--start) both;
+}
+@keyframes nm-hop-x {
+  0% {
+    transform: translateX(80%) rotate(16deg);
+    opacity: 0;
+    animation-timing-function: cubic-bezier(0.25, 0.4, 0.5, 1);
+  }
+  8% {
+    opacity: 1;
+  }
+  40% {
+    transform: translateX(0) rotate(-3deg);
+    animation-timing-function: ease-out;
+  }
+  52% {
+    transform: rotate(0deg);
+  }
+  64% {
+    transform: rotate(3deg);
+  }
+  78% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes nm-hop-y {
+  0% {
+    translate: 0 -160%;
+    scale: 0.94 1.08;
+    animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6);
+  }
+  40% {
+    translate: 0 0;
+    scale: 1.22 0.76;
+    animation-timing-function: cubic-bezier(0.15, 0.6, 0.4, 1);
+  }
+  47% {
+    translate: 0 0;
+    scale: 1.08 0.9;
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1);
+  }
+  63% {
+    translate: 0 -30%;
+    scale: 0.93 1.08;
+    animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.5);
+  }
+  79% {
+    translate: 0 0;
+    scale: 1.12 0.87;
+    animation-timing-function: ease-out;
+  }
+  90% {
+    scale: 0.98 1.02;
+  }
+  100% {
+    translate: 0 0;
+    scale: 1 1;
+  }
+}
+
+/* Objects: each one's light switches on as it settles, with a flicker */
+.nm-lit {
+  animation: nm-switch 460ms calc(var(--at) + 60ms) step-end both;
+}
+@keyframes nm-switch {
+  0% {
+    opacity: 0;
+  }
+  22% {
+    opacity: 1;
+  }
+  36% {
+    opacity: 0;
+  }
+  52% {
+    opacity: 0.6;
+  }
+  68%,
+  100% {
+    opacity: 1;
+  }
+}
+
+/* Forest: moss on as a letter settles, vines climb a piece at a time,
+   mushrooms pop up — stalk first, then the cap squashes on — and the fungus
+   last */
+.nm-moss,
+.nm-vine,
+.nm-fungus {
+  animation: nm-show 1ms step-end both;
+}
+.nm-moss {
+  animation-delay: calc(var(--at) + 30ms);
+}
+.nm-vine {
+  animation-delay: calc(var(--at) + 80ms + var(--o) * 55ms);
+}
+.nm-fungus {
+  animation-delay: calc(var(--at) + 420ms);
+}
+@keyframes nm-show {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.nm-shroom {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: nm-pop 520ms calc(var(--at) + 160ms + var(--o) * 150ms) both;
+}
+@keyframes nm-pop {
+  0% {
+    transform: scale(0.4, 0);
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1);
+  }
+  50% {
+    transform: scale(0.9, 1.25);
+    animation-timing-function: ease-in-out;
+  }
+  72% {
+    transform: scale(1.15, 0.85);
+  }
+  88% {
+    transform: scale(0.97, 1.04);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+/* Critters: as its letter settles a creature rises a pixel at a time till
+   its ears and eyes are over the edge; lit it pops right up and its paws
+   drop onto the edge, as on the Experience pictures (`.px-head`). The
+   entrance fills only backwards, so once it's played the hover's
+   transition has the head. */
+.nm-head {
+  --shown: calc(var(--rest) + var(--rise) * var(--lit, 0));
+  translate: calc(var(--sx) * var(--shown) * 1px) calc(var(--sy) * var(--shown) * 1px);
+  transition: translate calc(150ms + var(--lit, 0) * 90ms) steps(var(--rise), end)
+    calc((1 - var(--lit, 0)) * 60ms);
+  animation: nm-peek 460ms calc(var(--at) + 80ms) steps(var(--rest), end) backwards;
+}
+@keyframes nm-peek {
+  from {
+    translate: 0 0;
+  }
+}
+.nm-paws {
+  opacity: var(--lit, 0);
+  translate: 0 calc((1 - var(--lit, 0)) * -1px);
+  transition:
+    opacity 0s linear calc(var(--lit, 0) * 240ms),
+    translate 0s linear calc(var(--lit, 0) * 330ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nm-name *,
+  .nm-name *::before {
+    animation: none !important;
+    transition: none !important;
+  }
+}

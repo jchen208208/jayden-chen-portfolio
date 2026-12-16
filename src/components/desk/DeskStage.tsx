@@ -211,7 +211,7 @@ export default function DeskStage({ tracks }: { tracks: Track[] }) {
           {/* title — sits over the desk, lifts away on scroll */}
           <div
             ref={heroRef}
-            className="absolute inset-x-0 top-0 flex justify-center pt-[6cqh] will-change-transform sm:pt-[7cqh]"
+            className="absolute inset-x-0 top-0 flex justify-center pt-[2cqh] will-change-transform sm:pt-[3cqh]"
           >
             <Hero />
           </div>

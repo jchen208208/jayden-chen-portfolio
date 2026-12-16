@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { PROFILE } from "@/lib/site";
 import { Icon, iconMaskImage } from "@/components/site/icons";
-import ContributionName from "./ContributionName";
+import HeroName from "./name/HeroName";
 
 /** the hover sweep: dark, mid, then pale amber (see `.sweep-bar`) */
 const SWEEP_BARS = [
@@ -51,8 +51,9 @@ export default function Hero() {
         <Icon name="hardHat" size={15} className="text-white" />
         Under construction
       </p>
-      {/* the name, spelled out in squares like a GitHub contribution graph */}
-      <ContributionName />
+      {/* the name — the contribution squares, or in development whichever
+          design is on trial (`name/HeroName`) */}
+      <HeroName />
       {/* letter-spacing trails the last letter too, so the same space up
           front (`pl`) keeps the letters themselves centred under the name */}
       <p className="mt-8 pl-[0.3em] font-mono text-sm uppercase tracking-[0.3em] text-white/65 sm:text-base">
