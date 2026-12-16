@@ -582,10 +582,10 @@ function foldingRuler(): ObjectArt {
   return a.done();
 }
 
-/** three books: two standing on the shelf, spines out — not a pair, one
- *  pale, one darker and shorter — and a thin one leaning in the gap
- *  between them, touching them only at its corners, its pages facing out.
- *  The titles on the spines are foil, in the light. */
+/** three books, all spines out and no two alike: one standing pale, one
+ *  standing grey and shorter, and a thin dark one leaning in the gap
+ *  between them, touching them only at its corners. The titles on the spines are
+ *  foil, in the light. */
 function books(): ObjectArt {
   const W = 16;
   const a = new Art(W);
@@ -619,14 +619,30 @@ function books(): ObjectArt {
   const C: [number, number] = [L + ux * len, CAP];
   const D: [number, number] = [C[0] + nx * T, C[1] + ny * T];
   const lean = poly([A, B, D, C]);
-  // row by row: a cover edge on at each side, pages between
+  // row by row, its spine out like the others, the darkest of the three:
+  // a band near each end, and its title running down it in the light,
+  // slanting with it
+  const rows: [number, number, number][] = [];
   for (let y = 0; y < CAP; y++) {
     const xs: number[] = [];
     for (let x = 0; x < W; x++) if (lean(x + 0.5, y + 0.5)) xs.push(x);
-    if (!xs.length) continue;
-    const x0 = xs[0];
-    const x1 = xs[xs.length - 1];
-    for (const x of xs) a.px(x, y, x > x0 && x < x1 ? "H" : "b");
+    if (xs.length) rows.push([y, xs[0], xs[xs.length - 1]]);
+  }
+  const top = rows[0][0];
+  const bottom = rows[rows.length - 1][0];
+  const spineTitle = ["##", ".#", "##", "..", "##", "#.", "#.", "..", "#.", "##", ".#"];
+  for (const [y, x0, x1] of rows) {
+    for (let x = x0; x <= x1; x++) a.px(x, y, x === x0 ? "m" : x === x1 ? "d" : "b");
+    if (y === top + 2 || y === bottom - 2) for (let x = x0 + 1; x < x1; x++) a.px(x, y, "a");
+    const glyph = spineTitle[y - (top + 6)];
+    if (glyph) {
+      [...glyph].forEach((c, j) => {
+        if (c === "#" && x0 + 1 + j < x1) {
+          a.px(x0 + 1 + j, y, "m");
+          a.light.put(x0 + 1 + j, y, "x");
+        }
+      });
+    }
   }
 
   // the pale book on the left: raised bands, its title running down the
