@@ -63,7 +63,12 @@ export function ProjectPage({ slug }: { slug: string }) {
           {project.frame === "rotom" ? (
             <RotomWindow project={project} sizes="(min-width: 768px) 17rem, 45vw" eager />
           ) : (
-            <ProjectWindow project={project} sizes="(min-width: 768px) 46rem, 100vw" eager file={false} />
+            <ProjectWindow
+              project={{ ...project, image: project.pageImage ?? project.image }}
+              sizes="(min-width: 768px) 46rem, 100vw"
+              eager
+              file={false}
+            />
           )}
         </div>
 

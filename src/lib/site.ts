@@ -25,12 +25,12 @@ import birdbrainedHeroShot from "@/assets/projects/birdbrained-hero.webp";
 import birdbrainedLandingShot from "@/assets/projects/birdbrained-landing.webp";
 import birdbrainedTemplatesShot from "@/assets/projects/birdbrained-templates.webp";
 import birdbrainedVideoPoster from "@/assets/projects/birdbrained-video.webp";
-import blackboxHeroShot from "@/assets/projects/blackbox-hero.webp";
-import blackboxMarketSlide from "@/assets/projects/blackbox-market.webp";
+import blackboxCardShot from "@/assets/projects/blackbox-card.webp";
+import blackboxFinalsShot from "@/assets/projects/blackbox-finals.webp";
+import blackboxNetworkShot from "@/assets/projects/blackbox-network.webp";
 import blackboxResultsSlide from "@/assets/projects/blackbox-results.webp";
 import blackboxScoresShot from "@/assets/projects/blackbox-scores.webp";
 import blackboxStandingShot from "@/assets/projects/blackbox-standing.webp";
-import blackboxTurningPointSlide from "@/assets/projects/blackbox-turning-point.webp";
 import catapultBounceShot from "@/assets/projects/catapult-bounce.webp";
 import catapultHeroShot from "@/assets/projects/catapult-hero.webp";
 import catapultPickerShot from "@/assets/projects/catapult-picker.webp";
@@ -214,8 +214,8 @@ export type Project = {
    *  (`ProjectWindow`) unless it has its own. `rotom` is RotomShell's app's
    *  window, the Rotom Dex (`RotomWindow`). Its card keeps the program window */
   frame?: "rotom";
-  /** the picture on its own page, when it isn't the card's (what fits the
-   *  Dex's screen is just the app's screen) */
+  /** the picture on its own page, when it isn't the card's (for RotomShell,
+   *  what fits the Dex's screen is just the app's screen) */
   pageImage?: StaticImageData;
   /** the demo video, under the abstract on the project's own page */
   video?: Video;
@@ -446,9 +446,14 @@ export const PROJECTS: Project[] = [
     name: "Time-Series Forecasting Models",
     period: "September – October 2026",
     tags: ["Python", "NumPy", "SciPy", "scikit-learn", "Matplotlib"],
-    // the epidemic model forecasting a 940-step run it was never fitted on
-    // (the deck's own plot, with its background carried up and down)
-    image: blackboxHeroShot,
+    // Pixel art, painted by the local, gitignored scripts/forecast-hero.py.
+    // The card: Google DeepMind × InstaLILY (redrawn from their official
+    // logos, DeepMind on top) centred, Toronto's skyline at night behind it.
+    // Its page: a
+    // neural network taking a measured stretch of the epidemic run and
+    // forecasting what came next (the real curves, from forecast-curve.py).
+    image: blackboxCardShot,
+    pageImage: blackboxNetworkShot,
     abstract:
       "At the InstaLILY × Google DeepMind hackathon in Toronto, the challenge was to predict how ten simulated systems would change over time, from an epidemic and a power grid to an ad auction and a hospital queue. We couldn't see how they worked inside, only run experiments on them, with 2,000 steps for each system. Working on my own, I wrote a model for each from its written description, with rules like “hospital beds have a limit and extra patients wait”, and used SciPy to tune the unknown numbers until the model's runs matched the experiments. The mean score went from 0.34 for a day-one baseline to 0.78, in the top 5 of over 110 entrants, and I presented the models in the finals to 9 judges, including InstaLILY's co-founder.",
     galleries: [
@@ -468,6 +473,13 @@ export const PROJECTS: Project[] = [
         ],
       },
       {
+        // Taken off for now at the user's request (2026-12-16), files kept:
+        // blackbox-turning-point.webp ("The turning point: matching my local
+        // scoring to the leaderboard and testing the way the real test does
+        // took the mean score from 0.60 to 0.71 in about a day") and
+        // blackbox-market.webp ("Breaking my own market assumption. Past the
+        // dashed line the model hadn't seen the data: it predicted the price
+        // would fall to 68.4, and it fell to 67.4").
         title: "From my finalist presentation",
         figures: [
           {
@@ -475,23 +487,18 @@ export const PROJECTS: Project[] = [
             caption:
               "Every system's score, from the day-one baseline to the final model: 0.34 to 0.78 on average",
           },
-          {
-            image: blackboxTurningPointSlide,
-            caption:
-              "The turning point: matching my local scoring to the leaderboard and testing the way the real test does took the mean score from 0.60 to 0.71 in about a day",
-          },
-          {
-            image: blackboxMarketSlide,
-            caption:
-              "Breaking my own market assumption. Past the dashed line the model hadn't seen the data: it predicted the price would fall to 68.4, and it fell to 67.4",
-          },
         ],
       },
       {
-        // TODO — user: add the photo to src/assets/projects, import it above,
-        // and swap `pending` for `image`
+        // the user's screenshot of the call; the other two tiles' names (the
+        // room's account and a notetaker) are blurred
         title: "At the finals",
-        figures: [{ pending: "blackbox-finals", caption: "Presenting in the finals" }],
+        figures: [
+          {
+            image: blackboxFinalsShot,
+            caption: "The end of my finalist presentation, with the judges in the room on the call",
+          },
+        ],
       },
     ],
     highlights: [
