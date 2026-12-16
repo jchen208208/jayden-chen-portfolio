@@ -11,6 +11,7 @@
  * out for a look.
  */
 
+import { CAP } from "./letters";
 import { Art, BLACK, DARK, METAL, type ObjectArt } from "./objects";
 import { capsule, ellipse, minus, poly, rect, ring, union, within, type Shape } from "./raster";
 
@@ -510,46 +511,80 @@ function slab(x0: number, y0: number, x1: number, y1: number, half: number) {
   return { shape, along, across };
 }
 
-/** three books: two standing up, spines out, and one leaning across
- *  between them, turned round so its pages face out — or, `spinesOut`,
- *  showing its spine too. A title label on each spine is in the light. */
-function books(spinesOut: boolean): ObjectArt {
-  const a = new Art(16);
-  // the leaning one, its ends tucked behind the other two
-  const lean = slab(3.5, 1.2, 12.5, 23, 2.4);
-  if (spinesOut) {
-    a.part(lean.shape, DARK);
-    a.flat((x, y) => {
-      if (!lean.shape(x, y)) return false;
-      const t = lean.along(x + 0.5, y + 0.5);
-      return (t > 0.2 && t < 0.25) || (t > 0.78 && t < 0.83);
-    }, "b");
-    a.glow(
-      (x, y) => lean.shape(x, y) && Math.abs(lean.along(x + 0.5, y + 0.5) - 0.5) < 0.12 && Math.abs(lean.across(x + 0.5, y + 0.5)) < 1.3,
-      (x, y) => (lean.across(x + 0.5, y + 0.5) < 0 ? "v" : "x"),
-    );
-  } else {
-    // its covers along both edges, the page block between them
-    a.part(lean.shape, BLACK);
-    a.flat(
-      (x, y) => lean.shape(x, y) && Math.abs(lean.across(x + 0.5, y + 0.5)) < 1.5,
-      "H",
-    );
-    a.flat((x, y) => {
-      if (!lean.shape(x, y)) return false;
-      const c = lean.across(x + 0.5, y + 0.5);
-      return Math.abs(c) < 1.5 && Math.abs(c) > 0.5;
-    }, "G");
+/** three books: two standing on the shelf, spines out — not a pair, one
+ *  pale and a little wider, one darker and shorter — and one leaning in
+ *  the gap between them, turned round so its pages face out. Their titles
+ *  are foil, in the light. */
+function books(): ObjectArt {
+  const W = 21;
+  const a = new Art(W);
+  // the gap between the two standing, and how wide the leaning book is
+  // across each row: a cover, four of pages, a cover
+  const L = 5;
+  const R = 17;
+  const ROW = 6;
+  // how far it leans: its top corner touching the left book, its bottom
+  // corner on the shelf, the other bottom corner touching the right book
+  const thick = (th: number) => ROW * Math.cos(th);
+  const reach = (th: number) =>
+    L + Math.tan(th) * (CAP - Math.sin(th) * thick(th)) + Math.cos(th) * thick(th);
+  let lo = 0;
+  let hi = 0.8;
+  for (let i = 0; i < 40; i++) {
+    const mid = (lo + hi) / 2;
+    if (reach(mid) < R) lo = mid;
+    else hi = mid;
   }
-  // the two standing: a pale one, and a darker one a little shorter
-  for (const [x0, top, tones, band, off] of [
-    [0, 0, METAL, "S", "S"],
-    [11, 1.5, DARK, "b", "c"],
-  ] as const) {
-    a.part(union(rect(x0 + 0.5, top, x0 + 4.5, top + 1), rect(x0, top + 1, x0 + 5, 24)), tones);
-    a.flat(union(rect(x0, top + 2.5, x0 + 5, top + 3.5), rect(x0, 20, x0 + 5, 21)), band);
-    a.glow(rect(x0 + 1, 8, x0 + 4, 14), (x, y) => (y === 8 ? "v" : y === 13 ? "y" : "x"), off);
+  const th = lo;
+  const T = thick(th);
+  const ux = Math.sin(th);
+  const uy = Math.cos(th);
+  const nx = Math.cos(th);
+  const ny = -Math.sin(th);
+  const ay = Math.sin(th) * T;
+  const len = (CAP - ay) / uy;
+  const A: [number, number] = [L, ay];
+  const B: [number, number] = [L + nx * T, ay + ny * T];
+  const C: [number, number] = [L + ux * len, CAP];
+  const D: [number, number] = [C[0] + nx * T, C[1] + ny * T];
+  const lean = poly([A, B, D, C]);
+  // row by row: a cover edge on at each side, pages between, two page
+  // lines stepping down with the edges
+  for (let y = 0; y < CAP; y++) {
+    const xs: number[] = [];
+    for (let x = 0; x < W; x++) if (lean(x + 0.5, y + 0.5)) xs.push(x);
+    if (!xs.length) continue;
+    const x0 = xs[0];
+    const x1 = xs[xs.length - 1];
+    for (const x of xs) {
+      const page = x > x0 && x < x1;
+      const line = page && (x === x0 + 2 || x === x0 + 4);
+      a.px(x, y, !page ? "b" : line ? "G" : "H");
+    }
   }
+
+  // the pale book on the left: raised bands, its title running down the
+  // spine, the author's name below
+  a.part(union(rect(0.5, 0, 4.5, 1), rect(0, 1, L, CAP)), METAL);
+  a.flat(union(rect(0, 2, L, 2.6), rect(0, 3.4, L, 4), rect(0, 20.5, L, 21.1), rect(0, 21.9, L, 22.5)), "S");
+  // the title, running down the spine in little glyphs, and the author
+  const text = ["##", "#.", "##", "..", "#.", "##", "#.", "..", "##", ".#", "##", "#.", ".."];
+  const author = ["#.", "##"];
+  const foil = (rows: string[], top: number, on: string) =>
+    rows.forEach((row, i) =>
+      [...row].forEach((c, j) => {
+        if (c === "#") a.glow(rect(2 + j, top + i, 3 + j, top + i + 1), on, "S");
+      }),
+    );
+  foil(text, 6, "x");
+  foil(author, 17, "y");
+
+  // the darker book on the right: shorter, a label near the top with two
+  // lines of title on it, a band near the foot
+  a.part(union(rect(R + 0.5, 1.5, W - 0.5, 2.5), rect(R, 2.5, W, CAP)), DARK);
+  a.flat(rect(R + 0.5, 4.5, W - 0.5, 10), "c");
+  a.glow(union(rect(R + 1, 5.5, W - 1, 6.5), rect(R + 1, 7.5, W - 1.5, 8.5)), (x, y) => (y < 6 ? "v" : "x"), "b");
+  a.flat(rect(R, 19.5, W, 20.5), "b");
   return a.done();
 }
 
@@ -584,8 +619,7 @@ export const OBJECTS2: Candidate[][] = [
     { id: "coats", name: "Coat rack", art: coatRack() },
   ],
   [
-    { id: "books-pages", name: "Books (pages out)", art: books(false) },
-    { id: "books-spines", name: "Books (spines out)", art: books(true) },
+    { id: "books", name: "Books", art: books() },
   ],
   [],
   [],
