@@ -494,23 +494,6 @@ function coatRack(): ObjectArt {
 
 /* ── N ─────────────────────────────────────────────────────────────────────── */
 
-/** a slab leaning from (x0, y0) to (x1, y1), `half` either side of the
- *  line: its shape, and where a point is along it (0–1) and across it */
-function slab(x0: number, y0: number, x1: number, y1: number, half: number) {
-  const len = Math.hypot(x1 - x0, y1 - y0);
-  const ux = (x1 - x0) / len;
-  const uy = (y1 - y0) / len;
-  const along = (x: number, y: number) => ((x - x0) * ux + (y - y0) * uy) / len;
-  const across = (x: number, y: number) => (x - x0) * -uy + (y - y0) * ux;
-  const shape = poly([
-    [x0 + uy * half, y0 - ux * half],
-    [x1 + uy * half, y1 - ux * half],
-    [x1 - uy * half, y1 + ux * half],
-    [x0 - uy * half, y0 + ux * half],
-  ]);
-  return { shape, along, across };
-}
-
 /** three books: two standing on the shelf, spines out — not a pair, one
  *  pale and a little wider, one darker and shorter — and one leaning in
  *  the gap between them, turned round so its pages face out. Their titles
