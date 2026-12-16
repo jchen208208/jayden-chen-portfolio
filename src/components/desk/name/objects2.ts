@@ -884,15 +884,16 @@ function plug(): ObjectArt {
  *  Drawn by hand — a hole this small only reads round placed pixel by
  *  pixel, worked out by maths it comes out a plus */
 function cheese(): ObjectArt {
+  // # cheese, . a hole right through, o a dent sunk into it
   const rows = [
     "########....#",
     "##..#####..##",
-    "#....########",
-    "##..#########",
+    "#....#####oo#",
+    "##..######oo#",
     "#############",
     "#####........",
-    "#####........",
-    "#####........",
+    "#oo##........",
+    "#oo##........",
     "#####........",
     "###########..",
     "######..###..",
@@ -905,19 +906,27 @@ function cheese(): ObjectArt {
     "..###........",
     ".####........",
     "#############",
-    "#########..##",
-    "#########..##",
+    "######oo#..##",
+    "######oo#..##",
     "####..#######",
     "###....######",
   ];
   const a = new Art(rows[0].length);
-  const on = (x: number, y: number) => rows[y]?.[x] === "#";
+  const on = (x: number, y: number) => rows[y]?.[x] === "#" || rows[y]?.[x] === "o";
+  const dent = (x: number, y: number) => rows[y]?.[x] === "o";
   rows.forEach((row, y) =>
     [...row].forEach((c, x) => {
-      if (c !== "#") return;
-      // lit along every top and left edge — the outline's and each hole's
-      // lower lip — shaded along every bottom and right one
-      const top = !on(x - 1, y) || !on(x, y - 1);
+      if (c === ".") return;
+      // a dent: its upper half in its own shadow, the lower catching less
+      if (c === "o") {
+        a.px(x, y, "S");
+        a.light.put(x, y, dent(x, y - 1) ? "y" : "z");
+        return;
+      }
+      // lit along every top and left edge — the outline's, each hole's
+      // lower lip, and the lip under each dent — shaded along every bottom
+      // and right one
+      const top = !on(x - 1, y) || !on(x, y - 1) || dent(x, y - 1);
       const under = !on(x + 1, y) || !on(x, y + 1);
       a.px(x, y, top ? "H" : under ? "S" : "G");
       a.light.put(x, y, top ? "v" : under ? "y" : "x");
