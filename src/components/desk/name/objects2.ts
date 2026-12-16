@@ -879,6 +879,62 @@ function plug(): ObjectArt {
   return a.done();
 }
 
+/* ── N, CHEN's ─────────────────────────────────────────────────────────────── */
+
+/** steel girders bolted into an N: two upright beams and one across, each
+ *  an I-beam seen side-on (a flange down each edge, the web between),
+ *  painted in the light; bare steel plates bolted over the joints, a
+ *  screw in each corner */
+function girders(): ObjectArt {
+  const W = 16;
+  const a = new Art(W);
+  // each row of a beam: a flange down each edge, the near one casting a
+  // line of shadow onto the flat web
+  const paint = (x0: number, x1: number) => (x: number) =>
+    x === x0 ? "v" : x === x1 ? "y" : x === x0 + 1 ? "z" : "x";
+  const beam = (shape: Shape) => {
+    a.part(shape, METAL);
+    for (let y = 0; y < CAP; y++) {
+      const xs: number[] = [];
+      for (let x = 0; x < W; x++) if (shape(x + 0.5, y + 0.5)) xs.push(x);
+      if (!xs.length) continue;
+      const shade = paint(xs[0], xs[xs.length - 1]);
+      for (const x of xs) a.light.put(x, y, shade(x));
+    }
+  };
+  // the one across first, the uprights over its ends
+  beam(
+    poly([
+      [1.6, 0],
+      [6.4, 0],
+      [14.4, 24],
+      [9.6, 24],
+    ]),
+  );
+  beam(rect(0, 0, 5, CAP));
+  beam(rect(11, 0, W, CAP));
+  // the plates, bolted over the joints and the ends: bare steel, a screw
+  // in each corner
+  const plate = (x0: number, y0: number, x1: number, y1: number) => {
+    const r = rect(x0, y0, x1, y1);
+    a.part(r, METAL);
+    for (let y = Math.floor(y0); y < y1; y++) for (let x = Math.floor(x0); x < x1; x++) a.light.clear(x, y);
+    for (const [x, y] of [
+      [x0 + 1, y0 + 1],
+      [x1 - 2, y0 + 1],
+      [x0 + 1, y1 - 2],
+      [x1 - 2, y1 - 2],
+    ]) {
+      a.px(Math.floor(x), Math.floor(y), "c");
+    }
+  };
+  plate(0, 0, 8, 5);
+  plate(8, 19, W, CAP);
+  plate(0, 20, 5, CAP);
+  plate(11, 0, W, 4);
+  return a.done();
+}
+
 /* ── the name ──────────────────────────────────────────────────────────────── */
 
 /** each letter of "JAYDEN CHEN" in order: its candidates, the first the
@@ -928,7 +984,7 @@ export const OBJECTS2: Candidate[][] = [
     { id: "plug", name: "Plug", art: plug() },
     { id: "drawers", name: "Drawers", art: chestOfDrawers() },
   ],
-  [],
+  [{ id: "girders", name: "Steel beams", art: girders() }],
 ];
 
 /** the candidate picked for letter `index` (by id), or its first */
