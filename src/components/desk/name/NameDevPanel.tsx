@@ -7,7 +7,8 @@ import { candidateFor, OBJECTS2 } from "./objects2";
 import { PROFILE } from "@/lib/site";
 
 /**
- * Dev only: a panel top-right of "/" to try the hero name designs in place —
+ * Dev only: a panel bottom-left of "/" (over the desk, clear of the name)
+ * to try the hero name designs in place —
  * the design (keys 1–5), how it comes in, and a replay (R), which also
  * scrolls back up to the title. On Objects 2, a row for each letter with
  * candidates on trial switches between them. Portalled to <body>, since the title's own
@@ -48,7 +49,7 @@ export default function NameDevPanel() {
     }`;
 
   return createPortal(
-    <div className="fixed top-3 right-3 z-[70] flex flex-col gap-1.5 rounded-lg border border-white/15 bg-black/85 p-2 backdrop-blur">
+    <div className="fixed bottom-16 left-3 z-[70] flex flex-col gap-1.5 rounded-lg border border-white/15 bg-black/85 p-2 backdrop-blur">
       <div className="flex items-center gap-1">
         <span className="mr-1 w-12 font-mono text-[9px] uppercase tracking-[0.2em] text-white/35">name</span>
         {DESIGNS.map((d, i) => (
