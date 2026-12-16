@@ -494,18 +494,106 @@ function coatRack(): ObjectArt {
 
 /* ── N ─────────────────────────────────────────────────────────────────────── */
 
+/** plumbing: a pipe up from its floor flange, an elbow, a run down across,
+ *  another elbow, and up to an open flanged end; a valve's handwheel on the
+ *  right-hand pipe, in the light */
+function pipes(): ObjectArt {
+  const a = new Art(16);
+  const run = (t: number) => [2 + 12 * t, 3 + 18 * t] as const;
+  // the run down across, its ends under the elbows
+  a.part(capsule(...run(0), ...run(1), 2), METAL);
+  // the two upright runs
+  a.part(rect(0, 3, 4, 22), METAL);
+  a.part(rect(12, 2, 16, 21), METAL);
+  // the elbows: each one sleeved over both pipes where they meet, a band
+  // round each end of it
+  const [ax, ay] = run(0.2);
+  const [bx, by] = run(0.8);
+  a.part(union(rect(-0.5, 0.5, 4.5, 6), capsule(2, 2.5, ax, ay, 2.5)), DARK);
+  a.part(union(rect(11.5, 18, 16.5, 23.5), capsule(14, 21.5, bx, by, 2.5)), DARK);
+  a.flat(union(rect(0, 5, 4, 6), rect(12, 18, 16, 19)), "b");
+  // the flange on the floor, bolted down, and the open end up top
+  a.part(rect(0, 22, 5.5, 24), DARK);
+  a.px(4, 22, "c");
+  a.part(rect(11.5, 0, 16, 2), DARK);
+  a.flat(rect(12.5, 0, 15, 1), "c");
+  // a valve low on the left pipe, its handwheel out in the gap, in the light
+  a.part(rect(0, 16.5, 5, 21), DARK);
+  const wheel = ring(7, 18.75, 2.5, 2.5, 1);
+  const spokes = union(rect(6.5, 16.5, 7.5, 21), rect(4.5, 18.25, 9.5, 19.25));
+  a.glow(union(wheel, spokes), (x, y) => (x < 6.5 && y < 18 ? "v" : x > 7.5 && y > 19 ? "y" : "x"), "b");
+  a.light.put(6, 18, "z");
+  return a.done();
+}
+
+/** a carpenter's folding rule, folded up, across and up again: the rule
+ *  itself in the light, its marks dark, a rivet at each hinge */
+function foldingRuler(): ObjectArt {
+  const a = new Art(16);
+  const H = 1.75;
+  const left = rect(0, 0, 2 * H, 24);
+  const right = rect(16 - 2 * H, 0, 16, 24);
+  const x0 = H;
+  const y0 = H;
+  const x1 = 16 - H;
+  const y1 = 24 - H;
+  const across = capsule(x0, y0, x1, y1, H);
+  const rule = union(left, right, across);
+  // the marks: down the inner edge of each upright, and along the top edge
+  // of the folded leaf — short every two, long every four
+  const len = Math.hypot(x1 - x0, y1 - y0);
+  const ux = (x1 - x0) / len;
+  const uy = (y1 - y0) / len;
+  const marks: Shape = (x, y) => {
+    const iy = Math.floor(y);
+    // a tick every two along the inner edge of each upright, a longer one
+    // every eight for the number
+    if (left(x, y) && !across(x, y)) {
+      return iy % 2 === 1 && x >= 2 * H - (iy % 8 === 5 ? 2 : 1);
+    }
+    if (right(x, y) && !across(x, y)) {
+      return iy % 2 === 1 && x < 16 - 2 * H + (iy % 8 === 1 ? 2 : 1);
+    }
+    if (!across(x, y)) return false;
+    // along the top edge of the folded leaf
+    const t = (x - x0) * ux + (y - y0) * uy;
+    const c = (x - x0) * uy - (y - y0) * ux;
+    if (t < 3 || t > len - 3) return false;
+    return Math.floor(t) % 3 === 0 && c > 0.9;
+  };
+  a.part(left, METAL);
+  a.part(right, METAL);
+  a.part(across, METAL);
+  a.flat(marks, "c");
+  const lit = minus(rule, marks);
+  a.light.fill(lit, (x, y) => {
+    const edge = !rule(x - 1, y) || !rule(x, y - 1);
+    const shade = !rule(x + 1, y) || !rule(x, y + 1);
+    return edge ? "v" : shade ? "y" : "x";
+  });
+  // the hinge rivets
+  for (const [cx, cy] of [
+    [x0, y0],
+    [x1, y1],
+  ] as const) {
+    a.flat(ellipse(cx, cy, 0.9, 0.9), "H");
+    a.light.clear(Math.floor(cx), Math.floor(cy));
+  }
+  return a.done();
+}
+
 /** three books: two standing on the shelf, spines out — not a pair, one
- *  pale and a little wider, one darker and shorter — and one leaning in
- *  the gap between them, turned round so its pages face out. Their titles
- *  are foil, in the light. */
+ *  pale, one darker and shorter — and a thin one leaning in the gap
+ *  between them, touching them only at its corners, its pages facing out.
+ *  The titles on the spines are foil, in the light. */
 function books(): ObjectArt {
-  const W = 21;
+  const W = 16;
   const a = new Art(W);
   // the gap between the two standing, and how wide the leaning book is
-  // across each row: a cover, four of pages, a cover
-  const L = 5;
-  const R = 17;
-  const ROW = 6;
+  // across each row: a cover, two of pages, a cover
+  const L = 4;
+  const R = 12;
+  const ROW = 4;
   // how far it leans: its top corner touching the left book, its bottom
   // corner on the shelf, the other bottom corner touching the right book
   const thick = (th: number) => ROW * Math.cos(th);
@@ -531,24 +619,19 @@ function books(): ObjectArt {
   const C: [number, number] = [L + ux * len, CAP];
   const D: [number, number] = [C[0] + nx * T, C[1] + ny * T];
   const lean = poly([A, B, D, C]);
-  // row by row: a cover edge on at each side, pages between, two page
-  // lines stepping down with the edges
+  // row by row: a cover edge on at each side, pages between
   for (let y = 0; y < CAP; y++) {
     const xs: number[] = [];
     for (let x = 0; x < W; x++) if (lean(x + 0.5, y + 0.5)) xs.push(x);
     if (!xs.length) continue;
     const x0 = xs[0];
     const x1 = xs[xs.length - 1];
-    for (const x of xs) {
-      const page = x > x0 && x < x1;
-      const line = page && (x === x0 + 2 || x === x0 + 4);
-      a.px(x, y, !page ? "b" : line ? "G" : "H");
-    }
+    for (const x of xs) a.px(x, y, x > x0 && x < x1 ? "H" : "b");
   }
 
   // the pale book on the left: raised bands, its title running down the
   // spine, the author's name below
-  a.part(union(rect(0.5, 0, 4.5, 1), rect(0, 1, L, CAP)), METAL);
+  a.part(union(rect(0.5, 0, L - 0.5, 1), rect(0, 1, L, CAP)), METAL);
   a.flat(union(rect(0, 2, L, 2.6), rect(0, 3.4, L, 4), rect(0, 20.5, L, 21.1), rect(0, 21.9, L, 22.5)), "S");
   // the title, running down the spine in little glyphs, and the author
   const text = ["##", "#.", "##", "..", "#.", "##", "#.", "..", "##", ".#", "##", "#.", ".."];
@@ -556,7 +639,7 @@ function books(): ObjectArt {
   const foil = (rows: string[], top: number, on: string) =>
     rows.forEach((row, i) =>
       [...row].forEach((c, j) => {
-        if (c === "#") a.glow(rect(2 + j, top + i, 3 + j, top + i + 1), on, "S");
+        if (c === "#") a.glow(rect(1 + j, top + i, 2 + j, top + i + 1), on, "S");
       }),
     );
   foil(text, 6, "x");
@@ -566,7 +649,7 @@ function books(): ObjectArt {
   // lines of title on it, a band near the foot
   a.part(union(rect(R + 0.5, 1.5, W - 0.5, 2.5), rect(R, 2.5, W, CAP)), DARK);
   a.flat(rect(R + 0.5, 4.5, W - 0.5, 10), "c");
-  a.glow(union(rect(R + 1, 5.5, W - 1, 6.5), rect(R + 1, 7.5, W - 1.5, 8.5)), (x, y) => (y < 6 ? "v" : "x"), "b");
+  a.glow(union(rect(R + 1, 5.5, W - 1, 6.5), rect(R + 1, 7.5, W - 2, 8.5)), (x, y) => (y < 6 ? "v" : "x"), "b");
   a.flat(rect(R, 19.5, W, 20.5), "b");
   return a.done();
 }
@@ -602,6 +685,8 @@ export const OBJECTS2: Candidate[][] = [
     { id: "coats", name: "Coat rack", art: coatRack() },
   ],
   [
+    { id: "pipes", name: "Pipes", art: pipes() },
+    { id: "ruler", name: "Folding ruler", art: foldingRuler() },
     { id: "books", name: "Books", art: books() },
   ],
   [],
