@@ -403,8 +403,8 @@ function fork(): ObjectArt {
 }
 
 /** a wall shelf: the rail up the left, three shelves, books on the middle
- *  one (two of them in the light), a potted cactus in the light and a mug on
- *  the bottom one */
+ *  one (two of them in the light), a potted cactus in the light on the
+ *  bottom one */
 function wallShelf(): ObjectArt {
   const a = new Art(13);
   // the rail, screwed to the wall
@@ -426,8 +426,7 @@ function wallShelf(): ObjectArt {
   // what stands on the shelves, by hand. Greys are drawn as they are; a
   // light letter goes in the light, over the grey it shows while it's off.
   //   middle shelf: four books, a band round each spine — pale, lit, dark,
-  //   deep-lit; bottom shelf: a cactus with two arms in its pot, and a white
-  //   mug, its handle looped towards the pot
+  //   deep-lit; bottom shelf: a little cactus with two arms in its pot
   const OFF: Record<string, string> = { v: "H", w: "G", x: "G", y: "S", z: "b" };
   const things = [
     ".............",
@@ -443,15 +442,15 @@ function wallShelf(): ObjectArt {
     "...HGwxmbyz..",
     ".............",
     ".............",
+    ".............",
     "......v......",
     ".....vxy.w...",
     "...w.vxyyy...",
     "...xxvxy.....",
-    ".....vxy.....",
-    "....HGGGS.HHG",
-    ".....ambGGHGS",
-    ".....ambG.HGS",
-    ".....mbdGGGSb",
+    "....HGGGS....",
+    ".....amb.....",
+    ".....amb.....",
+    ".....mbd.....",
   ];
   things.forEach((row, y) =>
     [...row].forEach((c, x) => {
