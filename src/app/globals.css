@@ -2913,6 +2913,126 @@ body {
   }
 }
 
+/* the dumbbell: an arm pops out of each side, growing from its shoulder,
+   and shoves the letter on that side out of its way (the C, and the E with
+   the N behind it); it flexes twice — the biceps bunching up (`-alt`) and
+   the arm jerking up a pixel — then the arms go back in and the letters
+   slide home. No hop: it stands still to flex. The shove can't read the
+   slot's `--pour` (the letters are its siblings), so its 1450ms is the
+   Fx's ms + back. */
+.nm-fx-flex:hover .nm-bob,
+.nm-fx-flex.nm-playing .nm-bob {
+  animation: none;
+}
+/* its picture's box takes in the arms, out over the C and the E: only the
+   slot itself, the letter's own box, takes the hover */
+.nm-fx-flex svg {
+  pointer-events: none;
+}
+.nm-arm {
+  opacity: 0;
+}
+.nm-playing .nm-arm {
+  animation:
+    nm-on calc(var(--pour) + 300ms),
+    nm-arm-jerk 400ms 330ms 2;
+}
+@keyframes nm-arm-jerk {
+  0%,
+  78%,
+  100% {
+    transform: none;
+    animation-timing-function: step-end;
+  }
+  18% {
+    transform: translateY(-1px);
+    animation-timing-function: step-end;
+  }
+}
+.nm-arm-in {
+  transform-box: fill-box;
+  /* the shoulder: the left arm's right end, the right arm's left */
+  transform-origin: calc(100% - var(--o) * 100%) 80%;
+}
+.nm-playing .nm-arm-in {
+  animation:
+    nm-arm-pop 300ms both,
+    nm-arm-tuck 300ms var(--pour) forwards;
+}
+@keyframes nm-arm-pop {
+  0% {
+    transform: scale(0);
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1);
+  }
+  55% {
+    transform: scale(1.18, 1.1);
+    animation-timing-function: ease-in-out;
+  }
+  78% {
+    transform: scale(0.94, 0.97);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes nm-arm-tuck {
+  0% {
+    transform: none;
+    animation-timing-function: ease-out;
+  }
+  25% {
+    transform: scale(1.08);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6);
+  }
+  100% {
+    transform: scale(0);
+  }
+}
+.nm-arm-alt {
+  opacity: 0;
+}
+.nm-playing .nm-arm-alt {
+  animation: nm-arm-flex 400ms 330ms 2;
+}
+@keyframes nm-arm-flex {
+  0%,
+  78%,
+  100% {
+    opacity: 0;
+    animation-timing-function: step-end;
+  }
+  18% {
+    opacity: 1;
+    animation-timing-function: step-end;
+  }
+}
+.nm-slot:has(+ .nm-fx-flex.nm-playing) {
+  --way: -1;
+  animation: nm-shove 1450ms;
+}
+.nm-fx-flex.nm-playing ~ .nm-slot {
+  --way: 1;
+  animation: nm-shove 1450ms;
+}
+@keyframes nm-shove {
+  0% {
+    translate: 0;
+    animation-timing-function: cubic-bezier(0.3, 0.6, 0.5, 1);
+  }
+  15% {
+    translate: calc(var(--way) * 8 * var(--npx));
+    animation-timing-function: ease-in-out;
+  }
+  24%,
+  79% {
+    translate: calc(var(--way) * 7 * var(--npx));
+    animation-timing-function: cubic-bezier(0.4, 0, 0.6, 1);
+  }
+  100% {
+    translate: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .nm-name *,
   .nm-name *::before {
