@@ -14,7 +14,7 @@ import { Grid, rect, ring, poly, union, within, shaded, type Shape } from "./ras
 export const CAP = 24;
 /** art px between letters, and between the two words */
 export const LETTER_GAP = 3;
-export const WORD_GAP = 10;
+export const WORD_GAP = 13;
 
 /**
  * The name's greys — lighter than the desk's (whose objects are dark bodies),
@@ -102,6 +102,9 @@ export const GLYPHS: Record<string, Glyph> = {
     w: 16,
     shape: union(rect(0, 0, 5, 24), rect(11, 0, 16, 24), rect(5, 9.5, 11, 14.5)),
   },
+  // the "Hi!"'s: a dotted i, full height like the squares', and a bang
+  i: { w: 5, shape: union(rect(0, 0, 5, 5), rect(0, 8, 5, 24)) },
+  "!": { w: 5, shape: union(rect(0, 0, 5, 16), rect(0, 19, 5, 24)) },
 };
 
 /** one letter of the name, drawn, and where it sits (art px from the name's
@@ -110,7 +113,7 @@ export type Placed = { char: string; x: number; w: number; rows: string[] };
 
 /** a letter's grid, shaded */
 export function letter(char: string): string[] {
-  const g = GLYPHS[char.toUpperCase()];
+  const g = GLYPHS[char] ?? GLYPHS[char.toUpperCase()];
   if (!g) throw new Error(`no glyph for ${char}`);
   return shaded(g.shape, g.w, CAP, FACE).rows();
 }

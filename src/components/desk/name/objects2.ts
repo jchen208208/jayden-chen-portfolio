@@ -68,6 +68,9 @@ export type Candidate = {
   garnish?: Garnish;
   /** where a garnish sits on it: the garnish's top-left */
   perch?: { x: number; y: number };
+  /** columns at the left of its art that hang out past the letter's edge
+   *  (the letter's own box starts after them) */
+  hang?: number;
 };
 
 /** a hand-drawn sprite: greys as they are, and a light letter in the light
@@ -726,6 +729,274 @@ function girders(): ObjectArt {
   return a.done();
 }
 
+/* ── H, the "Hi!"'s ────────────────────────────────────────────────────────── */
+
+/** how many columns of the bamboo gate's art hang out past its letter's
+ *  left edge: the sprig of leaves off its left stalk */
+const BAMBOO_HANG = 8;
+
+/** a bamboo gate, after Jayden's references: two stalks cut on a slant at
+ *  the top and a third across them, lashed on with cord. Grey,
+ *  striped down each stalk (a lit edge, a shine that breaks here and
+ *  there, the body, a shade, a dark edge), a collar standing out round
+ *  each node, and the cut showing its pale face. A sprig of two leaves in
+ *  the light grows off the left stalk's upper node, out past the letter
+ *  (`BAMBOO_HANG`). Drawn by hand: at this size a node, a cut or a leaf
+ *  only reads placed pixel by pixel. */
+function bambooGate(): ObjectArt {
+  const X = BAMBOO_HANG;
+  const g = new Grid(X + 17, CAP);
+  // `_` takes a pixel away, for the cut
+  const draw = (rows: readonly string[], x0: number, y0: number) =>
+    rows.forEach((row, j) =>
+      [...row].forEach((c, i) => (c === "_" ? g.clear(x0 + i, y0 + j) : g.put(x0 + i, y0 + j, c))),
+    );
+  const stalk = (x0: number, top: number, breaks: number[], nodes: number[]) => {
+    for (let y = top; y < CAP; y++) {
+      [..."GHGmS"].forEach((c, i) => g.put(X + x0 + i, y, i === 1 && breaks.includes(y) ? "G" : c));
+    }
+    for (const y of nodes) draw(["aHHHHHb", "bSSSSSb"], X + x0 - 1, y);
+    // the cut: its pale face ringed by the stalk's wall
+    draw(["__bbb", "_bHHb", "bHHHb", "bHHbS", "GbbGS"], X + x0, top);
+  };
+  stalk(0, 0, [4, 13, 20], [7, 18]);
+  stalk(11, 1, [9, 21], [6, 17]);
+  // the one across, between them, its stripes running along it
+  [..."HGGS"].forEach((c, j) => {
+    for (let x = 5; x < 11; x++) g.put(X + x, 10 + j, c);
+  });
+  // the cord, wound round each stalk over and under it
+  for (const x0 of [0, 11]) {
+    for (const y of [9, 14]) draw(["mbbbb"], X + x0, y);
+  }
+  // the sprig: a twig up off the node, a leaf up and a leaf out
+  draw(
+    ["v.......", ".vx.....", ".vxx....", "..xxy...", "...yyz..", ".vvvvzz.", "vxxxxyyz", ".yyy...."],
+    0,
+    0,
+  );
+  return sprite(g.rows());
+}
+
+/* ── i, the "Hi!"'s ────────────────────────────────────────────────────────── */
+
+/** a candle in a little dish: the wax the i's stem, a drip running down
+ *  its front and one bulging out at its side, and its flame the dot, in
+ *  the light, over a wick standing in the gap */
+function candle(): ObjectArt {
+  return sprite([
+    "...x...",
+    "..xx...",
+    "..xvx..",
+    ".xvvxy.",
+    ".xvvvy.",
+    "..yzy..",
+    "...b...",
+    "...b...",
+    ".HHHHH.",
+    "HHHHHS.",
+    "HHGHGS.",
+    ".HGHGS.",
+    ".HGHGS.",
+    ".HGGGS.",
+    ".HGGGS.",
+    ".HGGGS.",
+    ".HGGGS.",
+    ".HGGGS.",
+    ".HGGGS.",
+    ".HGGGS.",
+    ".HGGGS.",
+    ".HGGGS.",
+    "ammmmmb",
+    ".bbbbb.",
+  ]);
+}
+
+/** a tennis ball, 5 across: its seam a curve down the middle, `h` its lit
+ *  side, `b` its body, `s` the seam, `d` its shade */
+const BALL = [".hbs.", "hbsbb", "bbsbd", "bbsbd", ".dds."];
+const ball = (tones: Record<string, string>) => BALL.map((r) => [...r].map((c) => tones[c] ?? c).join(""));
+
+/** a can of tennis balls with its lid off: a clear tube, the two balls
+ *  still in it showing through dimmer, and the third bounced out over it —
+ *  the i's dot — the balls in the light */
+function tennisCan(): ObjectArt {
+  const g = new Grid(7, CAP);
+  g.stamp(ball({ h: "w", b: "x", s: "v", d: "y" }), 1, 0);
+  // the tube: its rim, its walls, its base
+  for (let y = 9; y < 21; y++) {
+    g.put(0, y, "H");
+    g.put(6, y, "S");
+  }
+  g.stamp(["HHHHHHS"], 0, 8);
+  g.stamp(["HHHHHHS", "HGGGGGS", "SSSSSSb"], 0, 21);
+  // a shine down the empty plastic
+  g.stamp(["c", "c"], 1, 9);
+  // the two left in it, behind the plastic
+  for (const y of [11, 16]) g.stamp(ball({ h: "x", b: "y", s: "w", d: "z" }), 1, y);
+  return sprite(g.rows());
+}
+
+/** a lollipop: a round swirl in the light, the i's dot, on a paper stick */
+function lollipop(): ObjectArt {
+  return sprite([
+    "..xxx..",
+    ".xvvvx.",
+    "xvxxxvx",
+    "xvxvxvx",
+    "xvxxvvy",
+    ".yvxxy.",
+    "..yyy..",
+    "..HGS..",
+    "..HGS..",
+    "..HGS..",
+    "..HGS..",
+    "..HGS..",
+    "..HGS..",
+    "..HGS..",
+    "..HGS..",
+    "..HGS..",
+    "..HGS..",
+    "..HGS..",
+    "..HGS..",
+    "..HGS..",
+    "..HGS..",
+    "..HGS..",
+    "..HGS..",
+    "..SSS..",
+  ]);
+}
+
+/* ── !, the "Hi!"'s ────────────────────────────────────────────────────────── */
+
+/** a screwdriver over a screw: its ridged handle in the light, a ferrule,
+ *  the shaft down to its tip — the bang's bar — and the screw standing
+ *  under it, the dot, its slot up */
+function screwdriver(): ObjectArt {
+  return sprite([
+    ".vxxy.",
+    "vwxxxy",
+    "vwyxyy",
+    "vwyxyy",
+    "vwyxyy",
+    "vwyxyy",
+    "vwyxyy",
+    "vwxxxy",
+    ".yyyz.",
+    ".HGGS.",
+    "..HS..",
+    "..HS..",
+    "..HS..",
+    "..HS..",
+    "..HS..",
+    "..HS..",
+    "..SS..",
+    "......",
+    ".HccS.",
+    "HHGGGS",
+    "SSSSSS",
+    ".HHGS.",
+    "..HS..",
+    "..S...",
+  ]);
+}
+
+/** a fountain pen, nib down: its barrel dark, a clip down the cap, a pale
+ *  band, the steel nib with its slit and breather hole — the bar — and a
+ *  drop of ink in the light falling off it, the dot */
+function fountainPen(): ObjectArt {
+  return sprite([
+    ".amb.",
+    "amHmb",
+    "amHmb",
+    "amHmb",
+    "amHmb",
+    "amHmb",
+    "amamb",
+    "HHHHS",
+    "ammmb",
+    "ammmb",
+    "ammmb",
+    ".amb.",
+    "HHHGS",
+    "HHcGS",
+    ".HcS.",
+    ".HcS.",
+    "..H..",
+    ".....",
+    "..y..",
+    ".xyz.",
+    "xyyyz",
+    "yyyyz",
+    "yyyzz",
+    ".zzz.",
+  ]);
+}
+
+/** an icicle hanging off a gutter's edge, a little one beside it, lumpy
+ *  where it froze in drips — the bar — and a drop of meltwater in the
+ *  light falling off its point, the dot */
+function icicle(): ObjectArt {
+  return sprite([
+    "aaaaaaa",
+    "bbbbbbb",
+    "HHHGSHS",
+    "HHHGSHS",
+    ".HHGSHS",
+    ".HHGS.S",
+    ".HHGGS.",
+    ".HHGS..",
+    "..HGS..",
+    "..HGS..",
+    "..HHS..",
+    "..HS...",
+    "..HS...",
+    "..HS...",
+    "..H....",
+    "..H....",
+    "..S....",
+    ".......",
+    "..w....",
+    ".vwx...",
+    "vvwwx..",
+    "wvwwx..",
+    "xwwxy..",
+    ".xxy...",
+  ]);
+}
+
+/** a rocket, nose up: a porthole in its body, fins out at its foot, its
+ *  nozzle — the bar — and a ball of exhaust in the light under it, the
+ *  dot */
+function rocket(): ObjectArt {
+  return sprite([
+    "...H...",
+    "..HGS..",
+    "..HGS..",
+    ".HHGGS.",
+    ".HGGGS.",
+    ".HbbbS.",
+    ".HbcbS.",
+    ".HbbbS.",
+    ".HGGGS.",
+    ".HGGGS.",
+    ".HGGGS.",
+    "aHGGGSb",
+    "aHGGGSb",
+    "aSSSSSb",
+    "a.mmb.b",
+    "b.bbd.d",
+    ".......",
+    ".......",
+    "..yxy..",
+    ".xvvxy.",
+    "xvvvvxy",
+    "xvvvxyz",
+    ".yxxyz.",
+    "..yzz..",
+  ]);
+}
+
 /* ── the name ──────────────────────────────────────────────────────────────── */
 
 const MARTINI = martiniGlass();
@@ -790,8 +1061,29 @@ export const OBJECTS2: Candidate[][] = [
   [{ id: "girders", name: "Steel beams", art: girders() }],
 ];
 
+/** each letter of the "Hi!" under the desk, the same way */
+export const HI_OBJECTS2: Candidate[][] = [
+  [{ id: "bamboo", name: "Bamboo gate", art: bambooGate(), hang: BAMBOO_HANG }],
+  [
+    { id: "candle", name: "Candle", art: candle() },
+    { id: "tennis", name: "Tennis-ball can", art: tennisCan() },
+    { id: "lollipop", name: "Lollipop", art: lollipop() },
+  ],
+  [
+    { id: "screwdriver", name: "Screwdriver", art: screwdriver() },
+    { id: "pen", name: "Fountain pen", art: fountainPen() },
+    { id: "icicle", name: "Icicle", art: icicle() },
+    { id: "rocket", name: "Rocket", art: rocket() },
+  ],
+];
+
+/** the letters' candidates for `text`: the "Hi!"'s, or the name's */
+export function listFor(text: string): Candidate[][] {
+  return text === "Hi!" ? HI_OBJECTS2 : OBJECTS2;
+}
+
 /** the candidate picked for letter `index` (by id), or its first */
-export function candidateFor(index: number, id?: string): Candidate | undefined {
-  const list = OBJECTS2[index] ?? [];
+export function candidateFor(index: number, id?: string, letters: Candidate[][] = OBJECTS2): Candidate | undefined {
+  const list = letters[index] ?? [];
   return list.find((c) => c.id === id) ?? list[0];
 }

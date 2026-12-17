@@ -9,7 +9,7 @@
 import { forestGround, forestName, GRASS } from "./forest";
 import { CAP, letter, spell } from "./letters";
 import { OBJECTS } from "./objects";
-import { candidateFor, OBJECTS2, type Candidate, type FxPiece } from "./objects2";
+import { candidateFor, listFor, type Candidate, type FxPiece } from "./objects2";
 import { headAt, pawsOf, PEEKS, shownArea, type Peek, type Sprite } from "./peekers";
 
 export type Design = "objects" | "objects2" | "forest" | "critters";
@@ -217,21 +217,29 @@ function fxOf(chosen: (Candidate | undefined)[], letters: { x: number }[]): (Sce
 }
 
 function objects2Scene(text: string, picks: Picks): Scene {
-  const chosen = OBJECTS2.map((_, i) => candidateFor(i, picks[i]));
-  const { letters, width } = spell(text, (c, i) => chosen[i]?.art.rows ?? letter(c));
+  const list = listFor(text);
+  const chosen = list.map((_, i) => candidateFor(i, picks[i], list));
+  // a letter's width leaves out the art that hangs past its left edge
+  const { letters, width } = spell(text, (c, i) => {
+    const pick = chosen[i];
+    return pick ? pick.art.rows.map((r) => r.slice(pick.hang ?? 0)) : letter(c);
+  });
   const fx = fxOf(chosen, letters);
   return finish(
     letters.map((l, i) => {
       const art = chosen[i]?.art;
       const peek = chosen[i]?.peek;
+      const x = -(chosen[i]?.hang ?? 0);
       return {
         char: l.char,
         x: l.x,
         w: l.w,
-        layers: [
-          { kind: "face" as const, rows: l.rows, x: 0, y: 0, order: 0 },
-          ...(art ? [{ kind: "lit" as const, rows: art.lit, x: 0, y: 0, order: 0 }] : []),
-        ],
+        layers: art
+          ? [
+              { kind: "face" as const, rows: art.rows, x, y: 0, order: 0 },
+              { kind: "lit" as const, rows: art.lit, x, y: 0, order: 0 },
+            ]
+          : [{ kind: "face" as const, rows: l.rows, x: 0, y: 0, order: 0 }],
         peeker: peek && peekerOf({ index: i, side: "top", ...peek }, l.rows),
         fx: fx[i],
       };
