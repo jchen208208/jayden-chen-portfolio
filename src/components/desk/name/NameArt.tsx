@@ -22,7 +22,8 @@ import { sceneFor, type Design, type Entrance, type Picks, type SceneLetter, typ
  * creature up, with its paws on the edge). An Objects 2 letter can have a
  * hover effect of its own (`SceneFx`), which a hover starts and which then
  * plays out, `.nm-playing` on the letters playing it, while its CSS moves
- * the letter and switches pieces of art over its face.
+ * the letter and switches pieces of art over its face — in one of a few
+ * places, picked at random, if it has them.
  *
  * All of it but starting those is CSS (`.nm-*` in globals.css), so it
  * plays from the first paint, before the page is hydrated. Each letter is
@@ -61,25 +62,40 @@ function Paths({ rows, ink = INK }: { rows: readonly string[]; ink?: Record<stri
 const px = (n: number) => `calc(var(--npx) * ${n})`;
 
 /** a hover effect's piece: two groups for its CSS to move (one each way, so
- *  a toss can arc), then its greys, its light, and its other light */
-function Piece({ p }: { p: ScenePiece }) {
-  return (
-    <g className={`nm-${p.kind}`} style={p.vars as CSSProperties}>
-      <g className={`nm-${p.kind}-in`}>
-        <g transform={`translate(${p.x} ${p.y})`}>
-          <Paths rows={p.rows} />
-          <g className="nm-lit">
-            <Paths rows={p.lit} />
-          </g>
-          {p.alt && (
-            <g className={`nm-${p.kind}-alt`}>
-              <g className="nm-lit">
-                <Paths rows={p.alt} />
-              </g>
-            </g>
-          )}
+ *  a toss can arc; a clip, if it has one, between them, so the inner one
+ *  moves under it), then its greys, its light, and its other light. `away`:
+ *  it belongs to a place its effect hasn't picked this time, and is hidden */
+function Piece({ p, away }: { p: ScenePiece; away: boolean }) {
+  const clipId = `nm${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
+  const inner = (
+    <g className={`nm-${p.kind}-in`}>
+      <g transform={`translate(${p.x} ${p.y})`}>
+        <Paths rows={p.rows} />
+        <g className="nm-lit">
+          <Paths rows={p.lit} />
         </g>
+        {p.alt && (
+          <g className={`nm-${p.kind}-alt`}>
+            <g className="nm-lit">
+              <Paths rows={p.alt} />
+            </g>
+          </g>
+        )}
       </g>
+    </g>
+  );
+  return (
+    <g className={away ? `nm-${p.kind} nm-away` : `nm-${p.kind}`} style={p.vars as CSSProperties}>
+      {p.clip ? (
+        <>
+          <clipPath id={clipId}>
+            <rect x={p.clip.x} y={p.clip.y} width={p.clip.w} height={p.clip.h} />
+          </clipPath>
+          <g clipPath={`url(#${clipId})`}>{inner}</g>
+        </>
+      ) : (
+        inner
+      )}
     </g>
   );
 }
@@ -89,6 +105,7 @@ function Letter({
   index,
   entrance,
   playing,
+  spot,
   onPlay,
 }: {
   l: SceneLetter;
@@ -96,7 +113,9 @@ function Letter({
   entrance: Entrance;
   /** its hover effect is playing */
   playing: boolean;
-  onPlay: (group: string, ms: number) => void;
+  /** the place its effect picked, the last time it played */
+  spot: number;
+  onPlay: (play: { group: string; ms: number; spots: number }) => void;
 }) {
   const clipId = `nm${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   const t = TIMING[entrance];
@@ -126,7 +145,7 @@ function Letter({
     <span
       className={cls}
       style={slot}
-      onPointerEnter={fx ? () => onPlay(fx.play.group, fx.play.ms) : undefined}
+      onPointerEnter={fx ? () => onPlay(fx.play) : undefined}
     >
       <span className="nm-letter">
         <span className="nm-bob">
@@ -164,7 +183,7 @@ function Letter({
               </g>
             ))}
             {fx?.over.map((p, n) => (
-              <Piece key={n} p={p} />
+              <Piece key={n} p={p} away={p.spot !== undefined && p.spot !== spot} />
             ))}
             {peeker && (
               <g className="nm-paws">
@@ -214,15 +233,25 @@ export default function NameArt({
   const t = TIMING[entrance];
 
   // the hover effects playing: each plays out once it's started, and a hover
-  // while it plays doesn't start it again
+  // while it plays doesn't start it again. One that plays in one of a few
+  // places picks one at random as it starts, never the last one again.
   const [playing, setPlaying] = useState<ReadonlySet<string>>(() => new Set());
+  const [spots, setSpots] = useState<Readonly<Record<string, number>>>({});
+  const lastSpot = useRef(new Map<string, number>());
   const timers = useRef(new Map<string, number>());
   useEffect(() => {
     const live = timers.current;
     return () => live.forEach((id) => clearTimeout(id));
   }, []);
-  const play = useCallback((group: string, ms: number) => {
+  const play = useCallback(({ group, ms, spots: n }: { group: string; ms: number; spots: number }) => {
     if (timers.current.has(group)) return;
+    if (n > 1) {
+      const last = lastSpot.current.get(group);
+      const spot =
+        last === undefined ? Math.floor(Math.random() * n) : (last + 1 + Math.floor(Math.random() * (n - 1))) % n;
+      lastSpot.current.set(group, spot);
+      setSpots((now) => ({ ...now, [group]: spot }));
+    }
     setPlaying((now) => new Set(now).add(group));
     const id = window.setTimeout(() => {
       timers.current.delete(group);
@@ -268,6 +297,7 @@ export default function NameArt({
             index={i}
             entrance={entrance}
             playing={!!l.fx && playing.has(l.fx.play.group)}
+            spot={(l.fx && spots[l.fx.play.group]) ?? 0}
             onPlay={play}
           />
         ))}

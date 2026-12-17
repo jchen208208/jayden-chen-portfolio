@@ -43,13 +43,14 @@ export type Peeker = {
  *  runs on: `--o` its place in its run, `--n` the run's length */
 export type ScenePiece = FxPiece & { vars: Record<string, number> };
 /** a letter's hover effect, laid out (`Fx`, `Garnish` in objects2.ts):
- *  custom properties for its slot, and the `group` of letters that play it
- *  together, for `ms` */
+ *  custom properties for its slot, the `group` of letters that play it
+ *  together, for `ms`, and how many places (`FxPiece.spot`) it picks one
+ *  of each time it plays */
 export type SceneFx = {
   name: string;
   over: ScenePiece[];
   vars: Record<string, string | number>;
-  play: { group: string; ms: number };
+  play: { group: string; ms: number; spots: number };
 };
 
 export type SceneLetter = {
@@ -179,7 +180,11 @@ function fxOf(chosen: (Candidate | undefined)[], letters: { x: number }[]): (Sce
       name: fx.name,
       over: lay(fx.over),
       vars: { "--land": "0ms", "--pour": `${fx.ms}ms` },
-      play: { group: `fx${i}`, ms: fx.ms + fx.back },
+      play: {
+        group: `fx${i}`,
+        ms: fx.ms + fx.back,
+        spots: Math.max(0, ...(fx.over ?? []).map((p) => (p.spot ?? -1) + 1)),
+      },
     };
   });
   chosen.forEach((c, i) => {
@@ -192,7 +197,7 @@ function fxOf(chosen: (Candidate | undefined)[], letters: { x: number }[]): (Sce
     const h = piece.lit.length;
     const vars = { "--land": `${garnish.lands}ms`, "--pour": `${garnish.lands + host.fx.ms}ms` };
     const play = {
-      group: hostFx.play.group,
+      ...hostFx.play,
       ms: garnish.lands + host.fx.ms + Math.max(host.fx.back, garnish.back),
     };
     out[i - 1] = { ...hostFx, over: [...hostFx.over, ...lay([piece])], vars, play };

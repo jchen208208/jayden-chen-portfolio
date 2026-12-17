@@ -1,8 +1,9 @@
 /**
  * Objects 2: the name spelled in everyday things bent into each letter's
- * shape, worked out with Jayden a letter at a time. A letter can have a few
- * candidates on trial (the dev panel switches between them); one that has
- * none yet is the plain shaded face (`letters.ts`).
+ * shape, worked out with Jayden a letter at a time. Each letter has the one
+ * he picked; a letter can still take a few candidates on trial (the dev
+ * panel switches between them), and one with none is the plain shaded face
+ * (`letters.ts`).
  *
  * Drawn the way `objects.ts` is: greys lit from the upper left, and one part
  * per object in the theme's light, which switches on as the letter lands.
@@ -36,6 +37,12 @@ export type FxPiece = {
   y: number;
   /** its place in a run of pieces */
   order?: number;
+  /** which of a few places its effect can play: each play picks one at
+   *  random (`NameArt`), and only that place's pieces show */
+  spot?: number;
+  /** a box, from the letter's top-left, it only shows inside — for one
+   *  that comes up from behind an edge; it stays put while the piece moves */
+  clip?: { x: number; y: number; w: number; h: number };
 };
 
 /** what a letter does when it's hovered: hovering starts it and it plays
@@ -91,63 +98,6 @@ function candyCane(): ObjectArt {
   return a.done();
 }
 
-/** a snorkel: a straight tube with a bright splash guard on top, a keeper
- *  clip halfway down, and a ribbed flexible bend round to the mouthpiece */
-function snorkel(): ObjectArt {
-  const a = new Art(14);
-  // the flexible bend, dark silicone, a rib across it every so often
-  const bend = within(ring(7.5, 16.5, 5.5, 7, 3.5), rect(0, 16.5, 14, 24));
-  a.part(union(bend, rect(2, 13, 5.5, 16.5)), BLACK);
-  for (const deg of [30, 60, 90, 120, 150]) {
-    const r = (deg * Math.PI) / 180;
-    for (let k = 2.6; k <= 6.6; k += 0.5) {
-      a.px(Math.floor(7.5 + Math.cos(r) * k * (5.5 / 7)), Math.floor(16.5 + Math.sin(r) * k), "d");
-    }
-  }
-  // the mouthpiece on its end: a rounded lip with the mouth hole in it
-  a.part(ellipse(3.75, 12.5, 3.6, 1.6), BLACK);
-  a.flat(rect(2.5, 12, 5, 13), "k");
-  // the tube
-  a.part(rect(9.5, 5, 13, 17), METAL);
-  // the keeper clip
-  a.part(rect(7.5, 8, 10, 11), BLACK);
-  // the dry top: wider than the tube, rounded, slotted vents; in the light
-  const guard = union(rect(8.5, 1, 14, 4.5), ellipse(11.25, 1.2, 2.75, 1.2), rect(9, 4.5, 13.5, 5.5));
-  a.glow(guard, (x, y) => (y === 4 && x > 9 && x < 13 ? "y" : y < 1 || x < 9 ? "v" : "x"), "m");
-  a.light.fill(union(rect(10, 2, 11, 3), rect(12, 2, 13, 3)), "z");
-  return a.done();
-}
-
-/** a fish hook on its line: a bobber in the light above the eye, the shank
- *  down, round the bend and up to its barbed point */
-function fishHook(): ObjectArt {
-  const a = new Art(14);
-  // the line, up out of the frame and down to the eye
-  a.flat(rect(11, 0, 12, 8), "a");
-  // the eye: a little ring the line's tied through
-  a.base.stamp([".HH.", "H..S", "H..S", ".SS."], 10, 7);
-  // the shank, the bend, and up the other side
-  a.part(
-    union(rect(10, 11, 13, 18), within(ring(7, 18, 6, 5.5, 3), rect(0, 18, 14, 24)), rect(1, 14, 4, 18)),
-    METAL,
-  );
-  // the point, tapering, and its barb: a tooth off the inside, pointing
-  // back down, a gap between it and the point
-  a.base.stamp([".H..", ".HS.", ".HG.", ".HGS", ".HS.S"], 0, 9);
-  // a glint round the bend
-  a.px(4, 21, "H");
-  a.px(5, 22, "H");
-  // the bobber on the line: its top half in the light, its bottom pale,
-  // a band round its middle, a little stick on top
-  const bob = ellipse(11.5, 4.5, 3.4, 3.2);
-  a.part(within(bob, rect(0, 4.5, 14, 24)), METAL);
-  a.glow(within(bob, rect(0, 0, 14, 4.5)), (x, y) => (x < 11 && y < 3 ? "v" : "x"), "m");
-  const band = within(bob, rect(0, 4, 14, 5));
-  a.flat(band, "S");
-  a.light.fill(band, "y");
-  return a.done();
-}
-
 /* ── A ─────────────────────────────────────────────────────────────────────── */
 
 /** a souvenir Eiffel Tower: the arch between its feet is the A's hole, its
@@ -186,62 +136,6 @@ function eiffelTower(): ObjectArt {
   a.part(union(rect(0, 22.5, 3.5, 24), rect(12.5, 22.5, 16, 24)), DARK);
   // the beacon on the tip
   a.glow(rect(7.5, 0, 8.5, 1.5), (x, y) => (y < 1 ? "v" : "x"), "a");
-  return a.done();
-}
-
-/** a camera tripod: two legs splayed out to the sides and one straight
- *  down behind, a spreader across them for the crossbar, a little camera on
- *  the head with its recording light on */
-function tripod(): ObjectArt {
-  const a = new Art(16);
-  // the back leg, behind the others
-  a.part(rect(7.5, 12, 8.5, 22.5), DARK);
-  // the two front legs and their feet
-  a.part(union(capsule(7, 8, 1.4, 22.6, 1.15), capsule(9, 8, 14.6, 22.6, 1.15)), METAL);
-  a.part(union(rect(0, 22.5, 3, 24), rect(13, 22.5, 16, 24), rect(7, 22.5, 9, 24)), BLACK);
-  // the spreader: the crossbar, with its hub on the centre column
-  a.part(rect(3, 15, 13, 16.5), DARK);
-  a.part(rect(6.5, 14.5, 9.5, 17), BLACK);
-  // the centre column and the pan head, its handle out to the side
-  a.part(rect(7, 6.5, 9, 14.5), METAL);
-  a.part(rect(5.5, 5.5, 10.5, 7.5), BLACK);
-  a.part(capsule(5.5, 6.5, 1.5, 8.5, 0.7), BLACK);
-  // the camera: body, lens out the front, a bump for the viewfinder
-  a.part(rect(4, 1, 11.5, 5.5), DARK);
-  a.part(rect(5, 0, 7.5, 1), DARK);
-  a.part(rect(11.5, 1.5, 15, 5), METAL);
-  a.flat(rect(14, 2, 15, 4.5), "c");
-  // its recording light
-  a.glow(rect(9.5, 2, 10.5, 3), "x", "b");
-  return a.done();
-}
-
-/** a stepladder from the side: two legs meeting at its top cap, a tread
- *  off the front leg at each step, the spreader across for the crossbar —
- *  and a paint can left on top, its paint in the light */
-function stepladder(): ObjectArt {
-  const a = new Art(16);
-  const front = (y: number) => 6.2 - ((y - 6) / 18) * 4.8;
-  // the legs
-  a.part(capsule(9.6, 6.5, 14.6, 23.2, 1.3), DARK);
-  a.part(capsule(6.4, 6.5, 1.4, 23.2, 1.3), METAL);
-  // the treads, sticking back off the front leg
-  for (const y of [10, 14.5, 19]) {
-    const x = Math.round(front(y));
-    a.part(rect(x, y, x + 4, y + 1.5), METAL);
-  }
-  // the spreader: the crossbar, hinged at both ends
-  a.part(rect(4, 16.5, 12.5, 17.5), DARK);
-  a.flat(rect(4, 16.5, 5, 17.5), "c");
-  a.flat(rect(11.5, 16.5, 12.5, 17.5), "c");
-  // the top cap
-  a.part(rect(4.5, 5, 11.5, 7.5), BLACK);
-  // feet
-  a.part(union(rect(0, 22.5, 3, 24), rect(13, 22.5, 16, 24)), BLACK);
-  // the paint can on top: its body, the rim, paint over the rim and a drip
-  a.part(rect(5, 1, 11, 5), METAL);
-  a.flat(rect(5, 2, 11, 2.6), "S");
-  a.glow(union(rect(5, 0.5, 11, 1.5), rect(9, 1.5, 10, 3.5)), (x, y) => (y < 1 ? "v" : "x"), "m");
   return a.done();
 }
 
@@ -309,110 +203,7 @@ function martiniGlass(): { art: ObjectArt; sip: FxPiece[] } {
   return { art: a.done(), sip };
 }
 
-/** a slingshot: the forked frame and its wrapped grip, the band strung
- *  between its tips down to a pouch with a stone in it, in the light */
-function slingshot2(): ObjectArt {
-  const a = new Art(15);
-  // the frame: the fork with knobbed tips, and the handle
-  a.part(
-    union(
-      capsule(2.4, 2.2, 7.5, 12.5, 1.9),
-      capsule(12.6, 2.2, 7.5, 12.5, 1.9),
-      ellipse(2.4, 1.9, 2.3, 1.9),
-      ellipse(12.6, 1.9, 2.3, 1.9),
-      rect(5.75, 11, 9.25, 23),
-      ellipse(7.5, 23, 1.75, 1),
-    ),
-    METAL,
-  );
-  // the grip's wrap
-  a.part(rect(5.5, 15, 9.5, 22), DARK);
-  for (let y = 16; y < 22; y += 2) a.flat(rect(5.5, y, 9.5, y + 1), "b");
-  // the band, tied round each tip and down to the pouch
-  a.flat(union(rect(1, 3, 4, 4), rect(11, 3, 14, 4)), "S");
-  const band = union(capsule(3.4, 3.8, 6.2, 8.4, 0.5), capsule(11.6, 3.8, 8.8, 8.4, 0.5));
-  a.glow(band, "y", "S");
-  // the pouch, the stone sitting in it
-  const pouch = union(rect(5.5, 7.5, 9.5, 10), ellipse(7.5, 10, 2, 0.9));
-  a.glow(pouch, (x, y) => (y > 9 ? "z" : "y"), "S");
-  a.glow(ellipse(7.5, 7.6, 1.6, 1.4), (x, y) => (x < 7.5 && y < 7.5 ? "v" : "x"), "a");
-  return a.done();
-}
-
 /* ── D ─────────────────────────────────────────────────────────────────────── */
-
-/** an archery bow: the string straight down the left, the limbs bowing
- *  round the right, an arrow nocked across at the grip, its fletching and
- *  head in the light */
-function bow(): ObjectArt {
-  const a = new Art(15);
-  // the limbs, thickest at the grip and tapering to the tips
-  const limb: Shape = (x, y) => {
-    if (x < 1.5) return false;
-    const dx = (x - 1.5) / 11;
-    const dy = (y - 12) / 12;
-    const r = Math.hypot(dx, dy);
-    const t = (1.4 + 2.2 * (1 - dy * dy)) / 11;
-    return r <= 1 && r >= 1 - t;
-  };
-  a.part(limb, METAL);
-  // the nocks at its tips
-  a.part(union(rect(1, 0, 3.5, 1.5), rect(1, 22.5, 3.5, 24)), DARK);
-  // the grip, wrapped
-  a.part(rect(8.5, 9, 12.5, 15), DARK);
-  for (const y of [9.5, 13.5]) a.flat(rect(8.5, y, 12.5, y + 1), "b");
-  // the string
-  a.flat(rect(1, 1, 2, 23), "a");
-  // the arrow: the shaft across, the fletching at the string, the head past
-  // the grip
-  a.flat(rect(2, 11.5, 12.5, 12.5), "H");
-  const fletching = union(
-    poly([
-      [2, 9.5],
-      [6, 11.5],
-      [2, 11.5],
-    ]),
-    poly([
-      [2, 14.5],
-      [6, 12.5],
-      [2, 12.5],
-    ]),
-  );
-  a.glow(fletching, (x, y) => (y < 11 ? "v" : y > 13 ? "y" : "x"), "G");
-  const head = poly([
-    [12, 9.5],
-    [15.2, 12],
-    [12, 14.5],
-  ]);
-  a.glow(head, (x, y) => (y < 12 ? "v" : "y"), "H");
-  return a.done();
-}
-
-/** a locking D carabiner: the body in the light (anodised), the gate the
- *  D's straight side in grey, its locking sleeve screwed down over it */
-function carabiner(): ObjectArt {
-  const a = new Art(15);
-  const outer = union(
-    rect(3, 0, 7, 24),
-    rect(0, 3, 7, 21),
-    ellipse(3, 3, 3, 3),
-    ellipse(3, 21, 3, 3),
-    within(ellipse(7, 12, 8, 12), rect(7, 0, 15, 24)),
-  );
-  const hole = union(rect(4, 4, 7, 20), within(ellipse(7, 12, 4.5, 8), rect(7, 0, 15, 24)));
-  const body = minus(outer, hole, rect(0, 4.5, 4, 19.5));
-  a.part(body, METAL);
-  a.glow(body, (x, y) =>
-    !body(x - 1, y) || !body(x, y - 1) ? "v" : !body(x + 1, y) || !body(x, y + 1) ? "y" : "x",
-  );
-  // the gate, a nose gap at its top end, hinged at the bottom
-  a.part(rect(1, 5.5, 3.5, 19.5), METAL);
-  a.light.put(2, 20, "z");
-  // the locking sleeve over the gate, ribbed
-  a.part(rect(0.5, 12, 4, 18.5), DARK);
-  for (const y of [13, 15, 17]) a.flat(rect(0.5, y, 4, y + 1), "b");
-  return a.done();
-}
 
 /** half a lemon slice, its cut edge up the left: the rind round it, the
  *  pith, and the segments fanning out from the middle in the light */
@@ -467,46 +258,6 @@ const LEMON_GARNISH: Garnish = {
 
 /* ── E ─────────────────────────────────────────────────────────────────────── */
 
-/** a fork, stylised: the handle stood up as the spine, three tines out to
- *  the right, a meatball on the middle one in the light */
-function fork(): ObjectArt {
-  const a = new Art(13);
-  // the tines: out of a flared neck off the handle, tapering to points
-  for (const [y, len] of [
-    [1, 13],
-    [11, 12.5],
-    [21, 13],
-  ] as const) {
-    a.part(
-      union(
-        rect(4, y, len - 2.5, y + 2),
-        poly([
-          [len - 2.5, y],
-          [len, y + 1],
-          [len - 2.5, y + 2],
-        ]),
-        poly([
-          [3, y - 2],
-          [6.5, y],
-          [6.5, y + 2],
-          [3, y + 4],
-        ]),
-      ),
-      METAL,
-    );
-  }
-  // the handle, a groove pressed down it
-  a.part(union(capsule(2.2, 2, 2.2, 22, 2), rect(0.2, 2, 4.2, 22)), METAL);
-  a.flat(rect(1.5, 5, 2.5, 19), "S");
-  a.flat(rect(2.5, 5, 3, 19), "H");
-  // the meatball, speared through near the middle tine's tip
-  const ball = ellipse(7.8, 12, 2, 2);
-  a.glow(ball, (x, y) => (x < 7.5 && y < 11.5 ? "v" : x > 8 && y > 12 ? "z" : "x"), "m");
-  a.light.put(9, 11, "y");
-  a.light.put(7, 13, "y");
-  return a.done();
-}
-
 /** a wall shelf: the rail up the left, three shelves, books on the middle
  *  one (two of them in the light), a potted cactus in the light on the
  *  bottom one */
@@ -557,98 +308,6 @@ function wallShelf(): ObjectArt {
   ]);
   a.base.stamp(things.rows, 0, 0);
   a.light.stamp(things.lit, 0, 0);
-  return a.done();
-}
-
-/** a chest of drawers from the side, every drawer pulled out — the middle
- *  one not as far — and clothes hanging off them in the light: a T-shirt
- *  over the top drawer, a sock off the middle one, trousers over the bottom */
-function chestOfDrawers(): ObjectArt {
-  const W = 15;
-  const a = new Art(W);
-  // the chest, on its feet
-  a.part(rect(0, 0, 4.5, 23), DARK);
-  a.flat(rect(0, 0, 4.5, 1), "a");
-  a.part(union(rect(0.5, 23, 1.5, 24), rect(3, 23, 4, 24)), BLACK);
-  // the drawers: each one's side, its front, and the knob on the front
-  for (const [y0, y1, end] of [
-    [1.5, 6, 10],
-    [10.5, 14.5, 7],
-    [18.5, 23, 10],
-  ] as const) {
-    a.part(rect(4.5, y0, end, y1), METAL);
-    a.flat(rect(4.5, y0, end, y0 + 1), "S");
-    a.part(rect(end, y0 - 0.5, end + 1.5, y1 + 0.5), DARK);
-    a.px(Math.floor(end + 1.5), Math.floor((y0 + y1) / 2), "c");
-  }
-  // clothes: a pattern of letters where each one goes and how it's lit,
-  // with a dark edge round it so it stands off the drawers
-  const hang = (rows: string[], x0: number, y0: number, shade: (c: string, x: number, y: number) => string) => {
-    const on = (i: number, j: number) => rows[j]?.[i] !== undefined && rows[j][i] !== ".";
-    rows.forEach((row, j) =>
-      [...row].forEach((_, i) => {
-        if (on(i, j)) return;
-        const edge = on(i - 1, j) || on(i + 1, j) || on(i, j - 1) || on(i, j + 1);
-        if (edge && x0 + i < W) a.px(x0 + i, y0 + j, "c");
-      }),
-    );
-    rows.forEach((row, j) =>
-      [...row].forEach((c, i) => {
-        if (c === ".") return;
-        a.px(x0 + i, y0 + j, "a");
-        a.light.put(x0 + i, y0 + j, shade(c, i, j));
-      }),
-    );
-  };
-  // the T-shirt, hung by its shoulders over the top drawer's front: the
-  // neckline dipping between them, short sleeves out, a stripe across it
-  hang(
-    [".##.##.", "###n###", "#######", ".#####.", ".sssss.", ".#####.", ".#####."],
-    8,
-    2,
-    (c, i) => (c === "s" ? "z" : c === "n" ? "y" : i <= 1 ? "v" : i >= 5 ? "y" : "x"),
-  );
-  // a striped sock off the middle drawer: the leg, the heel, the foot out
-  // to its toe
-  hang(
-    ["##", "ss", "##", "ss", "###.", "####"],
-    7,
-    11,
-    (c, i, j) => (c === "s" ? "z" : j >= 4 && i >= 2 ? "y" : i === 0 ? "v" : "x"),
-  );
-  // a pair of trousers over the bottom drawer: the waistband, the two legs
-  hang(
-    ["wwwww", "#####", "##.##", "##.##", "##.##", "##.##", "##.##"],
-    10,
-    17,
-    (c, i) => (c === "w" ? "z" : i === 0 || i === 3 ? "v" : i === 1 || i === 4 ? "x" : "y"),
-  );
-  return a.done();
-}
-
-/** a coat rack: the board up the left, three hooks tipped up at their
- *  ends, a striped scarf hung over the middle one in the light */
-function coatRack(): ObjectArt {
-  const a = new Art(13);
-  // the board, its two screws
-  a.part(union(rect(0, 0.5, 4, 23.5), rect(0.5, 0, 3.5, 24)), DARK);
-  for (const y of [6, 17]) {
-    a.px(2, y, "H");
-    a.px(2, y + 1, "b");
-  }
-  // the hooks
-  for (const [y, end] of [
-    [2.5, 11.8],
-    [12, 9.8],
-    [22, 11.8],
-  ] as const) {
-    a.part(union(capsule(4, y, end, y, 1), capsule(end, y, end, y - 2.6, 1)), METAL);
-    a.part(rect(3.5, y - 1.5, 5, y + 1.5), BLACK);
-  }
-  // the scarf over the middle hook, its two ends hanging down
-  const scarf = union(rect(5.5, 10.5, 8.5, 13.5), rect(5.5, 13.5, 7, 18.5), rect(7, 13.5, 8.5, 17.5));
-  a.glow(scarf, (x, y) => (y < 11 ? "v" : y >= 17 && x < 7 ? "y" : Math.floor(y) % 3 === 2 ? "z" : "x"), "a");
-  a.flat(union(rect(5.5, 18.5, 6, 19.5), rect(6.5, 18.5, 7, 19.5), rect(7.5, 17.5, 8, 18.5)), "a");
   return a.done();
 }
 
@@ -783,197 +442,7 @@ const GHOST: Critter = {
   up: 7,
 };
 
-/** a carpenter's folding rule, folded up, across and up again: the rule
- *  itself in the light, its marks dark, a rivet at each hinge */
-function foldingRuler(): ObjectArt {
-  const a = new Art(16);
-  const H = 1.75;
-  const left = rect(0, 0, 2 * H, 24);
-  const right = rect(16 - 2 * H, 0, 16, 24);
-  const x0 = H;
-  const y0 = H;
-  const x1 = 16 - H;
-  const y1 = 24 - H;
-  const across = capsule(x0, y0, x1, y1, H);
-  const rule = union(left, right, across);
-  // the marks: down the inner edge of each upright, and along the top edge
-  // of the folded leaf — short every two, long every four
-  const len = Math.hypot(x1 - x0, y1 - y0);
-  const ux = (x1 - x0) / len;
-  const uy = (y1 - y0) / len;
-  const marks: Shape = (x, y) => {
-    const iy = Math.floor(y);
-    // a tick every two along the inner edge of each upright, a longer one
-    // every eight for the number
-    if (left(x, y) && !across(x, y)) {
-      return iy % 2 === 1 && x >= 2 * H - (iy % 8 === 5 ? 2 : 1);
-    }
-    if (right(x, y) && !across(x, y)) {
-      return iy % 2 === 1 && x < 16 - 2 * H + (iy % 8 === 1 ? 2 : 1);
-    }
-    if (!across(x, y)) return false;
-    // along the top edge of the folded leaf
-    const t = (x - x0) * ux + (y - y0) * uy;
-    const c = (x - x0) * uy - (y - y0) * ux;
-    if (t < 3 || t > len - 3) return false;
-    return Math.floor(t) % 3 === 0 && c > 0.9;
-  };
-  a.part(left, METAL);
-  a.part(right, METAL);
-  a.part(across, METAL);
-  a.flat(marks, "c");
-  const lit = minus(rule, marks);
-  a.light.fill(lit, (x, y) => {
-    const edge = !rule(x - 1, y) || !rule(x, y - 1);
-    const shade = !rule(x + 1, y) || !rule(x, y + 1);
-    return edge ? "v" : shade ? "y" : "x";
-  });
-  // the hinge rivets
-  for (const [cx, cy] of [
-    [x0, y0],
-    [x1, y1],
-  ] as const) {
-    a.flat(ellipse(cx, cy, 0.9, 0.9), "H");
-    a.light.clear(Math.floor(cx), Math.floor(cy));
-  }
-  return a.done();
-}
-
-/** three books, all spines out and no two alike: one standing pale, one
- *  standing grey and shorter, and a thin dark one leaning in the gap
- *  between them, touching them only at its corners. The titles on the spines are
- *  foil, in the light. */
-function books(): ObjectArt {
-  const W = 16;
-  const a = new Art(W);
-  // the gap between the two standing, and how wide the leaning book is
-  // across each row: a cover, two of pages, a cover
-  const L = 4;
-  const R = 12;
-  const ROW = 4;
-  // how far it leans: its top corner touching the left book, its bottom
-  // corner on the shelf, the other bottom corner touching the right book
-  const thick = (th: number) => ROW * Math.cos(th);
-  const reach = (th: number) =>
-    L + Math.tan(th) * (CAP - Math.sin(th) * thick(th)) + Math.cos(th) * thick(th);
-  let lo = 0;
-  let hi = 0.8;
-  for (let i = 0; i < 40; i++) {
-    const mid = (lo + hi) / 2;
-    if (reach(mid) < R) lo = mid;
-    else hi = mid;
-  }
-  const th = lo;
-  const T = thick(th);
-  const ux = Math.sin(th);
-  const uy = Math.cos(th);
-  const nx = Math.cos(th);
-  const ny = -Math.sin(th);
-  const ay = Math.sin(th) * T;
-  const len = (CAP - ay) / uy;
-  const A: [number, number] = [L, ay];
-  const B: [number, number] = [L + nx * T, ay + ny * T];
-  const C: [number, number] = [L + ux * len, CAP];
-  const D: [number, number] = [C[0] + nx * T, C[1] + ny * T];
-  const lean = poly([A, B, D, C]);
-  // row by row, its spine out like the others, the darkest of the three:
-  // a band near each end, and its title running down it in the light,
-  // slanting with it
-  const rows: [number, number, number][] = [];
-  for (let y = 0; y < CAP; y++) {
-    const xs: number[] = [];
-    for (let x = 0; x < W; x++) if (lean(x + 0.5, y + 0.5)) xs.push(x);
-    if (xs.length) rows.push([y, xs[0], xs[xs.length - 1]]);
-  }
-  const top = rows[0][0];
-  const bottom = rows[rows.length - 1][0];
-  const spineTitle = ["##", ".#", "##", "..", "##", "#.", "#.", "..", "#.", "##", ".#"];
-  for (const [y, x0, x1] of rows) {
-    for (let x = x0; x <= x1; x++) a.px(x, y, x === x0 ? "m" : x === x1 ? "d" : "b");
-    if (y === top + 2 || y === bottom - 2) for (let x = x0 + 1; x < x1; x++) a.px(x, y, "a");
-    const glyph = spineTitle[y - (top + 6)];
-    if (glyph) {
-      [...glyph].forEach((c, j) => {
-        if (c === "#" && x0 + 1 + j < x1) {
-          a.px(x0 + 1 + j, y, "m");
-          a.light.put(x0 + 1 + j, y, "x");
-        }
-      });
-    }
-  }
-
-  // the pale book on the left: raised bands, its title running down the
-  // spine, the author's name below
-  a.part(union(rect(0.5, 0, L - 0.5, 1), rect(0, 1, L, CAP)), METAL);
-  a.flat(union(rect(0, 2, L, 2.6), rect(0, 3.4, L, 4), rect(0, 20.5, L, 21.1), rect(0, 21.9, L, 22.5)), "S");
-  // the title, running down the spine in little glyphs, and the author
-  const text = ["##", "#.", "##", "..", "#.", "##", "#.", "..", "##", ".#", "##", "#.", ".."];
-  const author = ["#.", "##"];
-  const foil = (rows: string[], top: number, on: string) =>
-    rows.forEach((row, i) =>
-      [...row].forEach((c, j) => {
-        if (c === "#") a.glow(rect(1 + j, top + i, 2 + j, top + i + 1), on, "S");
-      }),
-    );
-  foil(text, 6, "x");
-  foil(author, 17, "y");
-
-  // the darker book on the right: shorter, a label near the top with two
-  // lines of title on it, a band near the foot
-  a.part(union(rect(R + 0.5, 1.5, W - 0.5, 2.5), rect(R, 2.5, W, CAP)), DARK);
-  a.flat(rect(R + 0.5, 4.5, W - 0.5, 10), "c");
-  a.glow(union(rect(R + 1, 5.5, W - 1, 6.5), rect(R + 1, 7.5, W - 2, 8.5)), (x, y) => (y < 6 ? "v" : "x"), "b");
-  a.flat(rect(R, 19.5, W, 20.5), "b");
-  return a.done();
-}
-
 /* ── C ─────────────────────────────────────────────────────────────────────── */
-
-/** lit on its upper-left edges, shaded on its lower-right — for a part
- *  that's all light */
-const litShade = (shape: Shape) => (x: number, y: number) =>
-  !shape(x - 1, y) || !shape(x, y - 1) ? "v" : !shape(x + 1, y) || !shape(x, y + 1) ? "y" : "x";
-
-/** a croissant, curled into a C: its rolls fanning round it, the whole
- *  crust in the light */
-function croissant(): ObjectArt {
-  const a = new Art(14);
-  // where round it a point is, from the top horn (−) through the middle
-  // (0) to the bottom horn (+); five rolls, the middle one the biggest
-  const around = (x: number, y: number) => Math.atan2(y - 12, 10 - x);
-  const STEP = 0.72;
-  const nearSeam = (x: number, y: number) => {
-    const f = around(x, y) / STEP + 0.5;
-    return Math.abs(f - Math.round(f));
-  };
-  const outer = ellipse(7, 12, 7, 12);
-  const crescent = minus(outer, ellipse(15, 12, 7.5, 7.5));
-  // each roll bulging out between the seams: the outer rim nicked in at
-  // every seam
-  const rim: Shape = (x, y) => outer(x, y) && !ellipse(7, 12, 6, 11)(x, y);
-  const body = minus(crescent, (x, y) => rim(x, y) && nearSeam(x, y) < 0.14);
-  const seam: Shape = (x, y) => body(x, y) && nearSeam(x + 0.5, y + 0.5) < 0.1;
-  a.part(body, METAL);
-  a.flat(seam, "S");
-  a.light.fill(body, (x, y) => (seam(x, y) ? "z" : litShade(body)(x, y)));
-  return a.done();
-}
-
-/** a horseshoe magnet on its side: the body in the light, the classic
- *  coloured magnet, its two poles bare metal */
-function magnet(): ObjectArt {
-  const a = new Art(14);
-  const outer = union(within(ellipse(7, 12, 7, 12), rect(0, 0, 7, 24)), rect(7, 0, 14, 24));
-  const hole = union(within(ellipse(7, 12, 3, 7), rect(0, 0, 7, 24)), rect(7, 5, 14, 19));
-  const shoe = minus(outer, hole);
-  const poles = union(rect(11, 0, 14, 5), rect(11, 19, 14, 24));
-  const body = minus(shoe, poles, rect(10, 0, 11, 24));
-  a.part(body, DARK);
-  a.glow(body, litShade(body));
-  a.part(poles, METAL);
-  a.flat(within(shoe, rect(10, 0, 11, 24)), "c");
-  return a.done();
-}
 
 /** the C++ logo without its hexagon: the bold white C, and its "++" in
  *  the light */
@@ -1095,84 +564,7 @@ function flexArms(): FxPiece[] {
   ];
 }
 
-/** a spool of thread on its side: the two wooden flanges, the thread
- *  wound across between them in the light, its loose end hanging down */
-function spool(): ObjectArt {
-  const a = new Art(16);
-  // the thread, wound round: a fine line for every turn
-  const thread = union(rect(3.5, 8.5, 12.5, 15.5), rect(5, 8, 11, 16));
-  a.part(thread, METAL);
-  a.glow(
-    thread,
-    (x, y) => (y <= 8 ? "v" : y >= 15 ? "z" : x % 2 ? "x" : "y"),
-    "S",
-  );
-  // the loose end, hanging down and curling
-  const end = union(rect(9, 15, 10, 19), rect(10, 19, 11, 20), rect(9, 20, 10, 21));
-  a.glow(end, "y", "G");
-  // the flanges, edge on, rounded
-  for (const x0 of [0, 12.5]) {
-    a.part(
-      union(rect(x0, 2, x0 + 3.5, 22), ellipse(x0 + 1.75, 2, 1.75, 2), ellipse(x0 + 1.75, 22, 1.75, 2)),
-      DARK,
-    );
-    a.flat(rect(x0 + 1, 2, x0 + 2, 22), "a");
-  }
-  return a.done();
-}
-
 /* ── E, CHEN's ─────────────────────────────────────────────────────────────── */
-
-/** a pocket knife stood on end, three tools folded out: the blade, the
- *  bottle opener, the screwdriver; its handle in the light */
-function pocketKnife(): ObjectArt {
-  const a = new Art(13);
-  // the blade: a straight back along the top, the edge rising to the point
-  a.part(
-    poly([
-      [3, 0.5],
-      [10.5, 0.5],
-      [13, 1.2],
-      [10.5, 4],
-      [3, 4],
-    ]),
-    METAL,
-  );
-  a.flat(rect(5, 3, 10.5, 3.6), "H");
-  a.px(6, 1, "S");
-  // the bottle opener, its hooked lip at the end
-  a.part(minus(union(rect(3, 11, 8, 14), rect(8, 10, 10.5, 14)), rect(8.5, 11.5, 10.5, 12.5)), METAL);
-  // the screwdriver, narrowing to its flat tip
-  a.part(union(rect(3, 20, 10, 23), rect(10, 20.5, 12, 22.5)), METAL);
-  a.flat(rect(11.5, 20.5, 12, 22.5), "S");
-  // the handle, round-ended, its pivot rivets
-  const handle = union(rect(0, 1.5, 4.5, 22.5), ellipse(2.25, 1.6, 2.25, 1.6), ellipse(2.25, 22.4, 2.25, 1.6));
-  a.part(handle, DARK);
-  a.glow(handle, litShade(handle));
-  for (const y of [2, 21]) {
-    a.px(2, y, "H");
-    a.light.clear(2, y);
-  }
-  return a.done();
-}
-
-/** a three-prong plug stood on end: the body, its grip ridges, the two
- *  flat blades and the shorter round ground pin; an indicator light on it */
-function plug(): ObjectArt {
-  const a = new Art(13);
-  // the blades, each with its hole near the tip, and the round pin
-  a.part(union(rect(5, 1, 13, 4), rect(5, 20, 13, 23)), METAL);
-  a.px(11, 2, "c");
-  a.px(11, 21, "c");
-  a.part(union(rect(5, 10.5, 9, 13.5), ellipse(9, 12, 1.5, 1.5)), METAL);
-  // the body, a lip where the prongs come out, grip ridges down its back
-  a.part(union(rect(0, 1, 5.5, 23), rect(0.5, 0.5, 5, 23.5)), BLACK);
-  a.flat(rect(5, 0.5, 5.5, 23.5), "a");
-  for (let y = 3; y < 22; y += 2) a.flat(rect(0, y, 1.5, y + 1), "d");
-  // the indicator light
-  a.glow(rect(2.5, 6, 4, 8), (x, y) => (y === 6 ? "v" : "x"), "c");
-  return a.done();
-}
 
 /** an E cut from a block of Swiss cheese, in the light: its holes go
  *  right through it, rounded, and several are bitten into its edges.
@@ -1228,6 +620,54 @@ function cheese(): ObjectArt {
     }),
   );
   return a.done();
+}
+
+/** a mouse's head, face on, for the cheese's hover, drawn the way the
+ *  pipes' ghost is: white, shaded down its right in the light's palest, tall
+ *  black eyes. Two round ears with their insides in the light, a blush in
+ *  the light on each cheek, its face narrowing to a nose in the light's
+ *  deep shade — and outlined, as the ghost isn't, so it shows on the
+ *  cheese (the ghost's on the dark). `blink` is drawn over it: the top of
+ *  each eye white, so they're shut. */
+const MOUSE = {
+  head: [
+    ".ccc...ccc.",
+    "cnxxc.cxxvc",
+    "cnxxcccxxvc",
+    ".cnnnnnnvc.",
+    ".cnknnnkvc.",
+    ".cnknnnkvc.",
+    ".cxnnnnnxc.",
+    "..cnnynvc..",
+    "...ccccc...",
+  ],
+  blink: ["...........", "...........", "...........", "...........", "...n...n..."],
+};
+
+/** the cheese's hover: a mouse climbs up out of one of its three holes
+ *  (the top arm's, the middle arm's, the bottom arm's) — each a `spot`, one
+ *  picked at random each time. It shows only above the hole's bottom edge,
+ *  so it comes up out of the hole a row at a time, its chin on that edge
+ *  once it's up, its face over the hole. */
+function mice(): FxPiece[] {
+  const head = sprite(MOUSE.head);
+  const h = MOUSE.head.length;
+  // each hole's bottom edge, and the head's left edge, its nose (column 5)
+  // over the hole's middle
+  const at = [
+    { x: -2, edge: 4 },
+    { x: 1, edge: 13 },
+    { x: 4, edge: 22 },
+  ];
+  return at.map(({ x, edge }, spot) => ({
+    kind: "mouse",
+    ...head,
+    alt: MOUSE.blink,
+    x,
+    y: edge - h,
+    spot,
+    clip: { x: x - 2, y: edge - h - 4, w: MOUSE.head[0].length + 4, h: h + 4 },
+  }));
 }
 
 /* ── N, CHEN's ─────────────────────────────────────────────────────────────── */
@@ -1295,13 +735,9 @@ const MARTINI = martiniGlass();
 export const OBJECTS2: Candidate[][] = [
   [
     { id: "cane", name: "Candy cane", art: candyCane() },
-    { id: "snorkel", name: "Snorkel", art: snorkel() },
-    { id: "hook", name: "Fish hook", art: fishHook() },
   ],
   [
     { id: "eiffel", name: "Eiffel Tower", art: eiffelTower() },
-    { id: "tripod", name: "Tripod", art: tripod() },
-    { id: "ladder", name: "Stepladder", art: stepladder() },
   ],
   [
     {
@@ -1313,18 +749,12 @@ export const OBJECTS2: Candidate[][] = [
       fx: { name: "sip", over: MARTINI.sip, ms: 1300, back: 400 },
       perch: { x: 9, y: -1 },
     },
-    { id: "slingshot", name: "Slingshot", art: slingshot2() },
   ],
   [
-    { id: "bow", name: "Bow", art: bow() },
-    { id: "carabiner", name: "Carabiner", art: carabiner() },
     { id: "lemon", name: "Lemon slice", art: lemonSlice(), garnish: LEMON_GARNISH },
   ],
   [
-    { id: "fork", name: "Fork", art: fork() },
     { id: "shelf", name: "Wall shelf", art: wallShelf() },
-    { id: "drawers", name: "Drawers", art: chestOfDrawers() },
-    { id: "coats", name: "Coat rack", art: coatRack() },
   ],
   [
     {
@@ -1333,12 +763,8 @@ export const OBJECTS2: Candidate[][] = [
       art: pipes(),
       peek: { critter: GHOST, at: 10, edge: 0, rest: GHOST.rest, up: GHOST.up },
     },
-    { id: "ruler", name: "Folding ruler", art: foldingRuler() },
-    { id: "books", name: "Books", art: books() },
   ],
   [
-    { id: "croissant", name: "Croissant", art: croissant() },
-    { id: "magnet", name: "Magnet", art: magnet() },
     { id: "cpp", name: "C++", art: cpp() },
   ],
   [
@@ -1350,13 +776,16 @@ export const OBJECTS2: Candidate[][] = [
       // out of the way, flexes them twice and puts them away
       fx: { name: "flex", over: flexArms(), ms: 1150, back: 300 },
     },
-    { id: "spool", name: "Spool of thread", art: spool() },
   ],
   [
-    { id: "cheese", name: "Cheese", art: cheese() },
-    { id: "knife", name: "Pocket knife", art: pocketKnife() },
-    { id: "plug", name: "Plug", art: plug() },
-    { id: "drawers", name: "Drawers", art: chestOfDrawers() },
+    {
+      id: "cheese",
+      name: "Cheese",
+      art: cheese(),
+      // hovered, a mouse climbs up out of one of its holes at random,
+      // sniffs, blinks and drops back in
+      fx: { name: "mouse", over: mice(), ms: 1250, back: 200 },
+    },
   ],
   [{ id: "girders", name: "Steel beams", art: girders() }],
 ];

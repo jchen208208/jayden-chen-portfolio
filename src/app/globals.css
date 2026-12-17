@@ -3033,6 +3033,83 @@ body {
   }
 }
 
+/* a piece in a place its effect didn't pick this time (`FxPiece.spot`) */
+.nm-away {
+  display: none;
+}
+
+/* the cheese: a mouse climbs up out of one of its holes — a different one
+   each time, picked at random — a pixel at a time, as the ghost does, out
+   of the clip at the hole's bottom edge, and pops a pixel past; sniffs
+   (two quick hops), blinks (`-alt`), and drops back in. Only whole-pixel
+   steps — scaling it blurred it. No hop: the cheese stays still. */
+.nm-fx-mouse:hover .nm-bob,
+.nm-fx-mouse.nm-playing .nm-bob {
+  animation: none;
+}
+/* its picture's box takes in the mouse, out past the letter's sides: only
+   the slot, the letter's own box, takes the hover */
+.nm-fx-mouse svg {
+  pointer-events: none;
+}
+.nm-mouse {
+  opacity: 0;
+}
+.nm-playing .nm-mouse {
+  animation:
+    nm-on calc(var(--pour) + 200ms),
+    nm-mouse-sniff 300ms 420ms;
+}
+@keyframes nm-mouse-sniff {
+  0%,
+  30%,
+  60%,
+  100% {
+    translate: 0 0;
+    animation-timing-function: step-end;
+  }
+  15%,
+  45% {
+    translate: 0 -1px;
+    animation-timing-function: step-end;
+  }
+}
+/* up its whole height (9 rows) and a row past, then back down to rest;
+   down again its height as it's put back */
+.nm-playing .nm-mouse-in {
+  animation:
+    nm-mouse-up 260ms both,
+    nm-mouse-down 180ms var(--pour) forwards;
+}
+@keyframes nm-mouse-up {
+  0% {
+    translate: 0 9px;
+    animation-timing-function: steps(10, end);
+  }
+  75% {
+    translate: 0 -1px;
+    animation-timing-function: steps(1, end);
+  }
+  100% {
+    translate: 0 0;
+  }
+}
+@keyframes nm-mouse-down {
+  0% {
+    translate: 0 0;
+    animation-timing-function: steps(9, end);
+  }
+  100% {
+    translate: 0 9px;
+  }
+}
+.nm-mouse-alt {
+  opacity: 0;
+}
+.nm-playing .nm-mouse-alt {
+  animation: nm-on 120ms 860ms;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .nm-name *,
   .nm-name *::before {
