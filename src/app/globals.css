@@ -2758,6 +2758,116 @@ body {
     translate 0s linear calc(var(--lit, 0) * 330ms);
 }
 
+/* Objects 2: a letter's own hover effect (`Fx` in objects2.ts). A hover
+   starts it and it plays out — `.nm-playing` on its slot, and on its
+   garnish's, till it's done. The slot carries its clock: `--land`, when a
+   garnish has landed and the effect itself starts, and `--pour`, when it
+   starts putting itself back. Each piece over the letter has `--o`, its
+   place in its run, and `--n`, the run's length. The ms here match the
+   `Fx`es' and `Garnish`es'. */
+@keyframes nm-off {
+  from,
+  to {
+    opacity: 0;
+  }
+}
+@keyframes nm-on {
+  from,
+  to {
+    opacity: 1;
+  }
+}
+
+/* the martini: drunk dry a row at a time from the top, the drink's surface
+   going down with it, then poured back from the bottom up. A row's gone
+   from its turn till it's poured back, and its surface (`-alt`) shows from
+   the row over it going till that one's back. No hop: the glass stays
+   still to be drunk from. */
+.nm-fx-sip:hover .nm-bob,
+.nm-fx-sip.nm-playing .nm-bob {
+  animation: none;
+}
+.nm-sip {
+  --gone: calc(var(--land) + 150ms + var(--o) * 90ms);
+  --back: calc(var(--pour) + (var(--n) - 1 - var(--o)) * 50ms);
+}
+.nm-playing .nm-sip {
+  animation: nm-off calc(var(--back) - var(--gone)) var(--gone);
+}
+.nm-sip-alt {
+  opacity: 0;
+}
+.nm-playing .nm-sip-alt {
+  animation: nm-on calc(var(--back) - var(--gone) + 140ms) calc(var(--gone) - 90ms);
+}
+
+/* the lemon: it shrinks and pops over onto the martini's rim — `--tx`,
+   `--ty` art px away, to `--s` its size, turning on its cut edge's middle
+   — and a small copy of it drawn on the glass (`.nm-perched`) sits jammed
+   on there while the glass is drunk; as it's poured back, the slice flies
+   home and grows back. */
+.nm-fx-garnish.nm-playing .nm-bob {
+  transform-origin: 0 50%;
+  animation:
+    nm-toss var(--land) both,
+    nm-off calc(var(--pour) - var(--land)) var(--land),
+    nm-home 450ms var(--pour) forwards;
+}
+@keyframes nm-toss {
+  0% {
+    transform: none;
+    animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1);
+  }
+  45% {
+    transform: translate(calc(var(--tx) * 0.4 * var(--npx)), calc((var(--ty) - 8) * var(--npx))) scale(0.6);
+    animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.6);
+  }
+  100% {
+    transform: translate(calc(var(--tx) * var(--npx)), calc(var(--ty) * var(--npx))) scale(var(--s));
+  }
+}
+@keyframes nm-home {
+  0% {
+    transform: translate(calc(var(--tx) * var(--npx)), calc(var(--ty) * var(--npx))) scale(var(--s));
+    animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1);
+  }
+  55% {
+    transform: translate(calc(var(--tx) * 0.6 * var(--npx)), calc((var(--ty) - 8) * var(--npx))) scale(0.6);
+    animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.6);
+  }
+  100% {
+    transform: none;
+  }
+}
+.nm-perched {
+  opacity: 0;
+}
+.nm-playing .nm-perched {
+  animation: nm-on calc(var(--pour) - var(--land)) var(--land);
+}
+/* jammed on: it squashes onto the rim and settles */
+.nm-perched-in {
+  transform-box: fill-box;
+  transform-origin: 0 50%;
+}
+.nm-playing .nm-perched-in {
+  animation: nm-jam 320ms var(--land);
+}
+@keyframes nm-jam {
+  0% {
+    transform: scale(1.25, 0.8);
+  }
+  40% {
+    transform: scale(0.9, 1.12);
+  }
+  70% {
+    transform: scale(1.04, 0.97);
+  }
+  100% {
+    transform: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .nm-name *,
   .nm-name *::before {

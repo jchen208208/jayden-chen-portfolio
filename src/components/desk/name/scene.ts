@@ -9,7 +9,7 @@
 import { forestGround, forestName, GRASS } from "./forest";
 import { CAP, letter, spell } from "./letters";
 import { OBJECTS } from "./objects";
-import { candidateFor, OBJECTS2 } from "./objects2";
+import { candidateFor, OBJECTS2, type Candidate, type FxPiece } from "./objects2";
 import { headAt, pawsOf, PEEKS, shownArea, type Peek, type Sprite } from "./peekers";
 
 export type Design = "objects" | "objects2" | "forest" | "critters";
@@ -39,6 +39,19 @@ export type Peeker = {
   paws: Sprite[];
 };
 
+/** a piece of a hover effect as drawn, with the custom properties its CSS
+ *  runs on: `--o` its place in its run, `--n` the run's length */
+export type ScenePiece = FxPiece & { vars: Record<string, number> };
+/** a letter's hover effect, laid out (`Fx`, `Garnish` in objects2.ts):
+ *  custom properties for its slot, and the `group` of letters that play it
+ *  together, for `ms` */
+export type SceneFx = {
+  name: string;
+  over: ScenePiece[];
+  vars: Record<string, string | number>;
+  play: { group: string; ms: number };
+};
+
 export type SceneLetter = {
   char: string;
   /** its left edge along the name, and its width */
@@ -46,6 +59,7 @@ export type SceneLetter = {
   w: number;
   layers: Layer[];
   peeker?: Peeker;
+  fx?: SceneFx;
   /** everything drawn for it, as a box round the letter */
   box: Box;
 };
@@ -84,6 +98,7 @@ function finish(letters: Omit<SceneLetter, "box">[], width: number, grass: boole
   const out = letters.map((l) => {
     let box: Box = { x: 0, y: 0, w: l.w, h: CAP };
     for (const layer of l.layers) box = grow(box, layer.x, layer.y, layer.rows);
+    for (const p of l.fx?.over ?? []) box = grow(box, p.x, p.y, p.lit);
     if (l.peeker) {
       const { peek } = l.peeker;
       const up = headAt(peek, peek.up);
@@ -129,9 +144,63 @@ function peekerOf(peek: Peek, face: readonly string[]): Peeker {
   };
 }
 
+const lay = (pieces: readonly FxPiece[] = []): ScenePiece[] =>
+  pieces.map((p) => ({ ...p, vars: { "--o": p.order ?? 0, "--n": pieces.length } }));
+
+/** each letter's hover effect, laid out. A garnish pairs with the letter
+ *  before when that has a perch and an effect of its own: hovering either
+ *  plays both, on one clock — the garnish lands (`--land`), the other's
+ *  effect plays, and as it starts putting itself back (`--pour`) the
+ *  garnish flies home. Shrunk, the garnish's cut edge's middle (the
+ *  letter's left edge, half way up) lands on its piece's. */
+function fxOf(chosen: (Candidate | undefined)[], letters: { x: number }[]): (SceneFx | undefined)[] {
+  const out: (SceneFx | undefined)[] = chosen.map((c, i) => {
+    const fx = c?.fx;
+    if (!fx) return undefined;
+    return {
+      name: fx.name,
+      over: lay(fx.over),
+      vars: { "--land": "0ms", "--pour": `${fx.ms}ms` },
+      play: { group: `fx${i}`, ms: fx.ms + fx.back },
+    };
+  });
+  chosen.forEach((c, i) => {
+    const garnish = c?.garnish;
+    const host = chosen[i - 1];
+    const hostFx = out[i - 1];
+    if (!garnish || !host?.fx || !host.perch || !hostFx) return;
+    const { piece } = garnish;
+    const h = piece.lit.length;
+    const vars = { "--land": `${garnish.lands}ms`, "--pour": `${garnish.lands + host.fx.ms}ms` };
+    const play = {
+      group: hostFx.play.group,
+      ms: garnish.lands + host.fx.ms + Math.max(host.fx.back, garnish.back),
+    };
+    out[i - 1] = {
+      ...hostFx,
+      over: [...hostFx.over, ...lay([{ ...piece, x: host.perch.x, y: host.perch.y }])],
+      vars,
+      play,
+    };
+    out[i] = {
+      name: garnish.name,
+      over: [],
+      vars: {
+        ...vars,
+        "--tx": letters[i - 1].x - letters[i].x + host.perch.x,
+        "--ty": host.perch.y + h / 2 - CAP / 2,
+        "--s": h / CAP,
+      },
+      play,
+    };
+  });
+  return out;
+}
+
 function objects2Scene(text: string, picks: Picks): Scene {
   const chosen = OBJECTS2.map((_, i) => candidateFor(i, picks[i]));
   const { letters, width } = spell(text, (c, i) => chosen[i]?.art.rows ?? letter(c));
+  const fx = fxOf(chosen, letters);
   return finish(
     letters.map((l, i) => {
       const art = chosen[i]?.art;
@@ -145,6 +214,7 @@ function objects2Scene(text: string, picks: Picks): Scene {
           ...(art ? [{ kind: "lit" as const, rows: art.lit, x: 0, y: 0, order: 0 }] : []),
         ],
         peeker: peek && peekerOf({ index: i, side: "top", ...peek }, l.rows),
+        fx: fx[i],
       };
     }),
     width,

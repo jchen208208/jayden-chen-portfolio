@@ -1,10 +1,10 @@
 "use client";
 
-import { useId, type CSSProperties } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { DESK_FILL } from "../pixel/palette";
 import { INK as CRITTER_INK, toPaths } from "../sections/pixelArt";
 import { CAP, NAME_GREYS } from "./letters";
-import { sceneFor, type Design, type Entrance, type Picks, type SceneLetter } from "./scene";
+import { sceneFor, type Design, type Entrance, type Picks, type SceneLetter, type ScenePiece } from "./scene";
 
 /**
  * The hero name drawn in one of the designs on trial (`scene.ts`), and its
@@ -19,12 +19,15 @@ import { sceneFor, type Design, type Entrance, type Picks, type SceneLetter } fr
  * Then each letter's own finish plays as it settles: an object's light
  * switches on, vines climb and mushrooms pop up, a creature peeks up over
  * its letter. Hovering a letter gives it a little hop (and pops its
- * creature up, with its paws on the edge).
+ * creature up, with its paws on the edge). An Objects 2 letter can have a
+ * hover effect of its own (`SceneFx`), which a hover starts and which then
+ * plays out, `.nm-playing` on the letters playing it, while its CSS moves
+ * the letter and switches pieces of art over its face.
  *
- * All of it is CSS (`.nm-*` in globals.css), so it plays from the first
- * paint, before the page is hydrated. Each letter is one SVG at `--npx`
- * screen px per art pixel — 4, the lotus's and the critters' scale, unless
- * the window's too narrow to fit the name at that.
+ * All of it but starting those is CSS (`.nm-*` in globals.css), so it
+ * plays from the first paint, before the page is hydrated. Each letter is
+ * one SVG at `--npx` screen px per art pixel — 4, the lotus's and the
+ * critters' scale, unless the window's too narrow to fit the name at that.
  */
 
 /** the letters' and objects' letters, plus the name's lighter greys */
@@ -57,20 +60,59 @@ function Paths({ rows, ink = INK }: { rows: readonly string[]; ink?: Record<stri
 /** a CSS length of `n` art pixels */
 const px = (n: number) => `calc(var(--npx) * ${n})`;
 
-function Letter({ l, index, entrance }: { l: SceneLetter; index: number; entrance: Entrance }) {
+/** a hover effect's piece: two groups for its CSS to move (one each way, so
+ *  a toss can arc), then its greys, its light, and its other light */
+function Piece({ p }: { p: ScenePiece }) {
+  return (
+    <g className={`nm-${p.kind}`} style={p.vars as CSSProperties}>
+      <g className={`nm-${p.kind}-in`}>
+        <g transform={`translate(${p.x} ${p.y})`}>
+          <Paths rows={p.rows} />
+          <g className="nm-lit">
+            <Paths rows={p.lit} />
+          </g>
+          {p.alt && (
+            <g className={`nm-${p.kind}-alt`}>
+              <g className="nm-lit">
+                <Paths rows={p.alt} />
+              </g>
+            </g>
+          )}
+        </g>
+      </g>
+    </g>
+  );
+}
+
+function Letter({
+  l,
+  index,
+  entrance,
+  playing,
+  onPlay,
+}: {
+  l: SceneLetter;
+  index: number;
+  entrance: Entrance;
+  /** its hover effect is playing */
+  playing: boolean;
+  onPlay: (group: string, ms: number) => void;
+}) {
   const clipId = `nm${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   const t = TIMING[entrance];
   const start = t.start + index * t.stagger;
-  const { box, peeker } = l;
+  const { box, peeker, fx } = l;
 
   const slot = {
     "--i": index,
     "--start": `${start}ms`,
     "--at": `${start + t.settle}ms`,
+    ...fx?.vars,
     left: px(l.x),
     width: px(l.w),
     height: px(CAP),
   } as CSSProperties;
+  const cls = ["nm-slot", fx && `nm-fx-${fx.name}`, playing && "nm-playing"].filter(Boolean).join(" ");
 
   const head = peeker && {
     "--rest": peeker.peek.rest,
@@ -81,7 +123,11 @@ function Letter({ l, index, entrance }: { l: SceneLetter; index: number; entranc
   };
 
   return (
-    <span className="nm-slot" style={slot}>
+    <span
+      className={cls}
+      style={slot}
+      onPointerEnter={fx ? () => onPlay(fx.play.group, fx.play.ms) : undefined}
+    >
       <span className="nm-letter">
         <span className="nm-bob">
           <svg
@@ -116,6 +162,9 @@ function Letter({ l, index, entrance }: { l: SceneLetter; index: number; entranc
                   <Paths rows={layer.rows} />
                 </g>
               </g>
+            ))}
+            {fx?.over.map((p, n) => (
+              <Piece key={n} p={p} />
             ))}
             {peeker && (
               <g className="nm-paws">
@@ -163,6 +212,28 @@ export default function NameArt({
 }) {
   const s = sceneFor(design, text, picks);
   const t = TIMING[entrance];
+
+  // the hover effects playing: each plays out once it's started, and a hover
+  // while it plays doesn't start it again
+  const [playing, setPlaying] = useState<ReadonlySet<string>>(() => new Set());
+  const timers = useRef(new Map<string, number>());
+  useEffect(() => {
+    const live = timers.current;
+    return () => live.forEach((id) => clearTimeout(id));
+  }, []);
+  const play = useCallback((group: string, ms: number) => {
+    if (timers.current.has(group)) return;
+    setPlaying((now) => new Set(now).add(group));
+    const id = window.setTimeout(() => {
+      timers.current.delete(group);
+      setPlaying((now) => {
+        const next = new Set(now);
+        next.delete(group);
+        return next;
+      });
+    }, ms);
+    timers.current.set(group, id);
+  }, []);
   const last = t.start + (s.letters.length - 1) * t.stagger + t.settle;
   const g = s.ground;
   const gw = g.rows[0].length;
@@ -191,7 +262,14 @@ export default function NameArt({
           </svg>
         )}
         {s.letters.map((l, i) => (
-          <Letter key={i} l={l} index={i} entrance={entrance} />
+          <Letter
+            key={i}
+            l={l}
+            index={i}
+            entrance={entrance}
+            playing={!!l.fx && playing.has(l.fx.play.group)}
+            onPlay={play}
+          />
         ))}
       </span>
     </span>

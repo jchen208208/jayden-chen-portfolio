@@ -13,7 +13,7 @@
 
 import { CAP } from "./letters";
 import { Art, BLACK, DARK, METAL, type ObjectArt } from "./objects";
-import { capsule, ellipse, minus, poly, rect, ring, union, within, type Shape } from "./raster";
+import { capsule, ellipse, Grid, minus, poly, rect, ring, union, within, type Shape } from "./raster";
 import type { Critter } from "../sections/critters";
 
 /** a creature hiding in an object and peeking out of it, as the Critters
@@ -22,7 +22,54 @@ import type { Critter } from "../sections/critters";
  *  `up` with its letter hovered */
 export type ObjectPeek = { critter: Critter; at: number; edge: number; rest: number; up: number };
 
-export type Candidate = { id: string; name: string; art: ObjectArt; peek?: ObjectPeek };
+/** a bit of a letter's art that its hover effect moves or switches — CSS
+ *  `.nm-<kind>` (and `.nm-<kind>-in` inside it) in globals.css */
+export type FxPiece = {
+  kind: string;
+  /** its greys, and its light */
+  rows: readonly string[];
+  lit: readonly string[];
+  /** another look for its light, which its CSS can switch in */
+  alt?: readonly string[];
+  /** its top-left, from the letter's */
+  x: number;
+  y: number;
+  /** its place in a run of pieces */
+  order?: number;
+};
+
+/** what a letter does when it's hovered: hovering starts it and it plays
+ *  out — `.nm-fx-<name>` on its slot, `.nm-playing` while it plays — with
+ *  pieces drawn over its face. `ms` it takes before it starts putting
+ *  itself back, and `back` ms to do that (they match its CSS). */
+export type Fx = { name: string; over?: FxPiece[]; ms: number; back: number };
+
+/** a letter that pops onto the letter before as its garnish, when that one
+ *  has a `perch`: hovering either plays both. It shrinks and flies there in
+ *  `lands` ms, sits there as `piece` (a small copy of itself, hand drawn)
+ *  while the other's effect plays, then takes `back` ms flying home. */
+export type Garnish = { name: string; piece: FxPiece; lands: number; back: number };
+
+export type Candidate = {
+  id: string;
+  name: string;
+  art: ObjectArt;
+  peek?: ObjectPeek;
+  fx?: Fx;
+  garnish?: Garnish;
+  /** where a garnish sits on it: the garnish's top-left */
+  perch?: { x: number; y: number };
+};
+
+/** a hand-drawn sprite: greys as they are, and a light letter in the light
+ *  over the grey it shows while it's off */
+const OFF: Record<string, string> = { v: "H", w: "G", x: "G", y: "S", z: "b" };
+function sprite(mask: readonly string[]): { rows: string[]; lit: string[] } {
+  return {
+    rows: mask.map((r) => [...r].map((c) => OFF[c] ?? c).join("")),
+    lit: mask.map((r) => [...r].map((c) => (OFF[c] ? c : ".")).join("")),
+  };
+}
 
 /* ── J ─────────────────────────────────────────────────────────────────────── */
 
@@ -199,8 +246,10 @@ function stepladder(): ObjectArt {
 /* ── Y ─────────────────────────────────────────────────────────────────────── */
 
 /** a martini glass: the bowl the Y's V, full of a drink in the light, an
- *  olive on a pick in it, the stem and foot below */
-function martiniGlass(): ObjectArt {
+ *  olive on a pick in it, the stem and foot below. Hovered, it's drunk: the
+ *  drink's light comes as a piece a row, top down, each with its row as the
+ *  surface for when the rows over it have gone — the olive stays */
+function martiniGlass(): { art: ObjectArt; sip: FxPiece[] } {
   const a = new Art(15);
   const bowl = poly([
     [0, 1.5],
@@ -218,12 +267,28 @@ function martiniGlass(): ObjectArt {
   // the drink: the bowl inside its glass, below the surface
   const inner: Shape = (x, y) => bowl(x - 1, y) && bowl(x + 1, y) && bowl(x, y + 1) && y >= 4;
   const olive = ellipse(9.5, 8, 1.7, 1.7);
-  a.glow(minus(inner, pick, olive), (x, y) => (y < 5 ? "v" : x < 4 + (y - 5) * 0.4 ? "w" : "x"), "S");
+  const drink = minus(inner, pick, olive);
+  a.flat(drink, "S");
+  const light = new Grid(15, CAP);
+  light.fill(drink, (x, y) => (y < 5 ? "v" : x < 4 + (y - 5) * 0.4 ? "w" : "x"));
   // the pick over it, and the olive on the pick, its pimento in the middle
   a.flat(minus(pick, olive), "a");
   a.glow(olive, (x, y) => (x < 9 && y < 8 ? "y" : x > 9 && y > 8 ? "n" : "z"), "b");
   a.light.put(9, 8, "x");
-  return a.done();
+  const sip = light
+    .rows()
+    .map((row, y) => ({ row, y }))
+    .filter(({ row }) => /[^.]/.test(row))
+    .map(({ row, y }, order) => ({
+      kind: "sip",
+      rows: [],
+      lit: [row],
+      alt: [row.replace(/[^.]/g, "v")],
+      x: 0,
+      y,
+      order,
+    }));
+  return { art: a.done(), sip };
 }
 
 /** a slingshot: the forked frame and its wrapped grip, the band strung
@@ -360,6 +425,31 @@ function lemonSlice(): ObjectArt {
   return a.done();
 }
 
+/** the lemon slice as the martini's garnish: it shrinks to this, a small
+ *  half slice — rind, its cut edge, segments — jammed on the glass's rim */
+const LEMON_GARNISH: Garnish = {
+  name: "garnish",
+  piece: {
+    kind: "perched",
+    ...sprite([
+      "yyyz..",
+      "HvvHz.",
+      "HxxHxz",
+      "HvHxxz",
+      "HHHHHz",
+      "HvxHxz",
+      "HxHxxz",
+      "HxxHz.",
+      "Hxxz..",
+      "zzz...",
+    ]),
+    x: 0,
+    y: 0,
+  },
+  lands: 450,
+  back: 450,
+};
+
 /* ── E ─────────────────────────────────────────────────────────────────────── */
 
 /** a fork, stylised: the handle stood up as the spine, three tines out to
@@ -423,12 +513,10 @@ function wallShelf(): ObjectArt {
       DARK,
     );
   }
-  // what stands on the shelves, by hand. Greys are drawn as they are; a
-  // light letter goes in the light, over the grey it shows while it's off.
-  //   middle shelf: four books, a band round each spine — pale, lit, dark,
-  //   deep-lit; bottom shelf: a little cactus with two arms in its pot
-  const OFF: Record<string, string> = { v: "H", w: "G", x: "G", y: "S", z: "b" };
-  const things = [
+  // what stands on the shelves, by hand (`sprite`): middle shelf, four
+  // books, a band round each spine — pale, lit, dark, deep-lit; bottom
+  // shelf, a little cactus with two arms in its pot
+  const things = sprite([
     ".............",
     ".............",
     ".............",
@@ -451,14 +539,9 @@ function wallShelf(): ObjectArt {
     ".....amb.....",
     ".....amb.....",
     ".....mbd.....",
-  ];
-  things.forEach((row, y) =>
-    [...row].forEach((c, x) => {
-      if (c === ".") return;
-      a.px(x, y, OFF[c] ?? c);
-      if (OFF[c]) a.light.put(x, y, c);
-    }),
-  );
+  ]);
+  a.base.stamp(things.rows, 0, 0);
+  a.light.stamp(things.lit, 0, 0);
   return a.done();
 }
 
@@ -1111,6 +1194,8 @@ function girders(): ObjectArt {
 
 /* ── the name ──────────────────────────────────────────────────────────────── */
 
+const MARTINI = martiniGlass();
+
 /** each letter of "JAYDEN CHEN" in order: its candidates, the first the
  *  default. An empty list is a letter not drawn yet. */
 export const OBJECTS2: Candidate[][] = [
@@ -1125,13 +1210,21 @@ export const OBJECTS2: Candidate[][] = [
     { id: "ladder", name: "Stepladder", art: stepladder() },
   ],
   [
-    { id: "martini", name: "Martini glass", art: martiniGlass() },
+    {
+      id: "martini",
+      name: "Martini glass",
+      art: MARTINI.art,
+      // hovered, it's drunk dry and poured back; a garnish sits jammed on
+      // its rim's right end, over the pick's top
+      fx: { name: "sip", over: MARTINI.sip, ms: 1200, back: 400 },
+      perch: { x: 13, y: -3 },
+    },
     { id: "slingshot", name: "Slingshot", art: slingshot2() },
   ],
   [
     { id: "bow", name: "Bow", art: bow() },
     { id: "carabiner", name: "Carabiner", art: carabiner() },
-    { id: "lemon", name: "Lemon slice", art: lemonSlice() },
+    { id: "lemon", name: "Lemon slice", art: lemonSlice(), garnish: LEMON_GARNISH },
   ],
   [
     { id: "fork", name: "Fork", art: fork() },
