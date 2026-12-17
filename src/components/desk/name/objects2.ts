@@ -403,7 +403,8 @@ function fork(): ObjectArt {
 }
 
 /** a wall shelf: the rail up the left, three shelves, books on the middle
- *  one, a plant and a lit candle on the bottom one */
+ *  one (two of them in the light), a potted cactus in the light and a mug on
+ *  the bottom one */
 function wallShelf(): ObjectArt {
   const a = new Art(13);
   // the rail, screwed to the wall
@@ -422,29 +423,43 @@ function wallShelf(): ObjectArt {
       DARK,
     );
   }
-  // three books on the middle shelf, a band round each spine
-  for (const [x, top, body, band] of [
-    [5, 5, "H", "S"],
-    [7, 6.5, "b", "m"],
-    [9, 4.5, "a", "c"],
-  ] as const) {
-    a.flat(rect(x, top, x + 2, 11), body);
-    a.flat(rect(x, top + 1, x + 2, top + 2), band);
-  }
-  // a little round plant in its pot on the bottom shelf
-  a.part(union(rect(4.5, 19, 8, 22), rect(4, 18.5, 8.5, 19.5)), BLACK);
-  a.flat(ellipse(6.25, 16.8, 2, 1.8), "a");
-  for (const [x, y] of [[5, 17], [7, 16], [6, 18], [7, 18]] as const) a.px(x, y, "m");
-  a.px(5, 15, "G");
-  // the candle, its flame in the light
-  a.part(rect(9, 17.5, 11.5, 22), METAL);
-  a.px(10, 16, "c");
-  a.glow(
-    union(rect(9.5, 14, 10.5, 16.5), rect(10, 13.5, 11, 14.5), rect(10.5, 15, 11, 16)),
-    (x, y) => (y < 14 ? "x" : y > 15 ? "y" : "v"),
-    "S",
+  // what stands on the shelves, by hand. Greys are drawn as they are; a
+  // light letter goes in the light, over the grey it shows while it's off.
+  //   middle shelf: four books, a band round each spine — pale, lit, dark,
+  //   deep-lit; bottom shelf: a cactus with two arms in its pot, and a white
+  //   mug, its handle looped towards the pot
+  const OFF: Record<string, string> = { v: "H", w: "G", x: "G", y: "S", z: "b" };
+  const things = [
+    ".............",
+    ".............",
+    ".............",
+    ".....wx......",
+    ".....yy..yz..",
+    "...HGwx..vv..",
+    "...SSwxmbyz..",
+    "...HGwxccyz..",
+    "...HGwxmbyz..",
+    "...SSyyccvv..",
+    "...HGwxmbyz..",
+    ".............",
+    ".............",
+    "......v......",
+    ".....vxy.w...",
+    "...w.vxyyy...",
+    "...xxvxy.....",
+    ".....vxy.....",
+    "....HGGGS.HHG",
+    ".....ambGGHGS",
+    ".....ambG.HGS",
+    ".....mbdGGGSb",
+  ];
+  things.forEach((row, y) =>
+    [...row].forEach((c, x) => {
+      if (c === ".") return;
+      a.px(x, y, OFF[c] ?? c);
+      if (OFF[c]) a.light.put(x, y, c);
+    }),
   );
-  a.light.fill(rect(9, 17.5, 11.5, 18.5), "z");
   return a.done();
 }
 
