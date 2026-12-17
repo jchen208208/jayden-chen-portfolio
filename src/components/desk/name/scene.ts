@@ -144,15 +144,33 @@ function peekerOf(peek: Peek, face: readonly string[]): Peeker {
   };
 }
 
+/** pieces with their place in their run, and the run's length — a run
+ *  being the pieces of one kind */
 const lay = (pieces: readonly FxPiece[] = []): ScenePiece[] =>
-  pieces.map((p) => ({ ...p, vars: { "--o": p.order ?? 0, "--n": pieces.length } }));
+  pieces.map((p) => ({
+    ...p,
+    vars: { "--o": p.order ?? 0, "--n": pieces.filter((q) => q.kind === p.kind).length },
+  }));
+
+/** `piece`, with a gap wherever `face` (the letter it's on) has an edge
+ *  pixel — one beside an empty one — so the letter's edge cuts into it and
+ *  the rest of it shows over the letter */
+function cutBy(piece: FxPiece, face: readonly string[]): FxPiece {
+  const on = (x: number, y: number) => (face[y]?.[x] ?? ".") !== ".";
+  const edge = (x: number, y: number) =>
+    on(x, y) && (!on(x - 1, y) || !on(x + 1, y) || !on(x, y - 1) || !on(x, y + 1));
+  const cut = (rows: readonly string[]) =>
+    rows.map((row, j) => [...row].map((c, i) => (edge(piece.x + i, piece.y + j) ? "." : c)).join(""));
+  return { ...piece, rows: cut(piece.rows), lit: cut(piece.lit) };
+}
 
 /** each letter's hover effect, laid out. A garnish pairs with the letter
  *  before when that has a perch and an effect of its own: hovering either
  *  plays both, on one clock — the garnish lands (`--land`), the other's
  *  effect plays, and as it starts putting itself back (`--pour`) the
- *  garnish flies home. Shrunk, the garnish's cut edge's middle (the
- *  letter's left edge, half way up) lands on its piece's. */
+ *  garnish flies home. Turned a quarter anticlockwise and shrunk, the
+ *  garnish's left edge (turning on its middle) lands along its piece's
+ *  foot. */
 function fxOf(chosen: (Candidate | undefined)[], letters: { x: number }[]): (SceneFx | undefined)[] {
   const out: (SceneFx | undefined)[] = chosen.map((c, i) => {
     const fx = c?.fx;
@@ -169,27 +187,23 @@ function fxOf(chosen: (Candidate | undefined)[], letters: { x: number }[]): (Sce
     const host = chosen[i - 1];
     const hostFx = out[i - 1];
     if (!garnish || !host?.fx || !host.perch || !hostFx) return;
-    const { piece } = garnish;
+    const piece = cutBy({ ...garnish.piece, ...host.perch }, host.art.rows);
+    const w = piece.lit[0].length;
     const h = piece.lit.length;
     const vars = { "--land": `${garnish.lands}ms`, "--pour": `${garnish.lands + host.fx.ms}ms` };
     const play = {
       group: hostFx.play.group,
       ms: garnish.lands + host.fx.ms + Math.max(host.fx.back, garnish.back),
     };
-    out[i - 1] = {
-      ...hostFx,
-      over: [...hostFx.over, ...lay([{ ...piece, x: host.perch.x, y: host.perch.y }])],
-      vars,
-      play,
-    };
+    out[i - 1] = { ...hostFx, over: [...hostFx.over, ...lay([piece])], vars, play };
     out[i] = {
       name: garnish.name,
       over: [],
       vars: {
         ...vars,
-        "--tx": letters[i - 1].x - letters[i].x + host.perch.x,
-        "--ty": host.perch.y + h / 2 - CAP / 2,
-        "--s": h / CAP,
+        "--tx": letters[i - 1].x - letters[i].x + piece.x + w / 2,
+        "--ty": piece.y + h - CAP / 2,
+        "--s": w / CAP,
       },
       play,
     };

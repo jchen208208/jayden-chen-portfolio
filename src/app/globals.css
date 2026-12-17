@@ -2778,17 +2778,18 @@ body {
   }
 }
 
-/* the martini: drunk dry a row at a time from the top, the drink's surface
-   going down with it, then poured back from the bottom up. A row's gone
-   from its turn till it's poured back, and its surface (`-alt`) shows from
-   the row over it going till that one's back. No hop: the glass stays
-   still to be drunk from. */
+/* the martini: a straw drops in from the upper left, sliding down its own
+   length; it's drunk dry a row at a time from the top, the drink's surface
+   going down with it; then the straw's pulled out and it's poured back from
+   the bottom up. A row's gone from its turn till it's poured back, and its
+   surface (`-alt`) shows from the row over it going till that one's back.
+   No hop: the glass stays still to be drunk from. */
 .nm-fx-sip:hover .nm-bob,
 .nm-fx-sip.nm-playing .nm-bob {
   animation: none;
 }
 .nm-sip {
-  --gone: calc(var(--land) + 150ms + var(--o) * 90ms);
+  --gone: calc(var(--land) + 300ms + var(--o) * 90ms);
   --back: calc(var(--pour) + (var(--n) - 1 - var(--o)) * 50ms);
 }
 .nm-playing .nm-sip {
@@ -2800,12 +2801,52 @@ body {
 .nm-playing .nm-sip-alt {
   animation: nm-on calc(var(--back) - var(--gone) + 140ms) calc(var(--gone) - 90ms);
 }
+.nm-straw {
+  opacity: 0;
+}
+.nm-playing .nm-straw {
+  animation:
+    nm-on calc(var(--pour) - var(--land) + 260ms) var(--land),
+    nm-straw-drop 300ms var(--land),
+    nm-straw-lift 260ms var(--pour) forwards;
+}
+@keyframes nm-straw-drop {
+  0% {
+    opacity: 0;
+    transform: translate(-4px, -8px);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.5);
+  }
+  25% {
+    opacity: 1;
+  }
+  70% {
+    transform: translate(0.5px, 1px);
+    animation-timing-function: ease-out;
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes nm-straw-lift {
+  0% {
+    opacity: 1;
+    transform: none;
+    animation-timing-function: cubic-bezier(0.3, 0, 0.7, 1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-4px, -8px);
+  }
+}
 
-/* the lemon: it shrinks and pops over onto the martini's rim — `--tx`,
-   `--ty` art px away, to `--s` its size, turning on its cut edge's middle
-   — and a small copy of it drawn on the glass (`.nm-perched`) sits jammed
-   on there while the glass is drunk; as it's poured back, the slice flies
-   home and grows back. */
+/* the lemon: it shrinks and pops over onto the martini's rim, turning a
+   quarter anticlockwise on the way so its cut edge faces down — `--tx`,
+   `--ty` art px away and `--s` its size, turning on its cut edge's middle
+   — and a small copy of it drawn on the glass (`.nm-perched`, the glass's
+   edge cutting into it) sits jammed down over the rim while the glass is
+   drunk; as it's poured back, the slice flies home, turning back and
+   growing. */
 .nm-fx-garnish.nm-playing .nm-bob {
   transform-origin: 0 50%;
   animation:
@@ -2819,20 +2860,24 @@ body {
     animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1);
   }
   45% {
-    transform: translate(calc(var(--tx) * 0.4 * var(--npx)), calc((var(--ty) - 8) * var(--npx))) scale(0.6);
+    transform: translate(calc(var(--tx) * 0.4 * var(--npx)), calc((var(--ty) - 10) * var(--npx)))
+      rotate(-50deg) scale(0.6);
     animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.6);
   }
   100% {
-    transform: translate(calc(var(--tx) * var(--npx)), calc(var(--ty) * var(--npx))) scale(var(--s));
+    transform: translate(calc(var(--tx) * var(--npx)), calc(var(--ty) * var(--npx))) rotate(-90deg)
+      scale(var(--s));
   }
 }
 @keyframes nm-home {
   0% {
-    transform: translate(calc(var(--tx) * var(--npx)), calc(var(--ty) * var(--npx))) scale(var(--s));
+    transform: translate(calc(var(--tx) * var(--npx)), calc(var(--ty) * var(--npx))) rotate(-90deg)
+      scale(var(--s));
     animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1);
   }
   55% {
-    transform: translate(calc(var(--tx) * 0.6 * var(--npx)), calc((var(--ty) - 8) * var(--npx))) scale(0.6);
+    transform: translate(calc(var(--tx) * 0.6 * var(--npx)), calc((var(--ty) - 10) * var(--npx)))
+      rotate(-40deg) scale(0.6);
     animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.6);
   }
   100% {
@@ -2845,23 +2890,23 @@ body {
 .nm-playing .nm-perched {
   animation: nm-on calc(var(--pour) - var(--land)) var(--land);
 }
-/* jammed on: it squashes onto the rim and settles */
+/* jammed on: it's pushed down over the rim, squashes and settles */
 .nm-perched-in {
   transform-box: fill-box;
-  transform-origin: 0 50%;
+  transform-origin: 50% 100%;
 }
 .nm-playing .nm-perched-in {
-  animation: nm-jam 320ms var(--land);
+  animation: nm-jam 340ms var(--land);
 }
 @keyframes nm-jam {
   0% {
-    transform: scale(1.25, 0.8);
+    transform: translateY(-1.5px) scale(0.95, 1.1);
   }
-  40% {
-    transform: scale(0.9, 1.12);
+  35% {
+    transform: translateY(0.5px) scale(1.12, 0.86);
   }
   70% {
-    transform: scale(1.04, 0.97);
+    transform: scale(0.97, 1.03);
   }
   100% {
     transform: none;

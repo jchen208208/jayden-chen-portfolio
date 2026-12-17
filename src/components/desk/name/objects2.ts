@@ -46,8 +46,10 @@ export type Fx = { name: string; over?: FxPiece[]; ms: number; back: number };
 
 /** a letter that pops onto the letter before as its garnish, when that one
  *  has a `perch`: hovering either plays both. It shrinks and flies there in
- *  `lands` ms, sits there as `piece` (a small copy of itself, hand drawn)
- *  while the other's effect plays, then takes `back` ms flying home. */
+ *  `lands` ms, turning a quarter turn anticlockwise on the way (so its left
+ *  edge ends up facing down), and is jammed on as `piece` — a small copy of
+ *  itself, hand drawn turned, that the other letter's edge cuts into —
+ *  while the other's effect plays; then it takes `back` ms flying home. */
 export type Garnish = { name: string; piece: FxPiece; lands: number; back: number };
 
 export type Candidate = {
@@ -246,9 +248,10 @@ function stepladder(): ObjectArt {
 /* ── Y ─────────────────────────────────────────────────────────────────────── */
 
 /** a martini glass: the bowl the Y's V, full of a drink in the light, an
- *  olive on a pick in it, the stem and foot below. Hovered, it's drunk: the
- *  drink's light comes as a piece a row, top down, each with its row as the
- *  surface for when the rows over it have gone — the olive stays */
+ *  olive on a pick in it, the stem and foot below. Hovered, a straw drops
+ *  in from the left and it's drunk: the drink's light comes as a piece a
+ *  row, top down, each with its row as the surface for when the rows over
+ *  it have gone — the olive stays */
 function martiniGlass(): { art: ObjectArt; sip: FxPiece[] } {
   const a = new Art(15);
   const bowl = poly([
@@ -275,7 +278,7 @@ function martiniGlass(): { art: ObjectArt; sip: FxPiece[] } {
   a.flat(minus(pick, olive), "a");
   a.glow(olive, (x, y) => (x < 9 && y < 8 ? "y" : x > 9 && y > 8 ? "n" : "z"), "b");
   a.light.put(9, 8, "x");
-  const sip = light
+  const sip: FxPiece[] = light
     .rows()
     .map((row, y) => ({ row, y }))
     .filter(({ row }) => /[^.]/.test(row))
@@ -288,6 +291,21 @@ function martiniGlass(): { art: ObjectArt; sip: FxPiece[] } {
       y,
       order,
     }));
+  // the straw, a bendy one two px wide: up out of the drink leaning left a
+  // pixel every two rows, its ribbed neck kinked at the rim, and its short
+  // top reaching off to the left. White, striped every two px in the
+  // light's deep shades so it shows through the drink; the neck grey ribs.
+  const line: [row: number, x: number][] = [];
+  for (let r = 10; r >= 0; r--) line.push([r, 6 - Math.floor((10 - r) / 2)]);
+  line.push([-1, 0], [-2, -1], [-3, -2], [-3, -3], [-4, -4]);
+  const NECK = [11, 12];
+  const straw = new Grid(12, 15);
+  line.forEach(([r, x], n) => {
+    const pair = NECK.includes(n) ? (n % 2 ? "GS" : "HG") : Math.floor(n / 2) % 2 ? "yz" : "HG";
+    straw.put(x + 4, r + 4, pair[0]);
+    straw.put(x + 5, r + 4, pair[1]);
+  });
+  sip.push({ kind: "straw", ...sprite(straw.rows()), x: -4, y: -4 });
   return { art: a.done(), sip };
 }
 
@@ -426,22 +444,19 @@ function lemonSlice(): ObjectArt {
 }
 
 /** the lemon slice as the martini's garnish: it shrinks to this, a small
- *  half slice — rind, its cut edge, segments — jammed on the glass's rim */
+ *  half slice turned cut edge down — rind round its top, four segments
+ *  fanning up from the core — jammed down over the glass's rim */
 const LEMON_GARNISH: Garnish = {
   name: "garnish",
   piece: {
     kind: "perched",
     ...sprite([
-      "yyyz..",
-      "HvvHz.",
-      "HxxHxz",
-      "HvHxxz",
-      "HHHHHz",
-      "HvxHxz",
-      "HxHxxz",
-      "HxxHz.",
-      "Hxxz..",
-      "zzz...",
+      "...yyyyy...",
+      "..yvvHvvz..",
+      ".yHxxHxxHz.",
+      "yxxHxHxHxxz",
+      "yxxxHHHxxxz",
+      "zyyyHHHyyyz",
     ]),
     x: 0,
     y: 0,
@@ -1214,10 +1229,10 @@ export const OBJECTS2: Candidate[][] = [
       id: "martini",
       name: "Martini glass",
       art: MARTINI.art,
-      // hovered, it's drunk dry and poured back; a garnish sits jammed on
-      // its rim's right end, over the pick's top
-      fx: { name: "sip", over: MARTINI.sip, ms: 1200, back: 400 },
-      perch: { x: 13, y: -3 },
+      // hovered, a straw drops in, it's drunk dry, and it's poured back; a
+      // garnish sits jammed down over its rim's right end
+      fx: { name: "sip", over: MARTINI.sip, ms: 1300, back: 400 },
+      perch: { x: 9, y: -1 },
     },
     { id: "slingshot", name: "Slingshot", art: slingshot2() },
   ],
