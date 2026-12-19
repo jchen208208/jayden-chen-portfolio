@@ -3,7 +3,6 @@ import type { ReactNode } from "react";
 import { PROFILE, SECTION_ORDER, SECTIONS } from "@/lib/site";
 import { Icon } from "./icons";
 import FooterPond from "./pond/FooterPond";
-import ThemeBar from "./ThemeBar";
 
 const mailto = `mailto:${PROFILE.email}`;
 
@@ -43,7 +42,7 @@ function ExternalLink({ href, children }: { href: string; children: ReactNode })
 /**
  * The sign-off under the desk, reached once the desk's scroll move is over
  * (laid out after the Handover site's footer): who, the four sections again,
- * elsewhere, how to get in touch — then the © and the theme bar.
+ * elsewhere, how to get in touch — then the ©.
  */
 export default function SiteFooter() {
   return (
@@ -106,14 +105,13 @@ export default function SiteFooter() {
         </div>
       </div>
 
-      {/* the bottom bar runs the full width: © at the left edge, the theme bar
-          at the right */}
+      {/* the bottom bar runs the full width, © at the left edge (the theme
+          bar floats over its right end — `ThemeBar`) */}
       <div className="relative">
         <div className="flex flex-col items-start gap-3 px-4 py-4 text-sm sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <p>
             © {new Date().getFullYear()} {PROFILE.name}
           </p>
-          <ThemeBar />
         </div>
       </div>
     </footer>
