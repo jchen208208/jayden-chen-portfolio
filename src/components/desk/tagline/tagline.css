@@ -1,5 +1,6 @@
-/* ── the lines under the hero name (`AnimatedTagline`) ──────────────────────
-   Plain text, brought in word by word by a small sprite laid over it. */
+/* ── the lines under the hero name (`HeroTagline`) ──────────────────────────
+   Plain text, brought in word by word by a tennis ball, which ends up in the
+   top line in place of its "@". */
 .tl {
   position: relative;
   margin-top: 1.375rem;
@@ -23,9 +24,10 @@
   color: var(--glow);
 }
 
-/* a word waits for the sprite to reach it (`data-on`). If nothing has come
-   for it by 5s, it shows itself. */
-.tl-word {
+/* a word waits for the ball to reach it, and the ball's place for the ball
+   (`data-on`). If nothing has come by 5s, they show themselves. */
+.tl-word,
+.tl-ball {
   display: inline-block;
   animation: tl-wait 5s step-end;
 }
@@ -40,66 +42,38 @@
 .tl-word[data-on] {
   animation: tl-pop 220ms cubic-bezier(0.2, 0.8, 0.3, 1);
 }
+.tl-ball[data-on] {
+  animation: none;
+}
 @keyframes tl-pop {
   from {
     opacity: 0;
     transform: translateY(6px);
   }
 }
-/* the ball lands on it */
-.tl-word.tl-hit {
-  transform: translateY(3px);
-}
-.tl-word {
-  transition: transform 90ms;
-}
 
-.tl-stage {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  pointer-events: none;
+/* the ball's place: as tall as the line, the ball level with the capitals */
+.tl-ball {
+  height: 1.5rem;
+  margin-inline: 0.125rem;
+  vertical-align: -0.125rem;
 }
-.tl-dot,
-.tl-sprite {
-  position: absolute;
-  top: 0;
-  left: 0;
-}
-.tl-dot {
-  background: var(--glow);
-}
-.tl-sprite svg {
+.tl-ball svg,
+.tl-flying svg {
   display: block;
   max-width: none;
 }
-
-/* asleep: two pictures of the cat take turns, breathing in and out */
-.tl-asleep svg + svg {
+.tl-flying {
   position: absolute;
-  inset: 0;
-}
-.tl-asleep svg {
-  animation: tl-breathe 2.8s step-end infinite;
-}
-.tl-asleep svg + svg {
-  animation-delay: -1.4s;
-}
-@keyframes tl-breathe {
-  0% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0;
-  }
+  top: 0;
+  left: 0;
+  z-index: 2;
+  pointer-events: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tl * {
-    animation: none !important;
-    transition: none !important;
-  }
-  .tl-asleep svg + svg {
-    display: none;
+  .tl-word,
+  .tl-ball {
+    animation: none;
   }
 }

@@ -8,16 +8,7 @@ import type { Design, Entrance, Picks } from "./scene";
 
 export type NameDesign = "squares" | Design;
 /** `picks` the name's Objects 2 candidates, `hiPicks` the "Hi!"'s */
-export type Choice = {
-  design: NameDesign;
-  entrance: Entrance;
-  picks: Picks;
-  hiPicks: Picks;
-  /** the subtitle under the name (`desk/tagline/`) */
-  tagline: TaglineStyle;
-  take: number;
-};
-export type TaglineStyle = "plane" | "ball" | "cat";
+export type Choice = { design: NameDesign; entrance: Entrance; picks: Picks; hiPicks: Picks; take: number };
 
 export const DESIGNS: { id: NameDesign; name: string }[] = [
   { id: "squares", name: "Squares" },
@@ -31,29 +22,10 @@ export const ENTRANCES: { id: Entrance; name: string }[] = [
   { id: "hop", name: "Hop" },
 ];
 
-export const TAGLINES: { id: TaglineStyle; name: string }[] = [
-  { id: "plane", name: "Paper plane" },
-  { id: "ball", name: "Tennis ball" },
-  { id: "cat", name: "Cat" },
-];
-
 /** what the server draws: the name as it is now */
-export const SERVER_CHOICE: Choice = {
-  design: "squares",
-  entrance: "sprout",
-  picks: {},
-  hiPicks: {},
-  tagline: "plane",
-  take: 0,
-};
+export const SERVER_CHOICE: Choice = { design: "squares", entrance: "sprout", picks: {}, hiPicks: {}, take: 0 };
 
-const KEY = {
-  design: "name-design",
-  entrance: "name-entrance",
-  picks: "name-picks",
-  hiPicks: "name-hi-picks",
-  tagline: "hero-tagline",
-} as const;
+const KEY = { design: "name-design", entrance: "name-entrance", picks: "name-picks", hiPicks: "name-hi-picks" } as const;
 
 let state: Choice | null = null;
 const listeners = new Set<() => void>();
@@ -71,13 +43,11 @@ export function getChoice(): Choice {
     };
     const picks = stored(KEY.picks);
     const hiPicks = stored(KEY.hiPicks);
-    const tagline = localStorage.getItem(KEY.tagline);
     state = {
       design: DESIGNS.some((d) => d.id === design) ? (design as NameDesign) : "objects",
       entrance: ENTRANCES.some((e) => e.id === entrance) ? (entrance as Entrance) : "sprout",
       picks,
       hiPicks,
-      tagline: TAGLINES.some((t) => t.id === tagline) ? (tagline as TaglineStyle) : "plane",
       take: 0,
     };
   }
@@ -91,7 +61,6 @@ export function setChoice(patch: Partial<Omit<Choice, "take">>) {
   localStorage.setItem(KEY.entrance, state.entrance);
   localStorage.setItem(KEY.picks, JSON.stringify(state.picks));
   localStorage.setItem(KEY.hiPicks, JSON.stringify(state.hiPicks));
-  localStorage.setItem(KEY.tagline, state.tagline);
   listeners.forEach((l) => l());
 }
 

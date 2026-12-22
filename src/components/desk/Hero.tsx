@@ -55,8 +55,7 @@ export default function Hero() {
       {/* the name — the contribution squares, or in development whichever
           design is on trial (`name/HeroName`) */}
       <HeroName />
-      {/* where he studies and what he does — in development, the latter in
-          whichever style is on trial */}
+      {/* where he studies and what he works on */}
       <HeroTagline />
 
       <div className="mt-3 flex items-center gap-4">

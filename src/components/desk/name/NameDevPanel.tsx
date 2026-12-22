@@ -2,7 +2,7 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
-import { DESIGNS, ENTRANCES, getChoice, replay, setChoice, SERVER_CHOICE, subscribe, TAGLINES } from "./devChoice";
+import { DESIGNS, ENTRANCES, getChoice, replay, setChoice, SERVER_CHOICE, subscribe } from "./devChoice";
 import { candidateFor, HI_OBJECTS2, OBJECTS2, type Candidate } from "./objects2";
 import type { Picks } from "./scene";
 import { PROFILE } from "@/lib/site";
@@ -11,8 +11,7 @@ import { PROFILE } from "@/lib/site";
  * Dev only: a panel bottom-left of "/" (over the desk, clear of the name)
  * to try the hero name designs in place —
  * the design (keys 1–5), how it comes in, and a replay (R), which also
- * scrolls back up to the title. The "sub" row is the subtitle under the name
- * (`desk/tagline/`). On Objects 2, a button for each letter with
+ * scrolls back up to the title. On Objects 2, a button for each letter with
  * more than one hover effect on trial switches to its next one — the name's,
  * then the "Hi!"'s under the desk. Portalled to <body>, since the title's own
  * wrapper moves with the scroll and would carry a fixed panel with it.
@@ -84,20 +83,6 @@ export default function NameDevPanel() {
         <button type="button" className={`${button(false)} ml-auto`} onClick={again}>
           ↻ <span className="opacity-50">R</span>
         </button>
-      </div>
-      <div className="flex items-center gap-1">
-        <span className="mr-1 w-12 font-mono text-[9px] uppercase tracking-[0.2em] text-white/35">sub</span>
-        {TAGLINES.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            aria-pressed={choice.tagline === t.id}
-            className={button(choice.tagline === t.id)}
-            onClick={() => setChoice({ tagline: t.id })}
-          >
-            {t.name}
-          </button>
-        ))}
       </div>
       {choice.design === "objects2" && (
         <div className="flex items-center gap-1">
