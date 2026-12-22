@@ -55,6 +55,8 @@ import rotomshellScreen from "@/assets/projects/rotomshell-screen.webp";
 import rotomshellWindowShot from "@/assets/projects/rotomshell-window.webp";
 import sparcBreadboardPhoto from "@/assets/projects/sparc-1.jpeg";
 import sparcPcbPhoto from "@/assets/projects/sparc-2.jpeg";
+import sparcSchematicShot from "@/assets/projects/sparc-schematic.png";
+import sparcLayoutShot from "@/assets/projects/sparc-layout.png";
 import sparcEnclosurePhoto from "@/assets/projects/sparc-3.jpeg";
 import sparcHeroPhoto from "@/assets/projects/sparc-hero.jpeg";
 import suplexCheckShot from "@/assets/projects/suplex-check.webp";
@@ -249,6 +251,8 @@ export const PROJECTS: Project[] = [
         figures: [
           { image: sparcBreadboardPhoto, caption: "Breadboard prototype on an Arduino" },
           { image: sparcPcbPhoto, caption: "Laying out the 2-layer PCB in KiCad" },
+          { image: sparcSchematicShot, caption: "The v2 schematic in KiCad" },
+          { image: sparcLayoutShot, caption: "The v2 PCB layout in KiCad" },
           { image: sparcEnclosurePhoto, caption: "The enclosure, modelled in Fusion 360" },
         ],
       },
