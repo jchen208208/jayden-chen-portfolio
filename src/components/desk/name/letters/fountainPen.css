@@ -1,0 +1,291 @@
+/* the fountain pen: it lifts, dips its nib in the splat (a few drops jump
+   out), hops over to its right, leaning over, and writes "jc" at a run, the
+   ink coming out behind its nib two pixels at a time, dots the j, and hops
+   back upright over its splat. The writing stays till `--pour`, then dries
+   up. No hop of its own. */
+.nm-name .nm-fx-pen:hover .nm-bob,
+.nm-name .nm-fx-pen.nm-playing .nm-bob {
+  animation: none;
+}
+/* the writing's out past the letter's side: only the slot takes the hover */
+.nm-fx-pen svg {
+  pointer-events: none;
+}
+/* the pen upright, half over and writing are three drawings with their nibs'
+   points in one place, moved together; each shows in its turn */
+.nm-playing :is(.nm-pen, .nm-pen-lean, .nm-pen-write) {
+  animation: nm-pen-go 2200ms step-end;
+}
+.nm-pen-lean-in,
+.nm-pen-write-in {
+  opacity: 0;
+}
+.nm-playing .nm-pen-in {
+  animation: nm-off 1601ms 445ms;
+}
+.nm-playing .nm-pen-lean-in {
+  animation:
+    nm-on 50ms 445ms,
+    nm-on 78ms 1968ms;
+}
+.nm-playing .nm-pen-write-in {
+  animation: nm-on 1473ms 495ms;
+}
+.nm-pen-splash {
+  opacity: 0;
+}
+.nm-playing .nm-pen-splash {
+  animation: nm-on 70ms calc(270ms + var(--o) * 70ms);
+}
+.nm-pen-ink,
+.nm-pen-ink-alt {
+  opacity: 0;
+}
+.nm-playing .nm-pen-ink {
+  animation: nm-on calc(var(--pour) - var(--wrote)) var(--wrote);
+}
+.nm-playing .nm-pen-ink-alt {
+  animation: nm-on 110ms var(--wrote);
+}
+.nm-pen-dry {
+  opacity: 0;
+}
+.nm-playing .nm-pen-dry {
+  animation: nm-on 80ms calc(var(--pour) + var(--o) * 80ms);
+}
+/* where the pen is, from its place over the splat: the lift, the dip, the
+   hop, then `STROKE` (fountainPen.ts) from 600ms on, the dot at 1774ms, and
+   the hop home */
+@keyframes nm-pen-go {
+  0% {
+    translate: 0 0;
+  }
+  1.82% {
+    translate: 0 -1px;
+  }
+  3.64% {
+    translate: 0 -2px;
+  }
+  5.45% {
+    translate: 0 -3px;
+  }
+  10.45% {
+    translate: 0 0;
+  }
+  11.36% {
+    translate: 0 3px;
+  }
+  12.27% {
+    translate: 0 5px;
+  }
+  16.82% {
+    translate: 0 2px;
+  }
+  17.95% {
+    translate: 0 -1px;
+  }
+  19.09% {
+    translate: 1px -4px;
+  }
+  20.23% {
+    translate: 2px -6px;
+  }
+  21.36% {
+    translate: 4px -7px;
+  }
+  22.5% {
+    translate: 6px -7px;
+  }
+  23.64% {
+    translate: 7px -6px;
+  }
+  24.77% {
+    translate: 8px -4px;
+  }
+  25.91% {
+    translate: 8px -2px;
+  }
+  27.27% {
+    translate: 11px -1px;
+  }
+  28.36% {
+    translate: 13px -2px;
+  }
+  29.45% {
+    translate: 15px -4px;
+  }
+  30.55% {
+    translate: 17px -6px;
+  }
+  31.64% {
+    translate: 18px -8px;
+  }
+  32.73% {
+    translate: 19px -10px;
+  }
+  33.82% {
+    translate: 19px -8px;
+  }
+  34.91% {
+    translate: 18px -6px;
+  }
+  36% {
+    translate: 18px -4px;
+  }
+  37.09% {
+    translate: 17px -2px;
+  }
+  38.18% {
+    translate: 17px 0;
+  }
+  39.27% {
+    translate: 16px 2px;
+  }
+  40.36% {
+    translate: 15px 4px;
+  }
+  41.45% {
+    translate: 14px 6px;
+  }
+  42.55% {
+    translate: 12px 8px;
+  }
+  43.64% {
+    translate: 10px 8px;
+  }
+  44.73% {
+    translate: 8px 6px;
+  }
+  45.82% {
+    translate: 10px 4px;
+  }
+  46.91% {
+    translate: 12px 3px;
+  }
+  48% {
+    translate: 14px 2px;
+  }
+  49.09% {
+    translate: 16px 1px;
+  }
+  50.18% {
+    translate: 18px 0;
+  }
+  51.27% {
+    translate: 20px -1px;
+  }
+  52.36% {
+    translate: 22px -3px;
+  }
+  53.45% {
+    translate: 24px -4px;
+  }
+  54.55% {
+    translate: 26px -6px;
+  }
+  55.64% {
+    translate: 28px -8px;
+  }
+  56.73% {
+    translate: 30px -9px;
+  }
+  57.82% {
+    translate: 32px -8px;
+  }
+  58.91% {
+    translate: 31px -6px;
+  }
+  60% {
+    translate: 32px -8px;
+  }
+  61.09% {
+    translate: 30px -9px;
+  }
+  62.18% {
+    translate: 28px -8px;
+  }
+  63.27% {
+    translate: 26px -6px;
+  }
+  64.36% {
+    translate: 25px -4px;
+  }
+  65.45% {
+    translate: 25px -2px;
+  }
+  66.55% {
+    translate: 26px 0;
+  }
+  67.64% {
+    translate: 28px 1px;
+  }
+  68.73% {
+    translate: 30px 1px;
+  }
+  69.82% {
+    translate: 32px 0;
+  }
+  70.91% {
+    translate: 34px -1px;
+  }
+  72% {
+    translate: 36px -2px;
+  }
+  74.73% {
+    translate: 37px -5px;
+  }
+  75.91% {
+    translate: 35px -9px;
+  }
+  77.09% {
+    translate: 31px -13px;
+  }
+  78.27% {
+    translate: 26px -15px;
+  }
+  79.45% {
+    translate: 20px -16px;
+  }
+  80.64% {
+    translate: 19px -14px;
+  }
+  84.73% {
+    translate: 19px -15px;
+  }
+  85.91% {
+    translate: 17px -16px;
+  }
+  87.09% {
+    translate: 14px -16px;
+  }
+  88.27% {
+    translate: 11px -15px;
+  }
+  89.45% {
+    translate: 8px -13px;
+  }
+  90.64% {
+    translate: 5px -10px;
+  }
+  91.82% {
+    translate: 3px -7px;
+  }
+  93% {
+    translate: 1px -4px;
+  }
+  94.18% {
+    translate: 0 -2px;
+  }
+  95.36% {
+    translate: 0 0;
+  }
+  96.55% {
+    translate: 0 1px;
+  }
+  99.45% {
+    translate: 0 0;
+  }
+  100% {
+    translate: 0 0;
+  }
+}

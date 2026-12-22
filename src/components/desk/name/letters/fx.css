@@ -1,0 +1,11 @@
+/* the letters' hover effects, a file each beside its drawing. The clock they
+   run on, the shared keyframes and the first few effects are in globals.css
+   (`.nm-*`). */
+@import "./candyCane.css";
+@import "./eiffelTower.css";
+@import "./bookshelf.css";
+@import "./cpp.css";
+@import "./girders.css";
+@import "./bambooGate.css";
+@import "./candle.css";
+@import "./fountainPen.css";

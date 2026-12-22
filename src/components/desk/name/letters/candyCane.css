@@ -1,0 +1,77 @@
+/* the candy cane: three bites are taken out of the stem from
+   its top down, each knocking the cane down a pixel and dropping crumbs;
+   half eaten, it waits, then grows back a few rows at a time, a row too
+   tall, and settles. `-whole` is the eaten stretch of stem at rest, `-left`
+   what there is of it at each step. The knocks' times are the bites' in
+   candyCane.ts. */
+.nm-name .nm-fx-cane-bites:hover .nm-bob {
+  animation: none;
+}
+.nm-name .nm-fx-cane-bites.nm-playing .nm-bob {
+  animation:
+    nm-cane-knock 70ms 100ms,
+    nm-cane-knock 70ms 380ms,
+    nm-cane-knock 70ms 660ms;
+}
+/* the crumbs fall past its sides: only the slot, the letter's own box, takes
+   the hover */
+.nm-fx-cane-bites svg {
+  pointer-events: none;
+}
+@keyframes nm-cane-knock {
+  from,
+  to {
+    transform: translateY(var(--npx));
+  }
+}
+.nm-playing .nm-cane-whole {
+  animation: nm-off var(--for) var(--at);
+}
+.nm-cane-left,
+.nm-cane-crumb {
+  opacity: 0;
+}
+.nm-playing .nm-cane-left {
+  animation: nm-on var(--for) var(--at);
+}
+/* a crumb hops up and out, falls, and lies where it lands (`--drop` rows
+   down) a moment before it's gone */
+.nm-playing .nm-cane-crumb {
+  animation: nm-on 520ms var(--at);
+}
+.nm-playing .nm-cane-crumb-in {
+  animation: nm-cane-fall 520ms var(--at) step-end both;
+}
+@keyframes nm-cane-fall {
+  0% {
+    transform: none;
+  }
+  8% {
+    transform: translate(calc(var(--dx) * 1px), -1px);
+  }
+  16% {
+    transform: translate(calc(var(--dx) * 1px), -2px);
+  }
+  24% {
+    transform: translate(calc(var(--dx) * 2px), -1px);
+  }
+  31% {
+    transform: translate(calc(var(--dx) * 2px), min(var(--drop) * 1px, 1px));
+  }
+  38% {
+    transform: translate(calc(var(--dx) * 2px), min(var(--drop) * 1px, 4px));
+  }
+  45% {
+    transform: translate(calc(var(--dx) * 2px), min(var(--drop) * 1px, 8px));
+  }
+  52% {
+    transform: translate(calc(var(--dx) * 2px), min(var(--drop) * 1px, 13px));
+  }
+  59% {
+    transform: translate(calc(var(--dx) * 2px), min(var(--drop) * 1px, 18px));
+  }
+  66%,
+  100% {
+    transform: translate(calc(var(--dx) * 2px), calc(var(--drop) * 1px));
+  }
+}
