@@ -4,6 +4,7 @@ import { useSyncExternalStore } from "react";
 import { ContributionWord } from "../ContributionName";
 import { getChoice, SERVER_CHOICE, subscribe } from "./devChoice";
 import NameArt from "./NameArt";
+import "./remake/fx.css";
 
 /**
  * The "Hi!" under the desk, which follows the hero name (`HeroName`). In

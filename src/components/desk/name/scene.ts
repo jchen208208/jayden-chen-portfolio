@@ -41,14 +41,16 @@ export type Peeker = {
 
 /** a piece of a hover effect as drawn, with the custom properties its CSS
  *  runs on: `--o` its place in its run, `--n` the run's length */
-export type ScenePiece = FxPiece & { vars: Record<string, number> };
+export type ScenePiece = FxPiece & { vars: Record<string, string | number> };
 /** a letter's hover effect, laid out (`Fx`, `Garnish` in objects2.ts):
  *  custom properties for its slot, the `group` of letters that play it
  *  together, for `ms`, and how many places (`FxPiece.spot`) it picks one
  *  of each time it plays */
 export type SceneFx = {
   name: string;
+  /** pieces over the letter's face, and behind it */
   over: ScenePiece[];
+  under: ScenePiece[];
   vars: Record<string, string | number>;
   play: { group: string; ms: number; spots: number };
 };
@@ -99,7 +101,7 @@ function finish(letters: Omit<SceneLetter, "box">[], width: number, grass: boole
   const out = letters.map((l) => {
     let box: Box = { x: 0, y: 0, w: l.w, h: CAP };
     for (const layer of l.layers) box = grow(box, layer.x, layer.y, layer.rows);
-    for (const p of l.fx?.over ?? []) box = grow(box, p.x, p.y, p.lit);
+    for (const p of [...(l.fx?.under ?? []), ...(l.fx?.over ?? [])]) box = grow(box, p.x, p.y, p.lit);
     if (l.peeker) {
       const { peek } = l.peeker;
       const up = headAt(peek, peek.up);
@@ -150,7 +152,7 @@ function peekerOf(peek: Peek, face: readonly string[]): Peeker {
 const lay = (pieces: readonly FxPiece[] = []): ScenePiece[] =>
   pieces.map((p) => ({
     ...p,
-    vars: { "--o": p.order ?? 0, "--n": pieces.filter((q) => q.kind === p.kind).length },
+    vars: { "--o": p.order ?? 0, "--n": pieces.filter((q) => q.kind === p.kind).length, ...p.vars },
   }));
 
 /** `piece`, with a gap wherever `face` (the letter it's on) has an edge
@@ -179,11 +181,12 @@ function fxOf(chosen: (Candidate | undefined)[], letters: { x: number }[]): (Sce
     return {
       name: fx.name,
       over: lay(fx.over),
+      under: lay(fx.under),
       vars: { "--land": "0ms", "--pour": `${fx.ms}ms` },
       play: {
         group: `fx${i}`,
         ms: fx.ms + fx.back,
-        spots: Math.max(0, ...(fx.over ?? []).map((p) => (p.spot ?? -1) + 1)),
+        spots: Math.max(0, ...[...(fx.under ?? []), ...(fx.over ?? [])].map((p) => (p.spot ?? -1) + 1)),
       },
     };
   });
@@ -204,6 +207,7 @@ function fxOf(chosen: (Candidate | undefined)[], letters: { x: number }[]): (Sce
     out[i] = {
       name: garnish.name,
       over: [],
+      under: [],
       vars: {
         ...vars,
         "--tx": letters[i - 1].x - letters[i].x + piece.x + w / 2,

@@ -5,6 +5,7 @@ import { PROFILE } from "@/lib/site";
 import ContributionName from "../ContributionName";
 import { getChoice, SERVER_CHOICE, subscribe } from "./devChoice";
 import NameArt from "./NameArt";
+import "./remake/fx.css";
 import NameDevPanel from "./NameDevPanel";
 
 /**

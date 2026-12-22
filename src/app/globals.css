@@ -2512,6 +2512,10 @@ body {
 .nm-sprout .nm-slot {
   clip-path: polygon(-300% -400%, 400% -400%, 400% 100%, -300% 100%);
 }
+/* a hover effect can reach below the ground, and well off to the side */
+.nm-sprout .nm-slot.nm-playing {
+  clip-path: none;
+}
 .nm-sprout .nm-letter {
   animation: nm-rise 620ms var(--start) both;
 }

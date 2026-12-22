@@ -1,0 +1,79 @@
+/* the bamboo gate's two hover effects (bambooGate.ts). Both are runs of
+   redrawn pieces: each shows from `--at` for `--for`, `--dx`, `--dy` art px
+   from where it's drawn. Only whole-pixel steps, and no hop: the gate
+   stays still. Its picture's box takes in what's out past the letter's
+   sides, so only the slot, the letter's own box, takes the hover. */
+.nm-name .nm-fx-panda:hover .nm-bob,
+.nm-name .nm-fx-panda.nm-playing .nm-bob,
+.nm-name .nm-fx-bamboo-gust:hover .nm-bob,
+.nm-name .nm-fx-bamboo-gust.nm-playing .nm-bob {
+  animation: none;
+}
+.nm-fx-panda svg,
+.nm-fx-bamboo-gust svg {
+  pointer-events: none;
+}
+/* the leaf that comes off goes by in front of the "i" and the "!" */
+.nm-fx-bamboo-gust.nm-playing {
+  z-index: 2;
+}
+
+.nm-bb-show,
+.nm-bb-out,
+.nm-bb-in,
+.nm-bb-crumb,
+.nm-bb-wind {
+  opacity: 0;
+  transform: translate(calc(var(--dx) * 1px), calc(var(--dy) * 1px));
+}
+.nm-playing .nm-bb-show,
+.nm-playing .nm-bb-out,
+.nm-playing .nm-bb-in,
+.nm-playing .nm-bb-crumb,
+.nm-playing .nm-bb-wind {
+  animation: nm-on var(--for) var(--at);
+}
+/* a leaf on the sprig: there, but for while it's eaten or blown about */
+.nm-playing .nm-bb-leaf {
+  animation: nm-off var(--for) var(--at);
+}
+
+/* the panda slides out from behind the stalk, and back in: its head's
+   width, a pixel at a time, inside its clip */
+.nm-playing .nm-bb-out-in {
+  animation: nm-bb-slide 260ms steps(15, end) var(--at) backwards;
+}
+.nm-playing .nm-bb-in-in {
+  animation: nm-bb-slide 240ms steps(15, start) var(--at) reverse;
+}
+@keyframes nm-bb-slide {
+  from {
+    transform: translateX(15px);
+  }
+  to {
+    transform: none;
+  }
+}
+
+/* a crumb drops 6px from its mouth */
+.nm-playing .nm-bb-crumb-in {
+  animation: nm-bb-drop var(--for) steps(6, end) var(--at);
+}
+@keyframes nm-bb-drop {
+  to {
+    transform: translateY(6px);
+  }
+}
+
+/* a streak of wind crosses from left of the sprig to past the gate */
+.nm-playing .nm-bb-wind-in {
+  animation: nm-bb-blow var(--for) steps(16, end) var(--at);
+}
+@keyframes nm-bb-blow {
+  from {
+    transform: translateX(-16px);
+  }
+  to {
+    transform: translateX(32px);
+  }
+}

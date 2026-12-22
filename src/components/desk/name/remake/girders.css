@@ -1,0 +1,41 @@
+/* the girders: see girders.ts. Everything that moves is redrawn a frame at a
+   time: each frame (`.nm-girder`) shows for `--d` from `--t`, and the parts
+   of the letter it stands in for (`.nm-girder-part`) are gone that long. No
+   hop: the letter stands still. */
+.nm-name .nm-fx-girder-loose:hover .nm-bob,
+.nm-name .nm-fx-girder-weld:hover .nm-bob,
+.nm-name .nm-fx-girder-weld.nm-playing .nm-bob {
+  animation: none;
+}
+/* their picture's box takes in the bolts and sparks, out past the letter:
+   only the slot, the letter's own box, takes the hover */
+.nm-fx-girder-loose svg,
+.nm-fx-girder-weld svg {
+  pointer-events: none;
+}
+.nm-girder {
+  opacity: 0;
+}
+.nm-playing .nm-girder {
+  animation: nm-on var(--d) var(--t);
+}
+.nm-playing .nm-girder-part {
+  animation: nm-off var(--d) var(--t);
+}
+/* the loose beam slams back into its plate (1580ms, `CLUNK`): the letter
+   jolts a pixel */
+.nm-name .nm-fx-girder-loose.nm-playing .nm-bob {
+  animation: nm-girder-clunk 150ms 1580ms step-end;
+}
+@keyframes nm-girder-clunk {
+  0% {
+    transform: translate(var(--npx), 0);
+  }
+  34% {
+    transform: translate(0, var(--npx));
+  }
+  67%,
+  100% {
+    transform: none;
+  }
+}

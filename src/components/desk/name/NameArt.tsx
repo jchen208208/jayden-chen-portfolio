@@ -175,6 +175,9 @@ function Letter({
                 </g>
               </>
             )}
+            {fx?.under.map((p, n) => (
+              <Piece key={n} p={p} away={p.spot !== undefined && p.spot !== spot} />
+            ))}
             {l.layers.map((layer, n) => (
               <g key={n} className={`nm-${layer.kind}`} style={{ "--o": layer.order } as CSSProperties}>
                 <g transform={`translate(${layer.x} ${layer.y})`}>
