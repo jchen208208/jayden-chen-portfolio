@@ -3,9 +3,9 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { PROFILE } from "@/lib/site";
 import { getChoice, SERVER_CHOICE, subscribe } from "../name/devChoice";
-import { DESK_FILL } from "../pixel/palette";
-import { toPaths } from "../sections/pixelArt";
-import { bounceIn, PX, SPRITES, type Frame } from "./ball";
+import { bounceIn, type Frame } from "./ball";
+import BallArt from "./BallArt";
+import TaglineLayouts from "./TaglineLayouts";
 import "./tagline.css";
 
 /**
@@ -24,10 +24,11 @@ export default function HeroTagline() {
   return <DevHeroTagline />;
 }
 
-/** in development, the dev panel's replay (`name/NameDevPanel`) plays this too */
+/** in development, whichever arrangement of the lines is picked on the dev
+ *  panel (`name/NameDevPanel`), holding still */
 function DevHeroTagline() {
-  const { take } = useSyncExternalStore(subscribe, getChoice, () => SERVER_CHOICE);
-  return <Tagline key={take} />;
+  const { tagline } = useSyncExternalStore(subscribe, getChoice, () => SERVER_CHOICE);
+  return <TaglineLayouts layout={tagline} />;
 }
 
 /** when the ball sets off, ms after the first paint */
@@ -37,24 +38,6 @@ const BEAT_MS = 180;
 /** the top line's capitals' top, px from the line's (Chakra Petch at the size
  *  `tagline.css` sets it) */
 const CAP = 6;
-
-function Ball({ sprite }: { sprite: keyof typeof SPRITES }) {
-  const rows = SPRITES[sprite];
-  const w = rows[0].length;
-  return (
-    <svg
-      aria-hidden
-      viewBox={`0 0 ${w} ${rows.length}`}
-      width={w * PX}
-      height={rows.length * PX}
-      shapeRendering="crispEdges"
-    >
-      {toPaths(rows, DESK_FILL).map(({ letter, d }) => (
-        <path key={letter} d={d} fill={DESK_FILL[letter]} />
-      ))}
-    </svg>
-  );
-}
 
 function Tagline() {
   const box = useRef<HTMLDivElement>(null);
@@ -124,7 +107,7 @@ function Tagline() {
         {word === "@" ? (
           <span className="tl-ball">
             <span className="sr-only">@</span>
-            <Ball sprite="up" />
+            <BallArt sprite="up" />
           </span>
         ) : (
           <span className={word === "×" ? "tl-word tl-x" : "tl-word"}>{word}</span>
@@ -138,7 +121,7 @@ function Tagline() {
       <p className="tl-line-2">{line(PROFILE.focus)}</p>
       {flying && (
         <span className="tl-flying" style={{ translate: `${flying.x}px ${flying.y}px` } as CSSProperties}>
-          <Ball sprite={flying.sprite} />
+          <BallArt sprite={flying.sprite} />
         </span>
       )}
     </div>

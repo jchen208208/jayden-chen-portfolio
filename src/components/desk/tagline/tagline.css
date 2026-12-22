@@ -13,12 +13,13 @@
   color: rgb(255 255 255 / 0.92);
 }
 .tl-line-2 {
-  font-size: 1rem;
-  line-height: 1.25rem;
+  margin-top: 0.5rem;
+  font-size: 1.125rem;
+  line-height: 1.375rem;
   font-weight: 500;
   letter-spacing: 0.02em;
   white-space: nowrap;
-  color: rgb(255 255 255 / 0.6);
+  color: rgb(255 255 255 / 0.68);
 }
 .tl-x {
   color: var(--glow);
@@ -76,4 +77,128 @@
   .tl-ball {
     animation: none;
   }
+}
+
+/* ── arrangements on trial (`TaglineLayouts`, dev only), all still ────────── */
+.tll {
+  --line: color-mix(in srgb, var(--glow) 70%, transparent);
+}
+.tll .tl-ball {
+  animation: none;
+}
+.tll-stacked,
+.tll-rules,
+.tll-lockup,
+.tll-branch {
+  width: fit-content;
+}
+.tll-bar {
+  flex: none;
+  width: 2px;
+  background: var(--line);
+}
+
+.tll-ruled {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+}
+.tll-ruled::before,
+.tll-ruled::after {
+  content: "";
+  flex: 1;
+  height: 2px;
+  background: rgb(255 255 255 / 0.22);
+}
+
+/* its letters set the spacing, so the line can't be what sets the width */
+.tll-lockup .tl-line-2 {
+  width: 0;
+  min-width: 100%;
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+.tll-spread {
+  display: flex;
+  justify-content: space-between;
+}
+
+/* a stem from the program, forking to over the middle of each area */
+.tll-fork {
+  position: relative;
+  display: block;
+  height: 10px;
+  margin: 12px 22% 0;
+  border: solid var(--line);
+  border-width: 2px 2px 0;
+}
+.tll-fork::before {
+  content: "";
+  position: absolute;
+  left: calc(50% - 1px);
+  bottom: 100%;
+  width: 2px;
+  height: 8px;
+  background: var(--line);
+}
+.tll-pair {
+  display: grid;
+  grid-template-columns: 44% 44%;
+  justify-content: space-between;
+  text-align: center;
+}
+.tll-branch .tll-pair {
+  margin-top: 0.25rem;
+}
+
+.tll-line,
+.tll-columns {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+}
+.tll-line .tl-line-2,
+.tll-flanks .tl-line-2,
+.tll-columns .tl-line-2 {
+  margin-top: 0;
+}
+.tll-line .tll-bar,
+.tll-flanks .tll-bar {
+  height: 1.25rem;
+}
+
+/* equal sides, so the program stays in the middle, under the name's */
+.tll-flanks {
+  display: grid;
+  grid-template-columns: 1fr auto auto auto 1fr;
+  align-items: center;
+  gap: 1rem;
+}
+.tll-flanks .tl-line-2:first-child {
+  text-align: right;
+}
+.tll-flanks .tl-line-2:last-child {
+  text-align: left;
+}
+
+.tll-columns {
+  gap: 1.25rem;
+}
+.tll-columns p > span:not(.tl-ball) {
+  display: block;
+}
+.tll-columns .tl-line-1 {
+  text-align: right;
+}
+.tll-columns .tl-line-2 {
+  font-size: 1.375rem;
+  line-height: 2rem;
+  text-align: left;
+}
+.tll-columns .tll-bar {
+  align-self: stretch;
+  margin-block: 0.25rem;
 }
