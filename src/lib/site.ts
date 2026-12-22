@@ -13,6 +13,8 @@ import { SPARC_TIMELINE, type TimelineStage } from "@/lib/sparcTimeline";
 import c3mOverview from "@/assets/experience/c3m-overview.webp";
 import findverPhoto from "@/assets/experience/findver.jpeg";
 import hitWithLukeShot from "@/assets/experience/hitwithluke.webp";
+import hitWithLukeOutlineShot from "@/assets/experience/hitwithluke-outline.webp";
+import hitWithLukeRequestShot from "@/assets/experience/hitwithluke-request.webp";
 import itTechnicianPhoto from "@/assets/experience/it-technician.jpeg";
 import privateTutorPhoto from "@/assets/experience/private-tutor.jpeg";
 import spaisLogo from "@/assets/experience/spais-logo.webp";
@@ -817,6 +819,17 @@ export const EXPERIENCE: Role[] = [
     slug: "web-developer",
     project: "Hit with Luke",
     image: hitWithLukeShot,
+    // Luke's address and the client's name, phone and address are blurred dummy
+    // text in the pictures, so no one's details are on the page
+    galleries: [
+      {
+        title: "From outline to bookings",
+        figures: [
+          { image: hitWithLukeOutlineShot, caption: "Luke's outline for the website" },
+          { image: hitWithLukeRequestShot, caption: "A hit request from a client, sent through the site's booking form" },
+        ],
+      },
+    ],
     blurb: "A booking site for a tennis coach's hitting sessions",
     role: "Freelance Web Developer",
     place: "Client: Hit with Luke",
