@@ -294,7 +294,7 @@ export const PROJECTS: Project[] = [
           "Next term we're running a feasibility day at CCCARE, where some of their clients will try the station. We were also recommended to pitch at Velocity, Waterloo's startup incubator, and we'll do that next term too.",
         figures: [
           {
-            // the addresses and the teammates' names are blurred dummy text,
+            // the addresses and the teammates' names are blurred,
             // as in the email above
             image: cSpaceFeasibilityShot,
             caption: "The follow-up from Steve, a director at CCCARE, after the demo",
@@ -833,8 +833,8 @@ export const EXPERIENCE: Role[] = [
     slug: "web-developer",
     project: "Hit with Luke",
     image: hitWithLukeShot,
-    // Luke's address and the client's name, phone and address are blurred dummy
-    // text in the pictures, so no one's details are on the page
+    // Luke's address and the client's name, phone and address are blurred
+    // in the pictures, so no one's details are on the page
     galleries: [
       {
         title: "From outline to bookings",
