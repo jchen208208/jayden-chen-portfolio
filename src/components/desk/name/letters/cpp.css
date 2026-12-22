@@ -1,0 +1,221 @@
+/* the C++: its two pluses lean back, then run a lap anticlockwise round the
+   outside of the C, the right-hand one leading: out to the right, up, over
+   the top, down its left, under it and up its right again. The leader goes
+   up past its place to let the other back into the C's mouth, then drops in
+   after it; each knocks a pixel too far as it lands, flashing pale
+   (`-alt`). Then the whole letter hops: plus one. Each runs the whole effect
+   (`--pour`) on one list of corners, stepping a whole pixel at a time
+   between them. Not the usual hop. */
+.nm-name .nm-fx-plusplus:hover .nm-bob {
+  animation: none;
+}
+.nm-name .nm-fx-plusplus.nm-playing .nm-bob {
+  animation: nm-cpp-hop var(--pour);
+}
+/* only the slot, the letter's own box, takes the hover */
+.nm-fx-plusplus svg {
+  pointer-events: none;
+}
+/* the lap passes in front of the letters either side */
+.nm-fx-plusplus.nm-playing {
+  z-index: 2;
+}
+.nm-playing .nm-cpp-lead {
+  animation: nm-cpp-lead var(--pour);
+}
+.nm-playing .nm-cpp-follow {
+  animation: nm-cpp-follow var(--pour);
+}
+.nm-cpp-lead-alt,
+.nm-cpp-follow-alt {
+  opacity: 0;
+}
+.nm-playing .nm-cpp-follow-alt {
+  animation: nm-on 80ms 1180ms;
+}
+.nm-playing .nm-cpp-lead-alt {
+  animation: nm-on 80ms 1265ms;
+}
+@keyframes nm-cpp-lead {
+  0% {
+    translate: 0 0;
+    animation-timing-function: step-end;
+  }
+  1.8% {
+    translate: -1px 0;
+    animation-timing-function: step-end;
+  }
+  6.1% {
+    translate: 0 0;
+    animation-timing-function: steps(3);
+  }
+  12.7% {
+    translate: 3px -3px;
+    animation-timing-function: steps(7);
+  }
+  16.9% {
+    translate: 3px -10px;
+    animation-timing-function: steps(6);
+  }
+  20.6% {
+    translate: -3px -16px;
+    animation-timing-function: steps(10);
+  }
+  24.9% {
+    translate: -13px -16px;
+    animation-timing-function: steps(6);
+  }
+  28.5% {
+    translate: -19px -10px;
+    animation-timing-function: steps(20);
+  }
+  37% {
+    translate: -19px 10px;
+    animation-timing-function: steps(6);
+  }
+  40.6% {
+    translate: -13px 16px;
+    animation-timing-function: steps(10);
+  }
+  44.8% {
+    translate: -3px 16px;
+    animation-timing-function: steps(6);
+  }
+  48.4% {
+    translate: 3px 10px;
+    animation-timing-function: steps(9);
+  }
+  52.8% {
+    translate: 3px 1px;
+    animation-timing-function: steps(8);
+  }
+  62.4% {
+    translate: 3px -7px;
+    animation-timing-function: step-end;
+  }
+  71.5% {
+    translate: 3px -7px;
+    animation-timing-function: steps(4);
+  }
+  74.2% {
+    translate: 3px -3px;
+    animation-timing-function: steps(4);
+  }
+  76.7% {
+    translate: -1px 1px;
+    animation-timing-function: step-end;
+  }
+  79.1% {
+    translate: 0 0;
+    animation-timing-function: step-end;
+  }
+  100% {
+    translate: 0 0;
+  }
+}
+@keyframes nm-cpp-follow {
+  0% {
+    translate: 0 0;
+    animation-timing-function: step-end;
+  }
+  1.8% {
+    translate: -1px 0;
+    animation-timing-function: step-end;
+  }
+  9.1% {
+    translate: 0 0;
+    animation-timing-function: steps(7);
+  }
+  18.2% {
+    translate: 7px 0;
+    animation-timing-function: steps(3);
+  }
+  20.6% {
+    translate: 10px -3px;
+    animation-timing-function: steps(7);
+  }
+  23.8% {
+    translate: 10px -10px;
+    animation-timing-function: steps(6);
+  }
+  27.5% {
+    translate: 4px -16px;
+    animation-timing-function: steps(10);
+  }
+  31.8% {
+    translate: -6px -16px;
+    animation-timing-function: steps(6);
+  }
+  35.5% {
+    translate: -12px -10px;
+    animation-timing-function: steps(20);
+  }
+  44.1% {
+    translate: -12px 10px;
+    animation-timing-function: steps(6);
+  }
+  47.7% {
+    translate: -6px 16px;
+    animation-timing-function: steps(10);
+  }
+  52.1% {
+    translate: 4px 16px;
+    animation-timing-function: steps(6);
+  }
+  55.7% {
+    translate: 10px 10px;
+    animation-timing-function: steps(7);
+  }
+  58.9% {
+    translate: 10px 3px;
+    animation-timing-function: steps(3);
+  }
+  61.3% {
+    translate: 7px 0;
+    animation-timing-function: steps(8);
+  }
+  71.5% {
+    translate: -1px 0;
+    animation-timing-function: step-end;
+  }
+  73.9% {
+    translate: 0 0;
+    animation-timing-function: step-end;
+  }
+  100% {
+    translate: 0 0;
+  }
+}
+@keyframes nm-cpp-hop {
+  0% {
+    translate: 0 0;
+    animation-timing-function: step-end;
+  }
+  80.3% {
+    translate: 0 calc(1 * var(--npx));
+    animation-timing-function: step-end;
+  }
+  83% {
+    translate: 0 0;
+    animation-timing-function: step-end;
+  }
+  83.9% {
+    translate: 0 calc(-2 * var(--npx));
+    animation-timing-function: step-end;
+  }
+  89.4% {
+    translate: 0 0;
+    animation-timing-function: step-end;
+  }
+  93.3% {
+    translate: 0 calc(-1 * var(--npx));
+    animation-timing-function: step-end;
+  }
+  96.7% {
+    translate: 0 0;
+    animation-timing-function: step-end;
+  }
+  100% {
+    translate: 0 0;
+  }
+}
