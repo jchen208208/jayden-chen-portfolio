@@ -65,6 +65,16 @@ export class Art {
   }
 }
 
+/** a hand-drawn sprite: greys as they are, and a light letter in the light
+ *  over the grey it shows while it's off */
+const OFF: Record<string, string> = { n: "H", v: "H", w: "G", x: "G", y: "S", z: "b" };
+export function sprite(mask: readonly string[]): ObjectArt {
+  return {
+    rows: mask.map((r) => [...r].map((c) => OFF[c] ?? c).join("")),
+    lit: mask.map((r) => [...r].map((c) => (OFF[c] ? c : ".")).join("")),
+  };
+}
+
 /* ── J: soldering iron ─────────────────────────────────────────────────────── */
 
 function solderingIron(): ObjectArt {

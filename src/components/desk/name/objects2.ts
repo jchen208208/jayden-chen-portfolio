@@ -13,8 +13,21 @@
  */
 
 import { CAP } from "./letters";
-import { Art, BLACK, DARK, METAL, type ObjectArt } from "./objects";
+import { Art, BLACK, DARK, METAL, sprite, type ObjectArt } from "./objects";
 import { capsule, ellipse, Grid, minus, poly, rect, ring, union, within, type Shape } from "./raster";
+import { BAMBOO_GATE } from "./remake/bambooGate";
+import { FOUNTAIN_PEN, ICICLE, ROCKET, SCREWDRIVER } from "./remake/bang";
+import { BOOKSHELF } from "./remake/bookshelf";
+import { CANDY_CANE } from "./remake/candyCane";
+import { CHEESE } from "./remake/cheese";
+import { CPP } from "./remake/cpp";
+import { DUMBBELL } from "./remake/dumbbell";
+import { EIFFEL_TOWER } from "./remake/eiffelTower";
+import { GIRDERS } from "./remake/girders";
+import { LEMON_SLICE } from "./remake/lemonSlice";
+import { CANDLE, LOLLIPOP, TENNIS_CAN } from "./remake/letterI";
+import { MARTINI_GLASS } from "./remake/martiniGlass";
+import { PIPES } from "./remake/pipes";
 import type { Critter } from "../sections/critters";
 
 /** a creature hiding in an object and peeking out of it, as the Critters
@@ -72,16 +85,6 @@ export type Candidate = {
    *  (the letter's own box starts after them) */
   hang?: number;
 };
-
-/** a hand-drawn sprite: greys as they are, and a light letter in the light
- *  over the grey it shows while it's off */
-const OFF: Record<string, string> = { v: "H", w: "G", x: "G", y: "S", z: "b" };
-function sprite(mask: readonly string[]): { rows: string[]; lit: string[] } {
-  return {
-    rows: mask.map((r) => [...r].map((c) => OFF[c] ?? c).join("")),
-    lit: mask.map((r) => [...r].map((c) => (OFF[c] ? c : ".")).join("")),
-  };
-}
 
 /* ── J ─────────────────────────────────────────────────────────────────────── */
 
@@ -1002,18 +1005,23 @@ function rocket(): ObjectArt {
 const MARTINI = martiniGlass();
 
 /** each letter of "JAYDEN CHEN" in order: its candidates, the first the
- *  default. An empty list is a letter not drawn yet. */
+ *  default. An empty list is a letter not drawn yet. The first is the
+ *  redrawn one (`remake/`, 2026-12-21); the `-v1` after it is the drawing it
+ *  replaces, kept to compare on the dev panel. */
 export const OBJECTS2: Candidate[][] = [
   [
-    { id: "cane", name: "Candy cane", art: candyCane() },
+    CANDY_CANE,
+    { id: "cane-v1", name: "Candy cane (old)", art: candyCane() },
   ],
   [
-    { id: "eiffel", name: "Eiffel Tower", art: eiffelTower() },
+    EIFFEL_TOWER,
+    { id: "eiffel-v1", name: "Eiffel Tower (old)", art: eiffelTower() },
   ],
   [
+    MARTINI_GLASS,
     {
-      id: "martini",
-      name: "Martini glass",
+      id: "martini-v1",
+      name: "Martini glass (old)",
       art: MARTINI.art,
       // hovered, a straw drops in, it's drunk dry, and it's poured back; a
       // garnish sits jammed down over its rim's right end
@@ -1022,26 +1030,31 @@ export const OBJECTS2: Candidate[][] = [
     },
   ],
   [
-    { id: "lemon", name: "Lemon slice", art: lemonSlice(), garnish: LEMON_GARNISH },
+    LEMON_SLICE,
+    { id: "lemon-v1", name: "Lemon slice (old)", art: lemonSlice(), garnish: LEMON_GARNISH },
   ],
   [
-    { id: "shelf", name: "Wall shelf", art: wallShelf() },
+    BOOKSHELF,
+    { id: "shelf-v1", name: "Wall shelf (old)", art: wallShelf() },
   ],
   [
+    PIPES,
     {
-      id: "pipes",
-      name: "Pipes",
+      id: "pipes-v1",
+      name: "Pipes (old)",
       art: pipes(),
       peek: { critter: GHOST, at: 10, edge: 0, rest: GHOST.rest, up: GHOST.up },
     },
   ],
   [
-    { id: "cpp", name: "C++", art: cpp() },
+    CPP,
+    { id: "cpp-v1", name: "C++ (old)", art: cpp() },
   ],
   [
+    DUMBBELL,
     {
-      id: "dumbbell",
-      name: "Dumbbell",
+      id: "dumbbell-v1",
+      name: "Dumbbell (old)",
       art: dumbbell(),
       // hovered, it grows arms out of its sides, shoving the C and the E
       // out of the way, flexes them twice and puts them away
@@ -1049,31 +1062,45 @@ export const OBJECTS2: Candidate[][] = [
     },
   ],
   [
+    CHEESE,
     {
-      id: "cheese",
-      name: "Cheese",
+      id: "cheese-v1",
+      name: "Cheese (old)",
       art: cheese(),
       // hovered, a mouse climbs up out of one of its holes at random,
       // sniffs, blinks and drops back in
       fx: { name: "mouse", over: mice(), ms: 1250, back: 200 },
     },
   ],
-  [{ id: "girders", name: "Steel beams", art: girders() }],
+  [
+    GIRDERS,
+    { id: "girders-v1", name: "Steel beams (old)", art: girders() },
+  ],
 ];
 
 /** each letter of the "Hi!" under the desk, the same way */
 export const HI_OBJECTS2: Candidate[][] = [
-  [{ id: "bamboo", name: "Bamboo gate", art: bambooGate(), hang: BAMBOO_HANG }],
   [
-    { id: "candle", name: "Candle", art: candle() },
-    { id: "tennis", name: "Tennis-ball can", art: tennisCan() },
-    { id: "lollipop", name: "Lollipop", art: lollipop() },
+    BAMBOO_GATE,
+    { id: "bamboo-v1", name: "Bamboo gate (old)", art: bambooGate(), hang: BAMBOO_HANG },
   ],
   [
-    { id: "screwdriver", name: "Screwdriver", art: screwdriver() },
-    { id: "pen", name: "Fountain pen", art: fountainPen() },
-    { id: "icicle", name: "Icicle", art: icicle() },
-    { id: "rocket", name: "Rocket", art: rocket() },
+    CANDLE,
+    TENNIS_CAN,
+    LOLLIPOP,
+    { id: "candle-v1", name: "Candle (old)", art: candle() },
+    { id: "tennis-v1", name: "Tennis-ball can (old)", art: tennisCan() },
+    { id: "lollipop-v1", name: "Lollipop (old)", art: lollipop() },
+  ],
+  [
+    SCREWDRIVER,
+    FOUNTAIN_PEN,
+    ICICLE,
+    ROCKET,
+    { id: "screwdriver-v1", name: "Screwdriver (old)", art: screwdriver() },
+    { id: "pen-v1", name: "Fountain pen (old)", art: fountainPen() },
+    { id: "icicle-v1", name: "Icicle (old)", art: icicle() },
+    { id: "rocket-v1", name: "Rocket (old)", art: rocket() },
   ],
 ];
 
