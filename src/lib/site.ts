@@ -89,7 +89,12 @@ const STUDY = {
 export const PROFILE = {
   name: "Jayden Chen",
   ...STUDY,
+  /** the study line, on the résumé page */
   tagline: `${STUDY.program} · ${STUDY.school} ${STUDY.classOf}`,
+  /** the same, shorter, under the hero name */
+  studyShort: `${STUDY.program} @ Waterloo`,
+  /** the hero's subtitle, under that */
+  focus: "AI Research × Embedded Systems",
   email: "jaydenccan11@gmail.com",
   githubUser: "jchen208208",
   github: "https://github.com/jchen208208",

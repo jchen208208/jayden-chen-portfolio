@@ -2,6 +2,7 @@ import Link from "next/link";
 import { PROFILE } from "@/lib/site";
 import { Icon, iconMaskImage } from "@/components/site/icons";
 import HeroName from "./name/HeroName";
+import HeroTagline from "./tagline/HeroTagline";
 
 /** the hover sweep: dark, mid, then pale amber (see `.sweep-bar`) */
 const SWEEP_BARS = [
@@ -41,7 +42,7 @@ function SweepBars() {
 }
 
 /**
- * The title card: name, tagline, résumé, socials. This is the site's only
+ * The title card: name, study line, what he does, résumé, socials. This is the site's only
  * contact surface — there is no separate contact section.
  */
 export default function Hero() {
@@ -54,13 +55,11 @@ export default function Hero() {
       {/* the name — the contribution squares, or in development whichever
           design is on trial (`name/HeroName`) */}
       <HeroName />
-      {/* letter-spacing trails the last letter too, so the same space up
-          front (`pl`) keeps the letters themselves centred under the name */}
-      <p className="mt-8 pl-[0.3em] font-mono text-sm uppercase tracking-[0.3em] text-white/65 sm:text-base">
-        {PROFILE.tagline}
-      </p>
+      {/* where he studies and what he does — in development, the latter in
+          whichever style is on trial */}
+      <HeroTagline />
 
-      <div className="mt-7 flex items-center gap-4">
+      <div className="mt-3 flex items-center gap-4">
         <a
           href={PROFILE.github}
           target="_blank"
