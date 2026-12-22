@@ -844,16 +844,17 @@ export const EXPERIENCE: Role[] = [
         ],
       },
     ],
-    blurb: "A booking site for a tennis coach's hitting sessions",
+    blurb: "Websites for a tennis coach and an MMA gym",
     role: "Freelance Web Developer",
-    place: "Client: Hit with Luke",
+    place: "Clients: Hit with Luke and Team RUFF Training Center",
     start: "Oct 2026",
     end: "Present",
     stack: ["Next.js", "React", "TypeScript", "Tailwind CSS", "Resend"],
-    // TODO — user: confirm these, drafted from the client-website-1 repo
+    // the first is the user's own line. TODO — user: confirm the second,
+    // drafted from the client-website-1 repo
     bullets: [
-      "Designed and built hitwithluke.com, a tennis coach's booking site, in Next.js and Tailwind CSS.",
-      "Wired the booking form to email the coach through Resend, so every request reaches his phone with the visitor's details and preferred time.",
+      "Built sites for a tennis coach (hitwithluke.com) and an MMA gym (teamrufftrainingcenter.com), landing the coach 3 clients in 2 months.",
+      "Built the coach's site in Next.js and Tailwind CSS, with a booking form that emails him through Resend, so every request reaches his phone with the visitor's details and preferred time.",
     ],
     link: "https://hitwithluke.com",
   },
