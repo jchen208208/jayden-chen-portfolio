@@ -1,0 +1,24 @@
+/* the candle: its flame shivers, bends over to the right and is blown out;
+   the wick's tip glows and cools while a curl of smoke winds up off it and
+   comes apart; then a spark, and the flame's back, flaring up too big before
+   it settles. All of it redrawn frames, each on for `--for` from `--at`
+   (candle.ts); the resting flame's off till the last of them's done, 480ms
+   into being lit again. No hop: it stands still to be blown out. */
+.nm-name .nm-fx-snuff:hover .nm-bob,
+.nm-name .nm-fx-snuff.nm-playing .nm-bob {
+  animation: none;
+}
+/* its picture's box takes in the smoke and the blown flame, out past the
+   letter's own: only the slot takes the hover */
+.nm-fx-snuff svg {
+  pointer-events: none;
+}
+.nm-playing .nm-candle-flame {
+  animation: nm-off calc(var(--pour) + 480ms);
+}
+.nm-candle-frame {
+  opacity: 0;
+}
+.nm-playing .nm-candle-frame {
+  animation: nm-on var(--for) var(--at);
+}

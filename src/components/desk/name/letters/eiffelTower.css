@@ -1,0 +1,18 @@
+/* the Eiffel Tower (eiffelTower.ts). Its fireworks are a run of drawings,
+   each on for its own moment: `--at` when it comes on, `--for` how long.
+   No hop: the tower stays still. */
+.nm-name .nm-fx-eif-fireworks:hover .nm-bob,
+.nm-name .nm-fx-eif-fireworks.nm-playing .nm-bob {
+  animation: none;
+}
+/* the bursts reach out over the letters beside it: only the
+   slot, the letter's own box, takes the hover */
+.nm-fx-eif-fireworks svg {
+  pointer-events: none;
+}
+.nm-eif-boom {
+  opacity: 0;
+}
+.nm-playing .nm-eif-boom {
+  animation: nm-on var(--for) var(--at);
+}

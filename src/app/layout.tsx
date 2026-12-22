@@ -5,8 +5,8 @@ import { THEME_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
 // Chakra Petch (SIL OFL — free for commercial use) — the title face: section
-// and card titles, the résumé button. The hero name is not text but squares
-// (`ContributionName`).
+// and card titles, the résumé button. The hero name is not text but pixel
+// art (`NameArt`).
 const chakraPetch = Chakra_Petch({
   variable: "--font-chakra",
   subsets: ["latin"],

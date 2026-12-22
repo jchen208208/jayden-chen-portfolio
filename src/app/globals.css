@@ -2437,3 +2437,540 @@ body {
     animation: none;
   }
 }
+
+/* ── the hero name and the "Hi!" (`desk/name/`) ──────────────────────────────
+   One SVG per letter (`NameArt`), `--npx` screen px to an art pixel. Each
+   letter's slot carries `--start` (when it starts coming in) and `--at` (when
+   it has settled), which its light plays off. Transforms pivot on a letter's
+   foot, so a squash keeps it standing on the ground. */
+.nm-name {
+  position: relative;
+  display: block;
+  margin-inline: auto;
+}
+.nm-row {
+  position: absolute;
+  inset-inline: 0;
+}
+.nm-slot {
+  position: absolute;
+  top: 0;
+  z-index: 1;
+}
+.nm-letter,
+.nm-bob {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 100%;
+}
+.nm-bob svg {
+  position: absolute;
+  max-width: none;
+}
+
+/* hover: a little hop, and a creature pops up and hooks its paws on */
+.nm-slot:hover {
+  --lit: 1;
+}
+.nm-slot:hover .nm-bob {
+  animation: nm-bob 460ms;
+}
+@keyframes nm-bob {
+  0% {
+    transform: none;
+    animation-timing-function: ease-out;
+  }
+  14% {
+    transform: scale(1.08, 0.9);
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1);
+  }
+  44% {
+    transform: translateY(-16%) scale(0.95, 1.06);
+    animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.5);
+  }
+  70% {
+    transform: scale(1.07, 0.93);
+    animation-timing-function: ease-out;
+  }
+  100% {
+    transform: none;
+  }
+}
+
+/* hop: each letter drops in from up and to the right, tumbling a little,
+   lands with a squash, bounces once more and settles. Across and down are
+   two animations so the drop curves rather than sliding in a line. */
+.nm-letter {
+  animation:
+    nm-hop-x 880ms var(--start) both,
+    nm-hop-y 880ms var(--start) both;
+}
+@keyframes nm-hop-x {
+  0% {
+    transform: translateX(80%) rotate(16deg);
+    opacity: 0;
+    animation-timing-function: cubic-bezier(0.25, 0.4, 0.5, 1);
+  }
+  8% {
+    opacity: 1;
+  }
+  40% {
+    transform: translateX(0) rotate(-3deg);
+    animation-timing-function: ease-out;
+  }
+  52% {
+    transform: rotate(0deg);
+  }
+  64% {
+    transform: rotate(3deg);
+  }
+  78% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes nm-hop-y {
+  0% {
+    translate: 0 -160%;
+    scale: 0.94 1.08;
+    animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6);
+  }
+  40% {
+    translate: 0 0;
+    scale: 1.22 0.76;
+    animation-timing-function: cubic-bezier(0.15, 0.6, 0.4, 1);
+  }
+  47% {
+    translate: 0 0;
+    scale: 1.08 0.9;
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1);
+  }
+  63% {
+    translate: 0 -30%;
+    scale: 0.93 1.08;
+    animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.5);
+  }
+  79% {
+    translate: 0 0;
+    scale: 1.12 0.87;
+    animation-timing-function: ease-out;
+  }
+  90% {
+    scale: 0.98 1.02;
+  }
+  100% {
+    translate: 0 0;
+    scale: 1 1;
+  }
+}
+
+/* each letter's light switches on as it settles, with a flicker */
+.nm-lit {
+  animation: nm-switch 460ms calc(var(--at) + 60ms) step-end both;
+}
+@keyframes nm-switch {
+  0% {
+    opacity: 0;
+  }
+  22% {
+    opacity: 1;
+  }
+  36% {
+    opacity: 0;
+  }
+  52% {
+    opacity: 0.6;
+  }
+  68%,
+  100% {
+    opacity: 1;
+  }
+}
+
+/* the ghost in the pipes: as its letter settles it rises a pixel at a time
+   till its eyes are over the edge; lit it pops right up and its paws drop
+   onto the edge, as on the Experience pictures (`.px-head`). The entrance
+   fills only backwards, so once it's played the hover's transition has the
+   head. */
+.nm-head {
+  --shown: calc(var(--rest) + var(--rise) * var(--lit, 0));
+  translate: 0 calc(var(--shown) * -1px);
+  transition: translate calc(150ms + var(--lit, 0) * 90ms) steps(var(--rise), end)
+    calc((1 - var(--lit, 0)) * 60ms);
+  animation: nm-peek 460ms calc(var(--at) + 80ms) steps(var(--rest), end) backwards;
+}
+@keyframes nm-peek {
+  from {
+    translate: 0 0;
+  }
+}
+.nm-paws {
+  opacity: var(--lit, 0);
+  translate: 0 calc((1 - var(--lit, 0)) * -1px);
+  transition:
+    opacity 0s linear calc(var(--lit, 0) * 240ms),
+    translate 0s linear calc(var(--lit, 0) * 330ms);
+}
+
+/* a letter's own hover effect (`Fx` in name/art.ts). A hover
+   starts it and it plays out — `.nm-playing` on its slot, and on its
+   garnish's, till it's done. The slot carries its clock: `--land`, when a
+   garnish has landed and the effect itself starts, and `--pour`, when it
+   starts putting itself back. Each piece over the letter has `--o`, its
+   place in its run, and `--n`, the run's length. The ms here match the
+   `Fx`es' and `Garnish`es'. */
+@keyframes nm-off {
+  from,
+  to {
+    opacity: 0;
+  }
+}
+@keyframes nm-on {
+  from,
+  to {
+    opacity: 1;
+  }
+}
+
+/* the martini: a straw drops in from the upper left, sliding down its own
+   length; it's drunk dry a row at a time from the top, the drink's surface
+   going down with it; then the straw's pulled out and it's poured back from
+   the bottom up. A row's gone from its turn till it's poured back, and its
+   surface (`-alt`) shows from the row over it going till that one's back.
+   No hop: the glass stays still to be drunk from. */
+.nm-fx-sip:hover .nm-bob,
+.nm-fx-sip.nm-playing .nm-bob {
+  animation: none;
+}
+.nm-sip {
+  --gone: calc(var(--land) + 300ms + var(--o) * 90ms);
+  --back: calc(var(--pour) + (var(--n) - 1 - var(--o)) * 50ms);
+}
+.nm-playing .nm-sip {
+  animation: nm-off calc(var(--back) - var(--gone)) var(--gone);
+}
+.nm-sip-alt {
+  opacity: 0;
+}
+.nm-playing .nm-sip-alt {
+  animation: nm-on calc(var(--back) - var(--gone) + 140ms) calc(var(--gone) - 90ms);
+}
+.nm-straw {
+  opacity: 0;
+}
+.nm-playing .nm-straw {
+  animation:
+    nm-on calc(var(--pour) - var(--land) + 260ms) var(--land),
+    nm-straw-drop 300ms var(--land),
+    nm-straw-lift 260ms var(--pour) forwards;
+}
+@keyframes nm-straw-drop {
+  0% {
+    opacity: 0;
+    transform: translate(-4px, -8px);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.5);
+  }
+  25% {
+    opacity: 1;
+  }
+  70% {
+    transform: translate(0.5px, 1px);
+    animation-timing-function: ease-out;
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes nm-straw-lift {
+  0% {
+    opacity: 1;
+    transform: none;
+    animation-timing-function: cubic-bezier(0.3, 0, 0.7, 1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-4px, -8px);
+  }
+}
+
+/* the lemon: it shrinks and pops over onto the martini's rim, turning a
+   quarter anticlockwise on the way so its cut edge faces down — `--tx`,
+   `--ty` art px away and `--s` its size, turning on its cut edge's middle
+   — and a small copy of it drawn on the glass (`.nm-perched`, the glass's
+   edge cutting into it) sits jammed down over the rim while the glass is
+   drunk; as it's poured back, the slice flies home, turning back and
+   growing. */
+.nm-fx-garnish.nm-playing .nm-bob {
+  transform-origin: 0 50%;
+  animation:
+    nm-toss var(--land) both,
+    nm-off calc(var(--pour) - var(--land)) var(--land),
+    nm-home 450ms var(--pour) forwards;
+}
+@keyframes nm-toss {
+  0% {
+    transform: none;
+    animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1);
+  }
+  45% {
+    transform: translate(calc(var(--tx) * 0.4 * var(--npx)), calc((var(--ty) - 10) * var(--npx)))
+      rotate(-50deg) scale(0.6);
+    animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.6);
+  }
+  100% {
+    transform: translate(calc(var(--tx) * var(--npx)), calc(var(--ty) * var(--npx))) rotate(-90deg)
+      scale(var(--s));
+  }
+}
+@keyframes nm-home {
+  0% {
+    transform: translate(calc(var(--tx) * var(--npx)), calc(var(--ty) * var(--npx))) rotate(-90deg)
+      scale(var(--s));
+    animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1);
+  }
+  55% {
+    transform: translate(calc(var(--tx) * 0.6 * var(--npx)), calc((var(--ty) - 10) * var(--npx)))
+      rotate(-40deg) scale(0.6);
+    animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.6);
+  }
+  100% {
+    transform: none;
+  }
+}
+.nm-perched {
+  opacity: 0;
+}
+.nm-playing .nm-perched {
+  animation: nm-on calc(var(--pour) - var(--land)) var(--land);
+}
+/* jammed on: it's pushed down over the rim, squashes and settles */
+.nm-perched-in {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+.nm-playing .nm-perched-in {
+  animation: nm-jam 340ms var(--land);
+}
+@keyframes nm-jam {
+  0% {
+    transform: translateY(-1.5px) scale(0.95, 1.1);
+  }
+  35% {
+    transform: translateY(0.5px) scale(1.12, 0.86);
+  }
+  70% {
+    transform: scale(0.97, 1.03);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+/* the dumbbell: an arm pops out of each side, growing from its shoulder,
+   and shoves the letter on that side out of its way (the C, and the E with
+   the N behind it); it flexes twice — the biceps bunching up (`-alt`) and
+   the arm jerking up a pixel — then the arms go back in and the letters
+   slide home. No hop: it stands still to flex. The shove can't read the
+   slot's `--pour` (the letters are its siblings), so its 1450ms is the
+   Fx's ms + back. */
+.nm-fx-flex:hover .nm-bob,
+.nm-fx-flex.nm-playing .nm-bob {
+  animation: none;
+}
+/* its picture's box takes in the arms, out over the C and the E: only the
+   slot itself, the letter's own box, takes the hover */
+.nm-fx-flex svg {
+  pointer-events: none;
+}
+.nm-arm {
+  opacity: 0;
+}
+.nm-playing .nm-arm {
+  animation:
+    nm-on calc(var(--pour) + 300ms),
+    nm-arm-jerk 400ms 330ms 2;
+}
+@keyframes nm-arm-jerk {
+  0%,
+  78%,
+  100% {
+    transform: none;
+    animation-timing-function: step-end;
+  }
+  18% {
+    transform: translateY(-1px);
+    animation-timing-function: step-end;
+  }
+}
+.nm-arm-in {
+  transform-box: fill-box;
+  /* the shoulder: the left arm's right end, the right arm's left */
+  transform-origin: calc(100% - var(--o) * 100%) 80%;
+}
+.nm-playing .nm-arm-in {
+  animation:
+    nm-arm-pop 300ms both,
+    nm-arm-tuck 300ms var(--pour) forwards;
+}
+@keyframes nm-arm-pop {
+  0% {
+    transform: scale(0);
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1);
+  }
+  55% {
+    transform: scale(1.18, 1.1);
+    animation-timing-function: ease-in-out;
+  }
+  78% {
+    transform: scale(0.94, 0.97);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes nm-arm-tuck {
+  0% {
+    transform: none;
+    animation-timing-function: ease-out;
+  }
+  25% {
+    transform: scale(1.08);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6);
+  }
+  100% {
+    transform: scale(0);
+  }
+}
+.nm-arm-alt {
+  opacity: 0;
+}
+.nm-playing .nm-arm-alt {
+  animation: nm-arm-flex 400ms 330ms 2;
+}
+@keyframes nm-arm-flex {
+  0%,
+  78%,
+  100% {
+    opacity: 0;
+    animation-timing-function: step-end;
+  }
+  18% {
+    opacity: 1;
+    animation-timing-function: step-end;
+  }
+}
+.nm-slot:has(+ .nm-fx-flex.nm-playing) {
+  --way: -1;
+  animation: nm-shove 1450ms;
+}
+.nm-fx-flex.nm-playing ~ .nm-slot {
+  --way: 1;
+  animation: nm-shove 1450ms;
+}
+@keyframes nm-shove {
+  0% {
+    translate: 0;
+    animation-timing-function: cubic-bezier(0.3, 0.6, 0.5, 1);
+  }
+  15% {
+    translate: calc(var(--way) * 8 * var(--npx));
+    animation-timing-function: ease-in-out;
+  }
+  24%,
+  79% {
+    translate: calc(var(--way) * 7 * var(--npx));
+    animation-timing-function: cubic-bezier(0.4, 0, 0.6, 1);
+  }
+  100% {
+    translate: 0;
+  }
+}
+
+/* a piece in a place its effect didn't pick this time (`FxPiece.spot`) */
+.nm-away {
+  display: none;
+}
+
+/* the cheese: a mouse climbs up out of one of its holes — a different one
+   each time, picked at random — a pixel at a time, as the ghost does, out
+   of the clip at the hole's bottom edge, and pops a pixel past; sniffs
+   (two quick hops), blinks (`-alt`), and drops back in. Only whole-pixel
+   steps — scaling it blurred it. No hop: the cheese stays still. */
+.nm-fx-mouse:hover .nm-bob,
+.nm-fx-mouse.nm-playing .nm-bob {
+  animation: none;
+}
+/* its picture's box takes in the mouse, out past the letter's sides: only
+   the slot, the letter's own box, takes the hover */
+.nm-fx-mouse svg {
+  pointer-events: none;
+}
+.nm-mouse {
+  opacity: 0;
+}
+.nm-playing .nm-mouse {
+  animation:
+    nm-on calc(var(--pour) + 200ms),
+    nm-mouse-sniff 300ms 420ms;
+}
+@keyframes nm-mouse-sniff {
+  0%,
+  30%,
+  60%,
+  100% {
+    translate: 0 0;
+    animation-timing-function: step-end;
+  }
+  15%,
+  45% {
+    translate: 0 -1px;
+    animation-timing-function: step-end;
+  }
+}
+/* up its whole height (9 rows) and a row past, then back down to rest;
+   down again its height as it's put back */
+.nm-playing .nm-mouse-in {
+  animation:
+    nm-mouse-up 260ms both,
+    nm-mouse-down 180ms var(--pour) forwards;
+}
+@keyframes nm-mouse-up {
+  0% {
+    translate: 0 9px;
+    animation-timing-function: steps(10, end);
+  }
+  75% {
+    translate: 0 -1px;
+    animation-timing-function: steps(1, end);
+  }
+  100% {
+    translate: 0 0;
+  }
+}
+@keyframes nm-mouse-down {
+  0% {
+    translate: 0 0;
+    animation-timing-function: steps(9, end);
+  }
+  100% {
+    translate: 0 9px;
+  }
+}
+.nm-mouse-alt {
+  opacity: 0;
+}
+.nm-playing .nm-mouse-alt {
+  animation: nm-on 120ms 860ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nm-name *,
+  .nm-name *::before {
+    animation: none !important;
+    transition: none !important;
+  }
+}
