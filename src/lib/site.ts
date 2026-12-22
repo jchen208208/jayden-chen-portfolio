@@ -41,6 +41,7 @@ import catapultStoppedShot from "@/assets/projects/catapult-stopped.webp";
 import catapultTitleShot from "@/assets/projects/catapult-title.webp";
 import cSpaceEmailShot from "@/assets/projects/c-space-email.webp";
 import cSpaceExteriorPhoto from "@/assets/projects/c-space-exterior.webp";
+import cSpaceFeasibilityShot from "@/assets/projects/c-space-feasibility.webp";
 import cSpaceInteriorPhoto from "@/assets/projects/c-space-interior.webp";
 import orchestratorCardShot from "@/assets/projects/orchestrator-card.webp";
 import orchestratorStartShot from "@/assets/projects/orchestrator-start.webp";
@@ -272,18 +273,31 @@ export const PROJECTS: Project[] = [
     // the station's face, cut to the window's 344:238 from the user's photo
     image: cSpaceExteriorPhoto,
     abstract:
-      "C-Space replaces the paper exercise logs at CCCARE, which runs supervised exercise programs for older adults, including people with cancer. Each participant taps an RFID card at a station, sees their next exercise with the sets, reps and load their plan calls for, and logs what they actually did, one set at a time. Staff use a web app to see each participant's history, edit their plans, and get flags when it's time to raise a load or bring in new exercises. We built it as a team for ECE 198 at Waterloo. Out of the whole first-year ECE class of 2031, about 360 students, Prof. Saini picked our project for CCCARE's clinical exercise team to see. I built the staff app and the REST API the station talks to.",
+      "C-Space replaces the paper exercise logs at CCCARE, which runs supervised exercise programs for older adults, including people with cancer. Each participant taps an RFID card at a station, sees their next exercise with the sets, reps and load their plan calls for, and logs what they actually did, one set at a time. Staff use a web app to see each participant's history, edit their plans, and get flags when it's time to raise a load or bring in new exercises. We built it as a team for ECE 198 at Waterloo. Out of the whole first-year ECE class of 2031, about 360 students, four teams were picked to demo to two of CCCARE's directors, and ours was the only one they selected. Next term we're testing it at CCCARE and pitching it at Velocity. I built the staff app and the REST API the station talks to.",
     galleries: [
       {
-        title: "Chosen for CCCARE",
+        title: "The demo",
         intro:
-          "Out of the whole first-year ECE class of 2031, about 360 students, ours was the project picked for CCCARE's team to see.",
+          "Four teams out of the whole first-year ECE class of 2031, about 360 students, were picked to demo to two of CCCARE's directors. Ours was the only one they selected. They told us they liked our project the most, and that it was the most realistic and the most practical of the four.",
         figures: [
           {
             // the names before "@uwaterloo.ca" are blurred dummy text, so no
             // one's address is on the page
             image: cSpaceEmailShot,
-            caption: "The email",
+            caption: "The email picking us for the demo",
+          },
+        ],
+      },
+      {
+        title: "What's next",
+        intro:
+          "Next term we're running a feasibility day at CCCARE, where some of their clients will try the station. We were also recommended to pitch at Velocity, Waterloo's startup incubator, and we'll do that next term too.",
+        figures: [
+          {
+            // the addresses and the teammates' names are blurred dummy text,
+            // as in the email above
+            image: cSpaceFeasibilityShot,
+            caption: "The follow-up from Steve, a director at CCCARE, after the demo",
           },
         ],
       },
