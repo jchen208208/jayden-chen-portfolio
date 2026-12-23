@@ -1,6 +1,6 @@
-/* What visitors leave, beside the page's sign-off (`Souvenir`): a collage
-   (`collage/`) with a camera in it, some of what's been left stuck up, and
-   the rest in a pile.
+/* What visitors leave, beside the page's sign-off (`Souvenir`): a wall and
+   its shelf (`wall/`), with a camera to leave a photo or a note by, and a pile
+   of what's been left.
 
    It's to the right of the sign-off's words, its foot level with theirs, and
    reaches a little past the end of the desk's floor. Only where there's room
@@ -64,6 +64,7 @@
   z-index: 9;
   width: 184px;
   height: 31px;
+  rotate: -1deg;
   background:
     linear-gradient(to bottom, rgb(255 255 255 / 0.28), transparent 30% 78%, rgb(0 0 0 / 0.1)),
     var(--glow);
@@ -260,6 +261,10 @@
   overflow: hidden;
   font-size: calc(var(--size, 16) * var(--u));
   line-height: 1;
+}
+/* with no date over it, what's said is in the middle */
+.sv-note > p:first-child {
+  align-content: center;
 }
 .sv-note :is(b, input) {
   padding-right: calc(2 * var(--u));
@@ -545,6 +550,12 @@
 }
 .sv-again:hover {
   color: var(--glow);
+}
+.sv-after {
+  max-width: 310px;
+  margin-top: 12px;
+  color: rgb(255 255 255 / 0.6);
+  font-size: 1.125rem;
 }
 .sv-error {
   max-width: 310px;

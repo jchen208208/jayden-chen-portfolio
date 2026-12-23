@@ -1,7 +1,7 @@
 "use client";
 
 import { useLayoutEffect, useRef, useState, type ComponentProps, type CSSProperties } from "react";
-import { lengthOf, MESSAGE_MAX, NAME_MAX, type Souvenir } from "@/lib/souvenirs/types";
+import { lengthOf, MESSAGE_MAX, NAME_MAX, type Draft } from "@/lib/souvenirs/types";
 import { Send } from "./Card";
 import { dayOf } from "./when";
 
@@ -43,11 +43,11 @@ function useFit<T extends HTMLElement>(writing: string) {
 export const nameSize = (name: string) => ({ "--name": Math.min(15, 215 / lengthOf(name)) }) as CSSProperties;
 
 /** a sticky note, as it was written */
-export default function Note({ of: s, className = "", ...rest }: { of: Souvenir } & ComponentProps<"div">) {
+export default function Note({ of: s, className = "", ...rest }: { of: Draft & { at?: string } } & ComponentProps<"div">) {
   const said = useFit<HTMLParagraphElement>(s.message);
   return (
     <div aria-hidden className={`sv-note ${className}`} {...rest}>
-      <time>{dayOf(new Date(s.at))}</time>
+      {s.at && <time>{dayOf(new Date(s.at))}</time>}
       <p ref={said}>{s.message}</p>
       <b style={nameSize(s.name)}>{s.name}</b>
     </div>

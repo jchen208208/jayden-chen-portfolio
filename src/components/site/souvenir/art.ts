@@ -1,13 +1,13 @@
 /**
- * How the collage's things are drawn, and the one there always is: an instant
+ * How the wall's things are drawn, and the one there always is: an instant
  * camera, leaning to its left. What's turned is turned as it's drawn, not
  * after, so every pixel's still on the grid. In the desk's letters
  * (`desk/pixel/palette`).
  */
 
+import { Grid } from "@/components/desk/pixel/grid";
 import { DESK_FILL } from "@/components/desk/pixel/palette";
 import { toPaths, type Stroke } from "@/components/desk/sections/pixelArt";
-import { Grid } from "../footer/cast/grid";
 
 /** screen px per art pixel: the footer's machine, just under it, is drawn at
  *  this too (`footer/capsule/MachineCanvas`) */
@@ -29,15 +29,6 @@ export const disc =
   (x: number, y: number, r: number): Inside =>
   (u, v) =>
     (u - x) ** 2 + (v - y) ** 2 <= r * r;
-
-/** from one point to another, as thick (either side) as `r`, going to `s` */
-export const bar =
-  (x1: number, y1: number, x2: number, y2: number, r: number, s = r): Inside =>
-  (u, v) => {
-    const [dx, dy] = [x2 - x1, y2 - y1];
-    const t = Math.max(0, Math.min(1, ((u - x1) * dx + (v - y1) * dy) / (dx * dx + dy * dy)));
-    return Math.hypot(u - x1 - t * dx, v - y1 - t * dy) <= r + (s - r) * t;
-  };
 
 /** something `w` × `h` turned `deg` clockwise about the middle of a grid:
  *  `part` draws a shape given in its own, unturned, pixels */

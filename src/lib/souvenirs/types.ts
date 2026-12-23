@@ -12,6 +12,8 @@ export type Kind = (typeof KINDS)[number];
 export type Draft = { kind: Kind; name: string; message: string; data: string };
 /** what's kept: `at` is the server's clock, ISO */
 export type Souvenir = Draft & { id: string; at: string };
+/** `up` once it's there for everyone to see */
+export type Kept = Souvenir & { up: boolean };
 
 export const NAME_MAX = 20;
 export const MESSAGE_MAX = 100;

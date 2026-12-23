@@ -7,7 +7,7 @@
  */
 
 import { Actor, actorAt, perform, shuffled } from "../cast/actor";
-import { drawDigits } from "../cast/grid";
+import { drawDigits } from "./digits";
 import { drawSprite, frameAt, NAMES, type Cast, type Name } from "../cast/sprites";
 import { BACK, CAPSULES, COUNTER, DECK, front, GLOBE, KNOB, KNOBS, LAMPS, MACHINE_W, PILE, PLATE, R } from "./machineArt";
 

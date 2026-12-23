@@ -1,17 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState, type ComponentType } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { parse, type Kind, type Souvenir } from "@/lib/souvenirs/types";
 import Card from "./Card";
-import { DEV, useChoice, type Design, type Fill } from "./choice";
-import Burst from "./collage/Burst";
-import { LEAVE, type CollageProps } from "./collage/Collage";
-import Wall from "./collage/Wall";
 import { NoteForm } from "./Note";
 import PhotoForm from "./PhotoForm";
-
-const COLLAGE: Record<Design, ComponentType<CollageProps>> = { wall: Wall, burst: Burst };
+import Wall, { LEAVE } from "./wall/Wall";
 
 /** what can be left */
 const KINDS: readonly (readonly [Kind, string])[] = [
@@ -20,40 +15,40 @@ const KINDS: readonly (readonly [Kind, string])[] = [
 ];
 const UNSENT = "That didn't send. Try again?";
 
+/** how long (ms) to wait to hear what's been left before showing the wall
+ *  without it */
+const PATIENCE = 6000;
+
 /** what's been left, newest first; null until it's known */
-function useSouvenirs(fill: Fill) {
-  const [kept, setKept] = useState<Souvenir[] | null>(null);
-  const [extra, setExtra] = useState<Souvenir[] | null>(null);
+function useSouvenirs() {
+  const [items, setItems] = useState<Souvenir[] | null>(null);
   useEffect(() => {
     const stop = new AbortController();
+    const late = window.setTimeout(() => setItems((all) => all ?? []), PATIENCE);
     fetch("/api/souvenirs", { signal: stop.signal })
       .then((r) => (r.ok ? (r.json() as Promise<Souvenir[]>) : []))
       .catch(() => [])
-      .then((all) => stop.signal.aborted || setKept(all));
-    return () => stop.abort();
-  }, []);
-  useEffect(() => {
-    let gone = false;
-    // spelt out, so a build leaves them out altogether
-    if (process.env.NODE_ENV === "development") void import("./samples").then(({ samples }) => gone || setExtra(samples(fill, Date.now())));
+      .then((all) => {
+        if (stop.signal.aborted) return;
+        window.clearTimeout(late);
+        // with any that's been left while it was asking
+        setItems((mine) => [...(mine ?? []), ...all.filter((s) => !mine?.some((m) => m.id === s.id))]);
+      });
     return () => {
-      gone = true;
+      stop.abort();
+      window.clearTimeout(late);
     };
-  }, [fill]);
-
-  const ready = kept && (!DEV || extra);
-  const items = ready ? [...kept, ...(extra ?? [])].sort((a, b) => b.at.localeCompare(a.at)) : null;
-  return { items, add: (s: Souvenir) => setKept((all) => [s, ...(all ?? [])]) };
+  }, []);
+  return { items, add: (s: Souvenir) => setItems((all) => [s, ...(all ?? [])]) };
 }
 
 /**
- * The spot beside the sign-off: the collage, the form it opens, for a photo or
+ * The spot beside the sign-off: the wall, the form it opens, for a photo or
  * a note, and sending off what's made in it.
  */
 export default function Spot() {
   const reduced = usePrefersReducedMotion();
-  const { collage, fill } = useChoice();
-  const { items, add } = useSouvenirs(fill);
+  const { items, add } = useSouvenirs();
   const [open, setOpen] = useState(false);
   /** what's being made in it */
   const [making, setMaking] = useState<Kind>("photo");
@@ -64,7 +59,6 @@ export default function Spot() {
   const box = useRef<HTMLDivElement>(null);
 
   if (!items) return null;
-  const On = COLLAGE[collage];
 
   const start = () => {
     setError(null);
@@ -93,7 +87,7 @@ export default function Spot() {
 
   return (
     <div ref={box} className="sv-box">
-      <On items={items} fresh={fresh} played={() => setFresh(null)} reduced={reduced} leave={start} />
+      <Wall items={items} fresh={fresh} played={() => setFresh(null)} reduced={reduced} leave={start} />
       <p aria-live="polite" className="sr-only">
         {said}
       </p>
@@ -107,6 +101,7 @@ export default function Spot() {
             ))}
           </div>
           {making === "note" ? <NoteForm busy={busy} /> : <PhotoForm busy={busy} />}
+          <p className="sv-after">I check each one before it goes up.</p>
         </Card>
       )}
     </div>

@@ -4,7 +4,7 @@
  * (`DECK`), so its lower half is as tall as they are.
  */
 
-import { Grid } from "../cast/grid";
+import { Grid } from "@/components/desk/pixel/grid";
 
 /** its width, spout and all, and how much of it's above the deck */
 export const MACHINE_W = 98;

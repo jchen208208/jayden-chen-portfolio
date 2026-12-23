@@ -2,8 +2,6 @@
 
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
-import { DEV } from "./choice";
-import SouvenirSwitch from "./SouvenirSwitch";
 import "./souvenir.css";
 
 /** only in the browser: its dates are the visitor's */
@@ -28,11 +26,5 @@ export default function Souvenir() {
     return () => window.removeEventListener("scroll", look);
   }, []);
 
-  if (!DEV) return null;
-  return (
-    <>
-      <div className="sv">{near && <Spot />}</div>
-      {near && <SouvenirSwitch />}
-    </>
-  );
+  return <div className="sv">{near && <Spot />}</div>;
 }

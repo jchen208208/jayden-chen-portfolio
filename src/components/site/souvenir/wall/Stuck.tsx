@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type CSSProperties } from "react";
-import type { Souvenir } from "@/lib/souvenirs/types";
+import type { Draft, Souvenir } from "@/lib/souvenirs/types";
 import Label from "../Label";
 import Note from "../Note";
 import { Print, SIZE } from "../Stack";
@@ -9,29 +9,28 @@ import { whenOf } from "../when";
 
 /** where one's stuck up: its middle, px, how far it's turned, what's holding
  *  it, and how far up the layers it is */
-export type Place = { x: number; y: number; turn: number; by?: "tape" | "strips" | "pin"; z?: number };
+export type Place = { x: number; y: number; turn: number; by: "tape" | "pin"; z: number };
 
-/** a photo of Jayden's (`mine.ts`), or something a visitor left */
-export type Up = Souvenir | { id?: undefined; name: string; data: string };
+/** something a visitor left, or one that was up from the start (`mine.ts`) */
+export type Up = Souvenir | (Draft & { id?: undefined; at?: undefined });
 
 /**
  * One of those stuck up. Pointed at, it lifts, comes to the front, and says
- * who left it; Jayden's own just say what they are.
+ * who left it and when; the ones from the start say all they have to already.
  */
-export default function Stuck({ of: s, at: { x, y, turn, by = "tape", z = 3 }, style }: { of: Up; at: Place; style?: CSSProperties }) {
+export default function Stuck({ of: s, at: { x, y, turn, by, z } }: { of: Up; at: Place }) {
   const [told, setTold] = useState(false);
   const theirs = s.id ? s : null;
-  const { w, h } = SIZE[theirs?.kind ?? "photo"];
+  const { w, h } = SIZE[s.kind];
   const card = (
     <>
-      {theirs?.kind === "note" ? <Note of={theirs} /> : <Print of={s} />}
+      {s.kind === "note" ? <Note of={s} /> : <Print of={s} />}
       <i className="sv-hold" data-by={by} />
     </>
   );
   const shared = {
     className: "sv-stuck",
-    "data-in": "",
-    style: { left: x - w / 2, top: y - h / 2, width: w, height: h, zIndex: z, "--turn": `${turn}deg`, ...style } as CSSProperties,
+    style: { left: x - w / 2, top: y - h / 2, width: w, height: h, zIndex: z, "--turn": `${turn}deg` } as CSSProperties,
     onPointerEnter: (e: { pointerType: string }) => e.pointerType === "mouse" && setTold(true),
     onPointerLeave: () => setTold(false),
   };
@@ -49,7 +48,7 @@ export default function Stuck({ of: s, at: { x, y, turn, by = "tape", z = 3 }, s
           {card}
         </button>
       ) : (
-        <div aria-hidden {...shared}>
+        <div role="img" aria-label={s.kind === "note" ? `Note from ${s.name}: ${s.message}` : `Photo: ${s.name}`} {...shared}>
           {card}
         </div>
       )}

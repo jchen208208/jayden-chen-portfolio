@@ -1,11 +1,11 @@
 /**
- * What's lying about in the collage: flowers, something to eat and drink, and
+ * What's on the wall and its shelf: flowers, something to eat and drink, and
  * what goes with a camera. Pixels, lit like the desk's own objects, and the
  * light in whichever of its shades. Each is drawn at the angle it's put down at.
  */
 
-import { Grid } from "../../footer/cast/grid";
-import { band, bar, box, disc, paths, turned, type Drawn } from "../art";
+import { Grid } from "@/components/desk/pixel/grid";
+import { band, box, disc, paths, turned, type Drawn } from "../art";
 
 type Turned = ReturnType<typeof turned>;
 
@@ -17,11 +17,12 @@ function put(w: number, h: number, deg: number, draw: (t: Turned) => void): Draw
   return { w: g.w, h: g.h, paths: paths(g) };
 }
 
-/** a strip of negatives, `frames` long: hills, a face, the sea, a window. Hung
- *  up, it's by a clip on a nail. */
-export const film = (deg: number, frames: number, hung = false) => {
+/** a strip of negatives, `frames` long, hung by a clip on a nail: hills, a
+ *  face, the sea, a window */
+export const film = (deg: number, frames: number) => {
   const H = frames * 17 + 2;
-  const top = hung ? 12 : 0;
+  /** the clip */
+  const top = 12;
   return put(28, H + top, deg, (all) => {
     const t = { part: (inside: (u: number, v: number) => boolean, ...letters: [string, string?, string?]) => (all.part((u, v) => inside(u, v - top), ...letters), t) };
     t.part(box(0, 0, 28, H), "e", "a", "b");
@@ -35,7 +36,7 @@ export const film = (deg: number, frames: number, hung = false) => {
       if (i % 4 === 2) t.part(inside((u, v) => v > y + 8), "y").part(inside(disc(12, y + 8, 3.4)), "x").part(inside((_, v) => v > y + 8 && Math.floor(v - y) % 3 === 0), "z");
       if (i % 4 === 3) t.part(inside(box(9, y + 3, 10, 9)), "x").part(inside(box(13.4, y + 3, 1.3, 9)), "z").part(inside(box(9, y + 7, 10, 1.3)), "z");
     }
-    if (hung) all.part((u, v) => disc(14, 5, 4.4)(u, v) && !disc(14, 5, 2.6)(u, v), "a").part((u, v) => v >= 8 && v <= 16 && Math.abs(u - 14) <= 5 + (v - 8) * 0.4, "m", "a", "c").part(disc(14, 2, 1.6), "x", "v", "y");
+    all.part((u, v) => disc(14, 5, 4.4)(u, v) && !disc(14, 5, 2.6)(u, v), "a").part((u, v) => v >= 8 && v <= 16 && Math.abs(u - 14) <= 5 + (v - 8) * 0.4, "m", "a", "c").part(disc(14, 2, 1.6), "x", "v", "y");
   });
 };
 
@@ -135,31 +136,4 @@ export function canola(h: number, lean: number, blooms = 6): Drawn {
     g.shape((i, j) => disc(tx + dx, ty + dy, 1.9)(i + 0.5, j + 0.5), "y", "x", "z");
   }
   return { w, h, paths: paths(g) };
-}
-
-/** what a burst leaves in the air: streaks going out from the middle of its
- *  bottom edge, each thinner as it goes */
-export function rays(): Drawn {
-  const g = new Grid(180, 66);
-  // degrees round from straight up, how far out it starts and stops, how
-  // thick, and whether it's in the light
-  const STREAKS = [
-    [-84, 50, 86, 1.4, 0], [-66, 46, 70, 1.1, 1], [-47, 44, 80, 1.4, 0], [-31, 42, 64, 1.1, 1],
-    [27, 42, 62, 1.1, 1], [44, 44, 84, 1.4, 0], [62, 46, 72, 1.1, 1], [80, 50, 84, 1.4, 0],
-  ] as const;
-  for (const [deg, near, far, r, lit] of STREAKS) {
-    const [sin, cos] = [Math.sin((deg * Math.PI) / 180), Math.cos((deg * Math.PI) / 180) * 0.72];
-    const streak = bar(90 + sin * near, 65 - cos * near, 90 + sin * far, 65 - cos * far, r, 0.4);
-    const letter = lit ? "z" : "c";
-    g.shape((i, j) => streak(i + 0.5, j + 0.5), letter, letter, letter);
-  }
-  return { w: g.w, h: g.h, paths: paths(g) };
-}
-
-/** a flower on its own, come off */
-export function petal(r = 7, turn = 0.4): Drawn {
-  const n = Math.ceil(r * 2.4) + 2;
-  const g = new Grid(n, n);
-  bloom(g, n / 2, n / 2, r, turn);
-  return { w: n, h: n, paths: paths(g) };
 }

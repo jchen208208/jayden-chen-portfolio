@@ -4,9 +4,8 @@ import { useEffect, useRef } from "react";
 import Hero from "./Hero";
 import DeskScene from "./DeskScene";
 import SignOffWords, { WORDS_H } from "./SignOffWords";
-import { DEV } from "../site/souvenir/choice";
-import { STAGE } from "../site/souvenir/collage/stage";
 import Souvenir from "../site/souvenir/Souvenir";
+import { STAGE } from "../site/souvenir/wall/stage";
 import { DESK_FLOOR_START, DESK_FLOOR_Y, DESK_TOP_Y, DESK_VIEWBOX } from "@/lib/desk";
 import type { Track } from "@/lib/playlist";
 import { PROFILE } from "@/lib/site";
@@ -57,7 +56,7 @@ const DESK_REST_STYLE = { transform: `translate3d(0, ${DESK_POSE.restY}px, 0) sc
  *  window those two all but touch, and it stops at `LEAST_GAP` px. */
 const LEAST_GAP = 44;
 const SIGN_OFF_GAP = `var(--sign-off-gap, ${LEAST_GAP}px)`;
-/** with the souvenirs there (`collage/`), whose foot is level with the
+/** the souvenirs beside it (`souvenir/wall`), whose foot is level with the
  *  sign-off's: px they keep from the desk's floor at the least, over them, and
  *  how much further down the footer goes, so its machine's clear of them */
 const SOUVENIRS = { clear: 36, below: 90 } as const;
@@ -68,21 +67,21 @@ const parkedFloor = (across: string) =>
   `min(1148px, ${across} - 32px) * ${((DESK_FLOOR_Y - DESK_VIEWBOX.h / 2) / DESK_VIEWBOX.w).toFixed(4)} - ${DESK_POSE.restY}px`;
 /** from the desk's floor to the sign-off's top, so whichever of the words and
  *  the souvenirs reaches up further is clear of it */
-const GAP_OVER = DEV ? `max(${SIGN_OFF_GAP}, ${STAGE.h + STAGE.over - WORDS_H + SOUVENIRS.clear}px)` : SIGN_OFF_GAP;
+const GAP_OVER = `max(${SIGN_OFF_GAP}, ${STAGE.h + STAGE.over - WORDS_H + SOUVENIRS.clear}px)`;
 /** where the sign-off's top sits in the frame: that far under the desk however
  *  tall the window is — unless that'd run it off the bottom of a short one */
 const SIGN_OFF_TOP = `min(50cqh + ${parkedFloor("100cqw")} + ${GAP_OVER}, 100cqh - ${WORDS_H}px)`;
 /**
  * How far the footer tucks up over the bottom of the pinned stage: to just
  * under the sign-off, so the room between them is the same in every window
- * (it's the footer's own headroom, `--walk` in capsuleFooter.css), or a bit
- * lower with the souvenirs there. It's the runway's negative bottom margin, so
+ * (it's the footer's own headroom, `--walk` in capsuleFooter.css), and a
+ * bit lower for the souvenirs. It's the runway's negative bottom margin, so
  * the pin still releases exactly as the move finishes; the footer comes into
  * view over the last stretch of it, when the desk is long clear of the stage's
  * bottom. Never more than the footer's own height, or the page would end
  * before the move does.
  */
-const FOOTER_TUCK = `min(max(50vh - (${parkedFloor("100vw")}) - ${GAP_OVER}, ${WORDS_H}px) - ${WORDS_H + (DEV ? SOUVENIRS.below : 0)}px, 380px)`;
+const FOOTER_TUCK = `min(max(50vh - (${parkedFloor("100vw")}) - ${GAP_OVER}, ${WORDS_H}px) - ${WORDS_H + SOUVENIRS.below}px, 380px)`;
 
 /** ease-out cubic */
 const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
@@ -209,7 +208,7 @@ export default function DeskStage({ tracks }: { tracks: Track[] }) {
         <Hero />
         <DeskScene tracks={tracks} />
         {/* the souvenirs reach up past the words, so they need that much more */}
-        <NextSection style={{ paddingTop: DEV ? Math.max(0, STAGE.h + STAGE.over - WORDS_H) : undefined }} />
+        <NextSection style={{ paddingTop: Math.max(0, STAGE.h + STAGE.over - WORDS_H) }} />
       </div>
     );
   }
