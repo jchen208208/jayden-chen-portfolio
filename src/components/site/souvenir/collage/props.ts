@@ -1,7 +1,7 @@
 /**
- * What's lying about in the collage: flowers and something to eat. Pixels, lit
- * like the desk's own objects, and the light in whichever of its shades. Each
- * is drawn at the angle it's put down at.
+ * What's lying about in the collage: flowers, something to eat and drink, and
+ * what goes with a camera. Pixels, lit like the desk's own objects, and the
+ * light in whichever of its shades. Each is drawn at the angle it's put down at.
  */
 
 import { Grid } from "../../footer/cast/grid";
@@ -17,6 +17,46 @@ function put(w: number, h: number, deg: number, draw: (t: Turned) => void): Draw
   return { w: g.w, h: g.h, paths: paths(g) };
 }
 
+/** a strip of negatives, `frames` long: hills, a face, the sea, a window. Hung
+ *  up, it's by a clip on a nail. */
+export const film = (deg: number, frames: number, hung = false) => {
+  const H = frames * 17 + 2;
+  const top = hung ? 12 : 0;
+  return put(28, H + top, deg, (all) => {
+    const t = { part: (inside: (u: number, v: number) => boolean, ...letters: [string, string?, string?]) => (all.part((u, v) => inside(u, v - top), ...letters), t) };
+    t.part(box(0, 0, 28, H), "e", "a", "b");
+    for (let y = 2.5; y < H - 3; y += 4.25) t.part(box(1.8, y, 2.2, 2.2), ".").part(box(24, y, 2.2, 2.2), ".");
+    for (let i = 0; i < frames; i++) {
+      const y = 2 + i * 17;
+      const inside = (part: (u: number, v: number) => boolean) => (u: number, v: number) => u >= 6 && u <= 22 && v >= y && v <= y + 14.5 && part(u, v);
+      t.part(box(6, y, 16, 14.5), "z");
+      if (i % 4 === 0) t.part(inside(disc(17, y + 5, 2.6)), "v").part(inside((u, v) => v > y + 14 - Math.max(0, 8 - Math.abs(u - 11)) - Math.max(0, 5 - Math.abs(u - 19))), "y");
+      if (i % 4 === 1) t.part(inside(disc(14, y + 16, 7)), "y").part(inside(disc(14, y + 6.5, 3.8)), "x");
+      if (i % 4 === 2) t.part(inside((u, v) => v > y + 8), "y").part(inside(disc(12, y + 8, 3.4)), "x").part(inside((_, v) => v > y + 8 && Math.floor(v - y) % 3 === 0), "z");
+      if (i % 4 === 3) t.part(inside(box(9, y + 3, 10, 9)), "x").part(inside(box(13.4, y + 3, 1.3, 9)), "z").part(inside(box(9, y + 7, 10, 1.3)), "z");
+    }
+    if (hung) all.part((u, v) => disc(14, 5, 4.4)(u, v) && !disc(14, 5, 2.6)(u, v), "a").part((u, v) => v >= 8 && v <= 16 && Math.abs(u - 14) <= 5 + (v - 8) * 0.4, "m", "a", "c").part(disc(14, 2, 1.6), "x", "v", "y");
+  });
+};
+
+/** pads of notes on a notebook, from the side: what the camera's propped up on
+ *  (`PADS` px tall, not counting the sheet that's curling up) */
+export const PADS = 20;
+export function pads(): Drawn {
+  const g = new Grid(40, 13);
+  // each as [left, right, its rows, top to bottom]
+  const LAYERS = [[2, 33, "vxyx"], [5, 37, "nwn"], [0, 40, "aeb"]] as const;
+  let y = 3;
+  for (const [from, to, rows] of LAYERS)
+    for (const letter of rows) {
+      for (let x = from; x < to; x++) g.set(x, y, letter === "e" && (x === from || x > to - 2) ? "a" : letter);
+      y++;
+    }
+  // the top sheet, come unstuck at its end
+  for (const [x, up] of [[30, 2], [31, 2], [32, 2], [33, 1], [34, 1], [35, 0]]) g.set(x, up, "v");
+  return { w: g.w, h: g.h, paths: paths(g) };
+}
+
 /** a pineapple bun: it's called that for its crust. At `size` 1 it's a big one. */
 export const bun = (deg: number, size = 1) =>
   put(46 * size, 30 * size, deg, (full) => {
@@ -27,6 +67,25 @@ export const bun = (deg: number, size = 1) =>
     t.part((u, v) => crust(u, v) && disc(16, 9, 9)(u, v), "x");
     t.part((u, v) => crust(u, v) && crust(u - 1, v - 1.4) && crust(u + 1.4, v + 1) && (near(u + v * 1.25, 8.5) || near(u - v * 1.25 + 2, 8.5)), "z");
     t.part((u, v) => crust(u, v) && disc(13.5, 7.5, 1.7)(u, v), "v").part((u, v) => crust(u, v) && disc(20, 4.6, 1.2)(u, v), "v");
+  });
+
+/** a plate, from the side: what's on it sits `PLATE` px up */
+export const PLATE = 8;
+export function plate(): Drawn {
+  const g = new Grid(44, 6);
+  // half as wide as it is, row by row: the rim, the dish, its foot
+  const HALF = [22, 21, 19, 15, 10, 10];
+  g.shape((x, y) => Math.abs(x + 0.5 - 22) < (HALF[y] ?? 0), "m", "a", "c");
+  return { w: g.w, h: g.h, paths: paths(g) };
+}
+
+/** a mug, half drunk, and still hot if there's `steam` */
+export const cup = (deg: number, steam = false) =>
+  put(36, 44, deg, (t) => {
+    if (steam) for (const [x, y] of [[11, 0], [19, 3]]) t.part((u, v) => v >= y && v <= 14 && Math.abs(u - x - 1.7 * Math.sin((v - y) / 2.3)) < 0.75, "b");
+    t.part((u, v) => disc(27, 29, 8)(u, v) && !disc(27, 29, 4.6)(u, v), "e", "a", "b");
+    t.part(box(1, 17, 27, 26.5, 4), "e", "a", "b").part(box(1.9, 27, 25.2, 5), "x").part(box(1.9, 33.4, 25.2, 1.4), "x");
+    t.part(box(3, 18, 23, 3.4, 1.6), "z", "k", "y");
   });
 
 /** what the flowers stand in */

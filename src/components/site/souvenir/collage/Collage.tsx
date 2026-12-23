@@ -87,8 +87,8 @@ function useSeen(ref: RefObject<HTMLElement | null>, care: boolean) {
       raf = 0;
       const el = ref.current;
       if (!el) return;
-      const { top } = el.getBoundingClientRect();
-      if (top > 0 && top < innerHeight * 0.7 && +getComputedStyle(document.querySelector("section[aria-labelledby=after-desk]") ?? el).opacity > 0.8) setSeen(true);
+      const { top, bottom } = el.getBoundingClientRect();
+      if (bottom > 0 && top < innerHeight * 0.7 && +getComputedStyle(document.querySelector("section[aria-labelledby=after-desk]") ?? el).opacity > 0.8) setSeen(true);
     };
     const soon = () => void (raf ||= requestAnimationFrame(look));
     soon();

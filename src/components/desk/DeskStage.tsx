@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import Hero from "./Hero";
 import DeskScene from "./DeskScene";
 import SignOffWords, { WORDS_H } from "./SignOffWords";
-import { DEV, useChoice } from "../site/souvenir/choice";
+import { DEV } from "../site/souvenir/choice";
 import { STAGE } from "../site/souvenir/collage/stage";
 import Souvenir from "../site/souvenir/Souvenir";
 import { DESK_FLOOR_START, DESK_FLOOR_Y, DESK_TOP_Y, DESK_VIEWBOX } from "@/lib/desk";
@@ -66,11 +66,12 @@ const SOUVENIRS = { clear: 36, below: 90 } as const;
  *  width is `across` */
 const parkedFloor = (across: string) =>
   `min(1148px, ${across} - 32px) * ${((DESK_FLOOR_Y - DESK_VIEWBOX.h / 2) / DESK_VIEWBOX.w).toFixed(4)} - ${DESK_POSE.restY}px`;
-/** where the sign-off's top sits in the frame, if it's `h` px tall: that far
- *  under the desk however tall the window is — unless that'd run it off the
- *  bottom of a short one */
-const signOffTop = (h: number) => `min(50cqh + ${parkedFloor("100cqw")} + ${gapOver(h)}, 100cqh - ${h}px)`;
-const gapOver = (h: number) => (DEV ? `max(${SIGN_OFF_GAP}, ${STAGE.h + STAGE.over - h + SOUVENIRS.clear}px)` : SIGN_OFF_GAP);
+/** from the desk's floor to the sign-off's top, so whichever of the words and
+ *  the souvenirs reaches up further is clear of it */
+const GAP_OVER = DEV ? `max(${SIGN_OFF_GAP}, ${STAGE.h + STAGE.over - WORDS_H + SOUVENIRS.clear}px)` : SIGN_OFF_GAP;
+/** where the sign-off's top sits in the frame: that far under the desk however
+ *  tall the window is — unless that'd run it off the bottom of a short one */
+const SIGN_OFF_TOP = `min(50cqh + ${parkedFloor("100cqw")} + ${GAP_OVER}, 100cqh - ${WORDS_H}px)`;
 /**
  * How far the footer tucks up over the bottom of the pinned stage: to just
  * under the sign-off, so the room between them is the same in every window
@@ -81,8 +82,7 @@ const gapOver = (h: number) => (DEV ? `max(${SIGN_OFF_GAP}, ${STAGE.h + STAGE.ov
  * bottom. Never more than the footer's own height, or the page would end
  * before the move does.
  */
-const footerTuck = (h: number) =>
-  `min(max(50vh - (${parkedFloor("100vw")}) - ${gapOver(h)}, ${h}px) - ${h + (DEV ? SOUVENIRS.below : 0)}px, 380px)`;
+const FOOTER_TUCK = `min(max(50vh - (${parkedFloor("100vw")}) - ${GAP_OVER}, ${WORDS_H}px) - ${WORDS_H + (DEV ? SOUVENIRS.below : 0)}px, 380px)`;
 
 /** ease-out cubic */
 const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
@@ -108,7 +108,6 @@ export default function DeskStage({ tracks }: { tracks: Track[] }) {
   const deskRef = useRef<HTMLDivElement>(null);
   const nextRef = useRef<HTMLElement>(null);
   const reduced = usePrefersReducedMotion();
-  const { text } = useChoice();
 
   useEffect(() => {
     if (reduced) {
@@ -210,7 +209,7 @@ export default function DeskStage({ tracks }: { tracks: Track[] }) {
         <Hero />
         <DeskScene tracks={tracks} />
         {/* the souvenirs reach up past the words, so they need that much more */}
-        <NextSection style={{ paddingTop: DEV ? Math.max(0, STAGE.h + STAGE.over - WORDS_H[text]) : undefined }} />
+        <NextSection style={{ paddingTop: DEV ? Math.max(0, STAGE.h + STAGE.over - WORDS_H) : undefined }} />
       </div>
     );
   }
@@ -219,7 +218,7 @@ export default function DeskStage({ tracks }: { tracks: Track[] }) {
     <div
       ref={runwayRef}
       className="desk-runway"
-      style={{ height: `${DESK_RUNWAY_VH}vh`, marginBottom: `calc(-1 * ${footerTuck(WORDS_H[text])})` }}
+      style={{ height: `${DESK_RUNWAY_VH}vh`, marginBottom: `calc(-1 * ${FOOTER_TUCK})` }}
     >
       <div
         ref={stageRef}
@@ -250,7 +249,7 @@ export default function DeskStage({ tracks }: { tracks: Track[] }) {
           <NextSection
             ref={nextRef}
             className="absolute inset-x-0 flex justify-center opacity-0 will-change-transform"
-            style={{ top: signOffTop(WORDS_H[text]) }}
+            style={{ top: SIGN_OFF_TOP }}
           />
         </div>
       </div>
