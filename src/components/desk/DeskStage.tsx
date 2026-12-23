@@ -5,8 +5,9 @@ import Hero from "./Hero";
 import DeskScene from "./DeskScene";
 import { ContributionWord } from "./ContributionName";
 import Souvenir from "../site/souvenir/Souvenir";
-import { DESK_FLOOR_START, DESK_FLOOR_Y, DESK_VIEWBOX } from "@/lib/desk";
+import { DESK_FLOOR_START, DESK_FLOOR_Y, DESK_TOP_Y, DESK_VIEWBOX } from "@/lib/desk";
 import type { Track } from "@/lib/playlist";
+import { PROFILE } from "@/lib/site";
 import { clamp } from "@/lib/svg";
 import { DESK_RUNWAY_VH, DESK_SCROLL, deskRise, deskZoom } from "@/lib/deskScroll";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
@@ -48,8 +49,12 @@ const DESK_POSE = {
  */
 const DESK_REST_STYLE = { transform: `translate3d(0, ${DESK_POSE.restY}px, 0) scale(1)` };
 
-/** the parked desk's floor to the "Hi!", px */
-const SIGN_OFF_GAP = 62;
+/** the parked desk's floor to the "Hi!" and the souvenirs beside it: the same
+ *  as the title's résumé button to the top of the desk under it, which grows
+ *  with the window, so it's measured (the effect below sets it). In a short
+ *  window those two all but touch, and it stops at `LEAST_GAP` px. */
+const LEAST_GAP = 44;
+const SIGN_OFF_GAP = `var(--sign-off-gap, ${LEAST_GAP}px)`;
 /** how tall the sign-off (`NextSection`) is, px, on anything as wide as the
  *  desk */
 const SIGN_OFF_H = 203;
@@ -60,7 +65,7 @@ const parkedFloor = (across: string) =>
   `min(1148px, ${across} - 32px) * ${((DESK_FLOOR_Y - DESK_VIEWBOX.h / 2) / DESK_VIEWBOX.w).toFixed(4)} - ${DESK_POSE.restY}px`;
 /** where the sign-off's top sits in the frame: that far under the desk however
  *  tall the window is — unless that'd run it off the bottom of a short one */
-const SIGN_OFF_TOP = `min(50cqh + ${parkedFloor("100cqw")} + ${SIGN_OFF_GAP}px, 100cqh - ${SIGN_OFF_H}px)`;
+const SIGN_OFF_TOP = `min(50cqh + ${parkedFloor("100cqw")} + ${SIGN_OFF_GAP}, 100cqh - ${SIGN_OFF_H}px)`;
 /**
  * How far the footer tucks up over the bottom of the pinned stage: to just
  * under the sign-off, so the room between them is the same in every window
@@ -70,7 +75,7 @@ const SIGN_OFF_TOP = `min(50cqh + ${parkedFloor("100cqw")} + ${SIGN_OFF_GAP}px, 
  * the desk is long clear of the stage's bottom. Never more than the footer's
  * own height, or the page would end before the move does.
  */
-const FOOTER_TUCK = `clamp(0px, 50vh - (${parkedFloor("100vw")}) - ${SIGN_OFF_GAP + SIGN_OFF_H}px, 380px)`;
+const FOOTER_TUCK = `clamp(0px, 50vh - (${parkedFloor("100vw")}) - ${SIGN_OFF_GAP} - ${SIGN_OFF_H}px, 380px)`;
 /** the "Hi!"'s shades (`ContributionWord`) — picked so the gold strokes (the
  *  H's left column, the "!") each carry a couple of grey squares, apart */
 const HI_SEED = 62;
@@ -92,6 +97,7 @@ const BEATS = {
 } as const;
 
 export default function DeskStage({ tracks }: { tracks: Track[] }) {
+  const runwayRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
   const heroRef = useRef<HTMLDivElement>(null);
@@ -106,12 +112,13 @@ export default function DeskStage({ tracks }: { tracks: Track[] }) {
       }
       return;
     }
+    const runway = runwayRef.current;
     const stage = stageRef.current;
     const frame = frameRef.current;
     const hero = heroRef.current;
     const desk = deskRef.current;
     const next = nextRef.current;
-    if (!stage || !frame || !hero || !desk || !next) return;
+    if (!runway || !stage || !frame || !hero || !desk || !next) return;
 
     // A phone or tablet lays the scene out in a desktop window of its own
     // (`.desk-frame`, globals.css), shrunk to fit a screen shorter than it —
@@ -119,6 +126,15 @@ export default function DeskStage({ tracks }: { tracks: Track[] }) {
     const fit = () => {
       const scale = Math.min(1, stage.clientHeight / frame.offsetHeight);
       frame.style.setProperty("--fit", String(scale));
+
+      // the room between the title's button and the desk at rest, for the
+      // sign-off to keep to at the other end (`SIGN_OFF_GAP`)
+      const button = hero.querySelector(`a[href="${PROFILE.resume}"]`);
+      const art = desk.querySelector<HTMLElement>("[data-desk]");
+      if (!button || !art) return;
+      const foot = (button.getBoundingClientRect().bottom - hero.getBoundingClientRect().top) / scale;
+      const top = frame.offsetHeight / 2 + DESK_POSE.restY + ((DESK_TOP_Y - DESK_VIEWBOX.h / 2) / DESK_VIEWBOX.w) * art.offsetWidth;
+      runway.style.setProperty("--sign-off-gap", `${Math.max(LEAST_GAP, Math.round(top - foot))}px`);
     };
 
     let raf = 0;
@@ -195,6 +211,7 @@ export default function DeskStage({ tracks }: { tracks: Track[] }) {
 
   return (
     <div
+      ref={runwayRef}
       className="desk-runway"
       style={{ height: `${DESK_RUNWAY_VH}vh`, marginBottom: `calc(-1 * ${FOOTER_TUCK})` }}
     >

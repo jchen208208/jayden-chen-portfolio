@@ -1,8 +1,10 @@
 /* the footer's columns, and the walk over them (`CapsuleFooter`) */
 
 .cf {
-  /* the headroom over the columns for whoever's walking on them */
-  --walk: 120px;
+  /* the headroom over the columns for whoever's walking on them: they stand up
+     to 132px tall and their tallest move reaches 178px, so there's always a gap
+     between them and the sign-off */
+  --walk: 176px;
   position: relative;
   padding-top: var(--walk);
 }

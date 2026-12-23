@@ -1,7 +1,7 @@
 /* What visitors leave, beside the page's sign-off (`Souvenir`).
 
    The spot runs from the end of the sign-off's longest line to the end of
-   the desk's floor, and starts a little over the "Hi!". The footer's capsule
+   the desk's floor, its top level with the "Hi!"'s. The footer's capsule
    machine stands up beside the sign-off at the same end: the picture stops
    just above it, and the buttons under the picture are clear of its left.
    Only where there's room for it: a phone always has it, as it's given the
@@ -9,7 +9,7 @@
 .sv {
   display: none;
   position: absolute;
-  top: -26px;
+  top: 0;
   right: 0;
   width: 410px;
   font-family: var(--font-screen), monospace;

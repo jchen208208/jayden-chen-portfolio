@@ -37,6 +37,8 @@ export const DESK_FLOOR_START = `${(DESK_FLOOR_INSET / DESK_VIEWBOX.w) * 100}%`;
 
 /** the floor line's height in the view, in desk units */
 export const DESK_FLOOR_Y = 662;
+/** …and the top of the highest thing over it, the bookshelf */
+export const DESK_TOP_Y = 36;
 
 export type Rect = { x: number; y: number; w: number; h: number };
 

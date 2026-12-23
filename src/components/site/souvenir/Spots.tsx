@@ -25,6 +25,25 @@ export function Who({ of: s, children }: { of: Souvenir; children?: ReactNode })
   );
 }
 
+/** px a label keeps from the window's top, and from what it's about */
+const CLEAR = 8;
+/** px under the stage a label can reach before the footer's machine is over it */
+const UNDER = 36;
+
+/** a label goes over what it's about; with no room for that in the window, it
+ *  goes under it or down over it, whichever hides less of it */
+function keepIn(label: HTMLElement | null, spot: Spot) {
+  const stage = label?.offsetParent;
+  if (!label || !stage) return;
+  const { top, height } = label.getBoundingClientRect();
+  const short = CLEAR - top;
+  if (short <= 0) return;
+  const under = (spot.y + spot.h) * PX + CLEAR;
+  const over = Math.max(0, under + height - stage.clientHeight - UNDER);
+  if (over < short) Object.assign(label.style, { bottom: "auto", top: `${under - over}px` });
+  else label.style.translate = `0 ${short}px`;
+}
+
 /**
  * Over everything on show, a button each: pointed at, tapped or focused, it
  * says who left it. They're one stop for the Tab key, and the arrows go
@@ -79,6 +98,8 @@ export default function Spots({ spots, marked = true }: { spots: Spot[]; marked?
       ))}
       {now && (
         <div
+          key={now.id}
+          ref={(el) => keepIn(el, now)}
           id="sv-label"
           role="tooltip"
           className="sv-label speaker-card pixel-corners"
