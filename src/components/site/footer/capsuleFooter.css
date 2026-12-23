@@ -1,0 +1,72 @@
+/* the footer's columns, and the walk over them (`CapsuleFooter`) */
+
+.cf {
+  /* the headroom over the columns for whoever's walking on them */
+  --walk: 120px;
+  position: relative;
+  padding-top: var(--walk);
+}
+.cf-walk {
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--walk);
+}
+
+.cf-columns {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1.5fr 1fr 1fr 1.5fr;
+  column-gap: 36px;
+  min-height: 216px;
+}
+/* a narrow window: closer together, then two by two, with only the first two
+   to walk on */
+@media (max-width: 1120px) {
+  .cf-columns {
+    column-gap: 20px;
+  }
+}
+@media (max-width: 980px) {
+  .cf-columns {
+    grid-template-columns: 1fr 1fr;
+    row-gap: 28px;
+    padding-bottom: 14px;
+  }
+}
+/* each hangs from the line along its top, which lights up under a walker */
+.pk-column {
+  padding-top: 16px;
+  border-top: 3px solid #3a3a40;
+  transition: border-color 0.25s;
+}
+.pk-column[data-lit] {
+  border-color: var(--glow);
+  transition-duration: 0.08s;
+}
+
+.cf-knob {
+  position: absolute;
+  right: 0;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.cf-up {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  border-radius: 3px;
+  color: rgb(255 255 255 / 0.8);
+  font-size: 0.8125rem;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.15s;
+}
+.cf-up:hover {
+  color: var(--glow);
+}
+.cf-knob:focus-visible,
+.cf-up:focus-visible {
+  outline: 2px solid var(--glow);
+  outline-offset: 2px;
+}

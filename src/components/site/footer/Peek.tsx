@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type Ref, type RefObject, type SyntheticEvent } from "react";
 import { DESK_FILL } from "@/components/desk/pixel/palette";
 import { toPaths } from "@/components/desk/sections/pixelArt";
 import { PROFILE, SECTION_ORDER, SECTIONS } from "@/lib/site";
@@ -51,9 +51,8 @@ function Art({ thing, id }: { thing: Thing; id: string }) {
 }
 
 /** a word with something behind it, up beside it while it's hovered or
- *  focused — or out from `under` its line, or up `over` the word, where
- *  there's no room beside it */
-export function Peeking({ id, under, over, children }: { id: ThingId; under?: boolean; over?: boolean; children: ReactNode }) {
+ *  focused — or out from `under` its line, where there's no room beside it */
+function Peeking({ id, under, children }: { id: ThingId; under?: boolean; children: ReactNode }) {
   const [up, setUp] = useState(false);
   const since = useRef(0);
   const held = useRef({ pointer: false, focus: false });
@@ -77,7 +76,6 @@ export function Peeking({ id, under, over, children }: { id: ThingId; under?: bo
       className="pk"
       data-up={up || undefined}
       data-under={under || undefined}
-      data-over={over || undefined}
       style={{ "--w": `${thing.w * PX}px` } as CSSProperties}
       onPointerEnter={() => hold("pointer", true)}
       onPointerLeave={() => hold("pointer", false)}
@@ -94,19 +92,28 @@ export function Peeking({ id, under, over, children }: { id: ThingId; under?: bo
   );
 }
 
-function Column({ title, children }: { title: string; children: ReactNode }) {
-  const id = `footer-${title.toLowerCase()}`;
+/** a column of the footer, the line along its top the one the cast walk on
+ *  (`capsule/machineScene`) — which moves it, so it's handed out by `ref` */
+function Column({ title, onPoint, ref, children }: { title?: string; onPoint?: () => void; ref: Ref<HTMLDivElement>; children: ReactNode }) {
+  const id = `footer-${title?.toLowerCase()}`;
+  const linked = (e: SyntheticEvent) => (e.target as Element).closest("a") && onPoint?.();
   return (
-    <nav aria-labelledby={id}>
-      <h2 id={id} className="mb-4 text-[13px] leading-4 font-bold tracking-[0.2em] text-[var(--glow)] uppercase">
-        {title}
-      </h2>
-      {children}
-    </nav>
+    <div ref={ref} className="pk-column" onPointerOver={linked} onFocus={linked}>
+      {title ? (
+        <nav aria-labelledby={id}>
+          <h2 id={id} className="mb-3.5 text-[13px] leading-4 font-bold tracking-[0.2em] text-[var(--glow)] uppercase">
+            {title}
+          </h2>
+          {children}
+        </nav>
+      ) : (
+        children
+      )}
+    </div>
   );
 }
 
-export const WORD = "pk-link font-title text-xl leading-7 font-medium";
+const WORD = "pk-link font-title text-xl leading-7 font-medium";
 
 function External({ id, href, children }: { id: ThingId; href: string; children: ReactNode }) {
   return (
@@ -121,7 +128,7 @@ function External({ id, href, children }: { id: ThingId; href: string; children:
 }
 
 /** the address, copied — for anyone whose mail link goes nowhere */
-export function Copy({ className = "mt-3", label = "Copy email" }: { className?: string; label?: string }) {
+function Copy() {
   const [said, setSaid] = useState("");
   const timer = useRef<number>(undefined);
   useEffect(() => () => window.clearTimeout(timer.current), []);
@@ -139,32 +146,39 @@ export function Copy({ className = "mt-3", label = "Copy email" }: { className?:
   };
 
   return (
-    <div className={`${className} relative flex items-center gap-3 text-sm`}>
-      <button type="button" onClick={copy} aria-label="Copy email" className="pk-copy min-w-[4.25rem] cursor-pointer px-2.5 py-0.5">
-        {said || label}
+    <div className="mt-3 flex items-center gap-3 text-sm">
+      <button type="button" onClick={copy} className="pk-copy cursor-pointer px-2.5 py-0.5">
+        Copy email
       </button>
-      <span aria-live="polite" className="sr-only">
+      <span aria-live="polite" className="text-[var(--glow-pale)]">
         {said}
       </span>
     </div>
   );
 }
 
-/** the footer's words with something small behind every link */
-export default function Peek() {
+/** the footer's words, in columns, with something small behind every link.
+ *  `onPoint` says which column's link is being pointed at */
+export default function Peek({ columns, onPoint }: { columns: RefObject<(HTMLElement | null)[]>; onPoint: (column: number) => void }) {
+  const nth = (i: number) => ({
+    ref: (el: HTMLDivElement | null) => {
+      columns.current[i] = el;
+    },
+    onPoint: () => onPoint(i),
+  });
   return (
-    <div className="flex flex-wrap justify-between gap-x-10 gap-y-8">
-      <div>
-        <p className="font-title text-3xl leading-9 font-semibold text-ink">{PROFILE.name}</p>
-        <p className="pk-study mt-3 text-[17px] leading-7">
+    <>
+      <Column {...nth(0)}>
+        <p className="font-title text-3xl leading-8 font-semibold text-ink">{PROFILE.name}</p>
+        <p className="pk-study mt-2.5 text-base leading-7 whitespace-nowrap">
           <b>{PROFILE.program}</b> at the
           <br />
           University of <b>Waterloo</b>
         </p>
-      </div>
+      </Column>
 
-      <Column title="Explore">
-        <ul className="space-y-3.5">
+      <Column title="Explore" {...nth(1)}>
+        <ul className="space-y-3">
           {SECTION_ORDER.map((id) => (
             <li key={id} className="h-7">
               <Peeking id={id as ThingId}>
@@ -177,8 +191,8 @@ export default function Peek() {
         </ul>
       </Column>
 
-      <Column title="Elsewhere">
-        <ul className="space-y-3.5">
+      <Column title="Elsewhere" {...nth(2)}>
+        <ul className="space-y-3">
           <li className="h-7">
             <External id="github" href={PROFILE.github}>
               GitHub
@@ -199,17 +213,17 @@ export default function Peek() {
         </ul>
       </Column>
 
-      <Column title="Contact">
-        <p className="text-[15px] leading-7">Got a role or a question? Say hello.</p>
-        <div className="mt-3.5">
+      <Column title="Contact" {...nth(3)}>
+        <p className="text-[15px] leading-7">Got a role or a question?</p>
+        <div className="mt-2">
           <Peeking id="email" under>
-            <a href={`mailto:${PROFILE.email}`} className={`${WORD} border-b-2 border-[var(--glow)]/60`}>
+            <a href={`mailto:${PROFILE.email}`} className="pk-link border-b-2 border-[var(--glow)]/60 font-title text-lg leading-7 font-medium">
               {PROFILE.email}
             </a>
           </Peeking>
         </div>
         <Copy />
       </Column>
-    </div>
+    </>
   );
 }

@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import Hero from "./Hero";
 import DeskScene from "./DeskScene";
 import { ContributionWord } from "./ContributionName";
-import { DESK_FLOOR_START } from "@/lib/desk";
+import { DESK_FLOOR_START, DESK_FLOOR_Y, DESK_VIEWBOX } from "@/lib/desk";
 import type { Track } from "@/lib/playlist";
 import { clamp } from "@/lib/svg";
 import { DESK_RUNWAY_VH, DESK_SCROLL, deskRise, deskZoom } from "@/lib/deskScroll";
@@ -47,20 +47,29 @@ const DESK_POSE = {
  */
 const DESK_REST_STYLE = { transform: `translate3d(0, ${DESK_POSE.restY}px, 0) scale(1)` };
 
+/** the parked desk's floor to the "Hi!", px */
+const SIGN_OFF_GAP = 62;
+/** how tall the sign-off (`NextSection`) is, px, on anything as wide as the
+ *  desk */
+const SIGN_OFF_H = 203;
+/** from the middle of the stage down to the parked desk's floor; the desk's
+ *  as wide as its frame (`DeskScene`: 1180px at most, less its `px-4`), whose
+ *  width is `across` */
+const parkedFloor = (across: string) =>
+  `min(1148px, ${across} - 32px) * ${((DESK_FLOOR_Y - DESK_VIEWBOX.h / 2) / DESK_VIEWBOX.w).toFixed(4)} - ${DESK_POSE.restY}px`;
+/** where the sign-off's top sits in the frame: that far under the desk however
+ *  tall the window is — unless that'd run it off the bottom of a short one */
+const SIGN_OFF_TOP = `min(50cqh + ${parkedFloor("100cqw")} + ${SIGN_OFF_GAP}px, 100cqh - ${SIGN_OFF_H}px)`;
 /**
- * How far the footer tucks up over the bottom of the pinned stage, in `vh`,
- * so less empty black sits between the parked desk's floor and the footer.
- * It's the runway's negative bottom margin, so the pin still releases exactly
- * as the move finishes; the footer only comes into view over the last ~10% of
- * the move, when the desk is long clear of the stage's bottom. The next
- * section's bottom padding (`pb-[…cqh]` below — a share of the frame's
- * height, which on a desktop is the viewport's) must stay above this — it's
- * 9–10vh above now — or the footer covers it. (It was 16 until the sign-off
- * grew to three lines under a big "Hi!" and needed the room, then 12.) On a
- * phone held upright the frame is a band across the middle of the stage,
- * well clear of the footer.
+ * How far the footer tucks up over the bottom of the pinned stage: to just
+ * under the sign-off, so the room between them is the same in every window
+ * (it's the footer's own headroom, `--walk` in capsuleFooter.css). It's the
+ * runway's negative bottom margin, so the pin still releases exactly as the
+ * move finishes; the footer comes into view over the last stretch of it, when
+ * the desk is long clear of the stage's bottom. Never more than the footer's
+ * own height, or the page would end before the move does.
  */
-const FOOTER_TUCK_VH = 2;
+const FOOTER_TUCK = `clamp(0px, 50vh - (${parkedFloor("100vw")}) - ${SIGN_OFF_GAP + SIGN_OFF_H}px, 380px)`;
 /** the "Hi!"'s shades (`ContributionWord`) — picked so the gold strokes (the
  *  H's left column, the "!") each carry a couple of grey squares, apart */
 const HI_SEED = 62;
@@ -186,7 +195,7 @@ export default function DeskStage({ tracks }: { tracks: Track[] }) {
   return (
     <div
       className="desk-runway"
-      style={{ height: `${DESK_RUNWAY_VH}vh`, marginBottom: `-${FOOTER_TUCK_VH}vh` }}
+      style={{ height: `${DESK_RUNWAY_VH}vh`, marginBottom: `calc(-1 * ${FOOTER_TUCK})` }}
     >
       <div
         ref={stageRef}
@@ -213,12 +222,11 @@ export default function DeskStage({ tracks }: { tracks: Track[] }) {
             <Hero />
           </div>
           {/* next section — hidden under the framed desk until it zooms back
-              out. Its padding clears the footer tucked over the stage's
-              bottom (`FOOTER_TUCK_VH`) by 9–10vh (was 16–17cqh: lowered to
-              leave more room between the parked desk's floor and the "Hi!") */}
+              out, close under where it parks */}
           <NextSection
             ref={nextRef}
-            className="absolute inset-x-0 bottom-0 flex justify-center pb-[11cqh] opacity-0 will-change-transform sm:pb-[12cqh]"
+            className="absolute inset-x-0 flex justify-center opacity-0 will-change-transform"
+            style={{ top: SIGN_OFF_TOP }}
           />
         </div>
       </div>
@@ -237,12 +245,14 @@ export default function DeskStage({ tracks }: { tracks: Track[] }) {
 function NextSection({
   ref,
   className = "",
+  style,
 }: {
   ref?: React.Ref<HTMLElement>;
   className?: string;
+  style?: React.CSSProperties;
 }) {
   return (
-    <section ref={ref} aria-labelledby="after-desk" className={className}>
+    <section ref={ref} aria-labelledby="after-desk" className={className} style={style}>
       {/* the desk scene's own frame (`DeskScene`: centred, capped at 1180px,
           `px-4`), so the floor line's inset, as a share of that width,
           starts the text right under the floor's left end */}
