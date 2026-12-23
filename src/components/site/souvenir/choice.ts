@@ -4,22 +4,15 @@ import { useSyncExternalStore } from "react";
 import { KINDS, type Kind } from "@/lib/souvenirs/types";
 
 /**
- * Which of the souvenirs is on, and how many made-up ones it's shown with.
- * In development the switch (`SouvenirSwitch`) or `/?souvenir=ball` picks
- * it; a build gets `LIVE`: nothing, until one's picked. Temporary, along
- * with the rest of them.
+ * Which of the souvenirs is on, and how many made-up visitors it's shown
+ * with. In development the switch (`SouvenirSwitch`) or
+ * `/?souvenir=photo&fill=full` picks; a build gets `LIVE`: nothing, until
+ * one's picked. Temporary, along with the rest of them.
  */
 const LIVE: Kind | null = null;
 export const DEV = process.env.NODE_ENV === "development";
 
-export const LABELS: Record<Kind, string> = {
-  note: "Sticky notes",
-  part: "Guest board",
-  print: "Print shelf",
-  commit: "Commit graph",
-  ball: "Tennis balls",
-  photo: "Photo booth",
-};
+export const KIND_NAMES: Record<Kind, string> = { note: "Sticky notes", photo: "Camera" };
 
 export const FILLS = ["empty", "few", "full"] as const;
 export type Fill = (typeof FILLS)[number];
@@ -41,7 +34,7 @@ function read(): Choice {
   /** the first of `ids` that's one of `of` */
   const one = <T extends string>(of: readonly T[], ...ids: unknown[]) => ids.find((id): id is T => of.some((o) => o === id));
   now = {
-    kind: one(KINDS, asked.get("souvenir"), saved.kind) ?? "note",
+    kind: one(KINDS, asked.get("souvenir"), saved.kind) ?? "photo",
     fill: one(FILLS, asked.get("fill"), saved.fill) ?? "few",
   };
   return now;

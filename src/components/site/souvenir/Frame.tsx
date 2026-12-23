@@ -9,9 +9,9 @@ import { whenOf } from "./when";
 
 /** what a design's given to show */
 export type ShowProps = {
-  /** this page's, newest first — or in the order they came, if it `stays` */
+  /** this page's, newest first */
   items: Souvenir[];
-  /** how many there are before this page's first, in that order */
+  /** how many there are before this page's first */
   before: number;
   /** how many there are on every page */
   total: number;
@@ -28,13 +28,8 @@ export type DesignSpec = {
   kind: Kind;
   /** what the button says */
   leave: string;
-  /** how many fit at once */
-  per: number;
-  /** each keeps the place it was put in, and pages fill up in order; the
-   *  rest show the newest first */
-  stays?: boolean;
-  /** what a page is called, if not by number */
-  page?: (n: number) => string;
+  /** how many fit at once; without it, it's given them all */
+  per?: number;
   Show: ComponentType<ShowProps>;
   /** the form's fields: `name`, `message` and `data`, as `parse` wants them */
   Form: ComponentType<{ busy: boolean }>;
@@ -72,7 +67,7 @@ function useSouvenirs(kind: Kind, fill: Fill) {
  * `Show` in it, the button under it that opens the design's `Form`, the way
  * back through older ones, and sending a new one off.
  */
-export default function Frame({ kind, leave, per, stays, page: called, Show, Form }: DesignSpec) {
+export default function Frame({ kind, leave, per, Show, Form }: DesignSpec) {
   const { fill } = useChoice();
   const reduced = usePrefersReducedMotion();
   const { items, add } = useSouvenirs(kind, fill);
@@ -88,11 +83,11 @@ export default function Frame({ kind, leave, per, stays, page: called, Show, For
   if (!items) return null;
 
   const total = items.length;
-  const pages = Math.max(1, Math.ceil(total / per));
+  const page = per ?? Math.max(1, total);
+  const pages = Math.max(1, Math.ceil(total / page));
   const at = Math.min(back, pages - 1);
-  const ordered = stays ? [...items].reverse() : items;
-  const before = Number.isFinite(per) ? (stays ? pages - 1 - at : at) * per : 0;
-  const shown = ordered.slice(before, before + per);
+  const before = at * page;
+  const shown = items.slice(before, before + page);
 
   const start = () => {
     setError(null);
@@ -134,7 +129,7 @@ export default function Frame({ kind, leave, per, stays, page: called, Show, For
             <button type="button" aria-label="Older" disabled={at >= pages - 1} onClick={() => setBack(at + 1)}>
               ‹
             </button>
-            {called ? called(pages - 1 - at) : `${at + 1}/${pages}`}
+            {at + 1}/{pages}
             <button type="button" aria-label="Newer" disabled={at <= 0} onClick={() => setBack(at - 1)}>
               ›
             </button>

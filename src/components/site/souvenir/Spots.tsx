@@ -7,11 +7,10 @@ import { whenOf } from "./when";
 /** screen px per art pixel: the footer's machine, just under it, is drawn
  *  at this too (`footer/capsule/MachineCanvas`) */
 export const PX = 2;
-/** the spot beside the sign-off, in art pixels (`.sv-stage`) */
-export const STAGE = { w: 205, h: 70 } as const;
 
-/** where one is, in art pixels */
-export type Spot = { id: string; x: number; y: number; w: number; h: number; label: ReactNode };
+/** where something is, in art pixels */
+type Box = { x: number; y: number; w: number; h: number };
+export type Spot = Box & { id: string; label: ReactNode };
 
 /** who left it, when, and what they said, with `children` above */
 export function Who({ of: s, children }: { of: Souvenir; children?: ReactNode }) {
@@ -32,7 +31,7 @@ const UNDER = 36;
 
 /** a label goes over what it's about; with no room for that in the window, it
  *  goes under it or down over it, whichever hides less of it */
-function keepIn(label: HTMLElement | null, spot: Spot) {
+function keepIn(label: HTMLElement | null, spot: Box) {
   const stage = label?.offsetParent;
   if (!label || !stage) return;
   const { top, height } = label.getBoundingClientRect();
@@ -42,6 +41,21 @@ function keepIn(label: HTMLElement | null, spot: Spot) {
   const over = Math.max(0, under + height - stage.clientHeight - UNDER);
   if (over < short) Object.assign(label.style, { bottom: "auto", top: `${under - over}px` });
   else label.style.translate = `0 ${short}px`;
+}
+
+/** over what it's `about`, in the middle of it */
+export function Label({ about, children }: { about: Box; children: ReactNode }) {
+  return (
+    <div
+      ref={(el) => keepIn(el, about)}
+      id="sv-label"
+      role="tooltip"
+      className="sv-label speaker-card pixel-corners"
+      style={{ bottom: `calc(100% - ${about.y * PX - 8}px)`, left: `clamp(0px, ${(about.x + about.w / 2) * PX}px - var(--label) / 2, 100% - var(--label))` }}
+    >
+      {children}
+    </div>
+  );
 }
 
 /**
@@ -97,16 +111,9 @@ export default function Spots({ spots, marked = true }: { spots: Spot[]; marked?
         />
       ))}
       {now && (
-        <div
-          key={now.id}
-          ref={(el) => keepIn(el, now)}
-          id="sv-label"
-          role="tooltip"
-          className="sv-label speaker-card pixel-corners"
-          style={{ bottom: `calc(100% - ${now.y * PX - 8}px)`, left: `clamp(0px, ${(now.x + now.w / 2) * PX}px - var(--label) / 2, 100% - var(--label))` }}
-        >
+        <Label key={now.id} about={now}>
           {now.label}
-        </div>
+        </Label>
       )}
     </div>
   );

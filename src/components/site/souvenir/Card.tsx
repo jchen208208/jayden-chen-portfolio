@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, type ReactNode, type RefObject } from "react";
-import { MESSAGE_MAX, NAME_MAX } from "@/lib/souvenirs/types";
 import { useScrollLock } from "@/hooks/useScrollLock";
 
 /** how near the window's edges it may come, px */
@@ -33,14 +32,24 @@ export default function Card({
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   useScrollLock(true);
+  // the lock leaves `<body>`'s `overflow-x: hidden` (globals.css) making a
+  // scroller of it, and the desk would come unpinned from behind this
+  useLayoutEffect(() => {
+    const { style } = document.body;
+    const was = style.overflowX;
+    style.overflowX = "clip";
+    return () => {
+      style.overflowX = was;
+    };
+  }, []);
 
   useEffect(() => {
     const el = dialog.current!;
     if (!el.open) el.showModal();
     el.querySelector<HTMLElement>("[data-first]")?.focus();
   }, []);
-  // its right and bottom edges on the spot's, as far as the window allows;
-  // again as it changes size
+  // its bottom right corner on the spot's, as far as the window allows; again
+  // as it changes size
   useLayoutEffect(() => {
     const el = dialog.current!;
     const place = () => {
@@ -92,25 +101,7 @@ export default function Card({
   );
 }
 
-/** the two everyone's asked for, and the button that sends it */
-export function Fields({ say = "Message", send, busy, first }: { say?: string; send: string; busy: boolean; first?: boolean }) {
-  return (
-    <>
-      <label className="sv-field">
-        <span>Name</span>
-        <input name="name" maxLength={NAME_MAX} autoComplete="given-name" data-first={first ? "" : undefined} />
-      </label>
-      <label className="sv-field">
-        <span>
-          {say} <i>optional</i>
-        </span>
-        <input name="message" maxLength={MESSAGE_MAX} autoComplete="off" />
-      </label>
-      <Send busy={busy}>{send}</Send>
-    </>
-  );
-}
-
+/** the button that sends it */
 export function Send({ busy, children }: { busy: boolean; children: ReactNode }) {
   return (
     <button type="submit" disabled={busy} className="sv-send pixel-corners">

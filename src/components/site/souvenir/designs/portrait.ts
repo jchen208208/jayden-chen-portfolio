@@ -1,6 +1,6 @@
 /**
  * A photo as a portrait `PHOTO.side` pixels square in a few shades: what the
- * booth shows, and all of it that's ever sent.
+ * camera shows, and all of it that's ever sent.
  */
 
 import { PHOTO } from "@/lib/souvenirs/types";

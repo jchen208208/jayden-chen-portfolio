@@ -5,7 +5,7 @@
  */
 
 import { mulberry32 } from "@/lib/svg";
-import { PARTS, PHOTO, type Kind, type Souvenir } from "@/lib/souvenirs/types";
+import { PHOTO, type Kind, type Souvenir } from "@/lib/souvenirs/types";
 import type { Fill } from "./choice";
 
 const NAMES = [
@@ -26,30 +26,6 @@ const SAID = [
   "ok the speaker actually works",
   "Waterloo represent",
 ];
-
-const PICTURES = [
-  // a heart
-  "..............|..vvv...xxx...|.vvvvv.xxxxx..|.vvvxxxxxxxxx.|.vvxxxxxxxxxx.|.vxxxxxxxxxxx.|.xxxxxxxxxxzz.|..xxxxxxxxzz..|...xxxxxxzz...|....xxxxzz....|.....xxzz.....|......zz......|..............|..............",
-  // a face
-  "....xxxxxx....|..xxxxxxxxxx..|.xvvxxxxxxxxx.|.xvxxxxxxxxxx.|xxxxzxxxxzxxxx|xxxxzxxxxzxxxx|xxxxzxxxxzxxxx|xxxxxxxxxxxxxx|xxzxxxxxxxxzxx|xxxzxxxxxxzxxx|.xxxzzzzzzxxx.|.xxxxxxxxxxxx.|..xxxxxxxxxx..|....xxxxxx....",
-  // a star
-  "......vx......|......vx......|.....vxxx.....|.....vxxx.....|vvvvvvxxxxxxxx|.vvvvvxxxxxxz.|..vvvxxxxxxz..|...vvxxxxxz...|...vxxxxxxz...|..vvxxxxxxxz..|..vxxxxxxxxz..|.vxxxz..xxxxz.|.xxz......xxz.|..............",
-  // a cat
-  "..x........x..|..xx......xx..|..xvx....xvx..|..xxxxxxxxxx..|..xxxxxxxxxx..|.xxzxxxxxxzxx.|.xxzxxxxxxzxx.|.xxxxxvvxxxxx.|zxxxxzvvzxxxxz|.xxxxxxxxxxxx.|zxxxxxxxxxxxxz|..xxxxxxxxxx..|....xxxxxx....|..............",
-  // a rocket
-  "......vx......|.....vvxx.....|.....vvxx.....|....vvxxxx....|....vzzzxx....|....vzzzxx....|....vvxxxx....|....vvxxxx....|...zvvxxxxz...|..zzvvxxxxzz..|..zz.vxxx.zz..|......vv......|.....v..v.....|......vv......",
-  // a mug
-  "...v..v..v....|....v..v..v...|...v..v..v....|..............|.xxxxxxxxxx...|.vxxxxxxxxxzz.|.vxxxxxxxxz.z.|.vxxvxvxxxz.z.|.vxxvvvxxxz.z.|.vxxxvxxxxzz..|.vxxxxxxxxz...|.vxxxxxxxxz...|..xxxxxxxx....|.zzzzzzzzzz...",
-  // a plant
-  "......x.......|..xx..x..xx...|..xvx.x.xvx...|...xvxxxvx....|.xx.xxxxx.xx..|.xvxxxxxxxvx..|..xvvxxxvvx...|....xxxxx.....|......x.......|...zzzzzzz....|...zvvzzzz....|....zvzzz.....|....zzzzz.....|....zzzzz.....",
-  // a cactus
-  "......xx......|.....vxxx.....|.....vxxx.....|..x..vxxx.....|.vx..vxxx..x..|.vx..vxxx.vx..|.vx..vxxx.vx..|.vxxxxxxx.vx..|..xxxvxxxxxx..|.....vxxxxx...|.....vxxx.....|....zzzzzz....|....zvzzzz....|.....zzzz.....",
-  // a fish
-  "..............|..............|....xxxxx.....|..xxvvvxxx...x|.xxvvxxxxxx.xx|.xzxxxzxxxxxxx|xxxxxxzxxxxxx.|xxxxxxzxxxxxx.|.xxxxzxxxxxxxx|.xxxxxxxxxx.xx|..zzxxxxxz...x|....zzzzz.....|..............|..............",
-  // a note
-  ".....xxxxxxxx.|.....xvvvvvvx.|.....xxxxxxxx.|.....x......x.|.....x......x.|.....x......x.|.....x......x.|.....x......x.|..xxxx...xxxx.|.xvxxx..xvxxx.|.xxxxx..xxxxx.|.xxxxz..xxxxz.|..xxz....xxz..|..............",
-];
-const INK: Record<string, string> = { ".": "0", v: "1", x: "2", z: "3" };
 
 /** a head and shoulders, some with glasses, lit from the upper left */
 function face(rnd: () => number) {
@@ -84,31 +60,20 @@ function face(rnd: () => number) {
 }
 
 const DAY = 86_400_000;
-const COUNTS: Record<Fill, Partial<Record<Kind, number>> & { other: number }> = {
-  empty: { other: 0 },
-  few: { other: 3, commit: 7 },
-  full: { other: 26, commit: 74, photo: 11, note: 11 },
-};
+const COUNTS: Record<Fill, number> = { empty: 0, few: 3, full: 11 };
+/** how far back they go, in days */
+const SPAN = 90;
 
 /** `now`: when the page was opened, so the days come out right */
 export function samples(kind: Kind, fill: Fill, now: number): Souvenir[] {
   const rnd = mulberry32(kind.length * 97 + kind.charCodeAt(1));
-  const many = COUNTS[fill][kind] ?? COUNTS[fill].other;
-  const span = kind === "commit" ? 184 : 90;
-  const ages = Array.from({ length: many }, () => 0.15 + rnd() ** 1.25 * span).sort((a, b) => a - b);
+  const ages = Array.from({ length: COUNTS[fill] }, () => 0.15 + rnd() ** 1.25 * SPAN).sort((a, b) => a - b);
   return ages.map((age, i) => ({
     id: `sample-${kind}-${i}`,
     kind,
     name: NAMES[(i * 7 + kind.length) % NAMES.length],
-    message: kind === "note" || kind === "commit" || rnd() < 0.7 ? SAID[(i * 5 + kind.length) % SAID.length] : "",
-    data:
-      kind === "part"
-        ? PARTS[Math.floor(rnd() * PARTS.length)]
-        : kind === "print"
-          ? [...PICTURES[i % PICTURES.length].replaceAll("|", "")].map((l) => INK[l]).join("")
-          : kind === "photo"
-            ? face(rnd)
-            : "",
+    message: kind === "note" || rnd() < 0.7 ? SAID[(i * 5 + kind.length) % SAID.length] : "",
+    data: kind === "photo" ? face(rnd) : "",
     at: new Date(now - age * DAY).toISOString(),
   }));
 }

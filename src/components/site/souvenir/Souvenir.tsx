@@ -11,10 +11,6 @@ import "./souvenir.css";
  *  visitor's */
 const DESIGN: Record<Kind, ComponentType> = {
   note: dynamic(() => import("./designs/Notes"), { ssr: false }),
-  part: dynamic(() => import("./designs/Board"), { ssr: false }),
-  print: dynamic(() => import("./designs/Prints"), { ssr: false }),
-  commit: dynamic(() => import("./designs/Commits"), { ssr: false }),
-  ball: dynamic(() => import("./designs/Balls"), { ssr: false }),
   photo: dynamic(() => import("./designs/Photos"), { ssr: false }),
 };
 

@@ -3,7 +3,6 @@ import { toPaths } from "@/components/desk/sections/pixelArt";
 /** a visitor's picture, a figure a pixel, in the light's shades: it follows
  *  the theme bar by itself */
 const DARK = "#17171b";
-export const PRINT_INK: Record<string, string> = { 1: "var(--glow-pale)", 2: "var(--glow)", 3: "var(--glow-bronze)" };
 export const PHOTO_INK: Record<string, string> = {
   0: DARK,
   1: "color-mix(in srgb, var(--glow-deep) 52%, #000)",
