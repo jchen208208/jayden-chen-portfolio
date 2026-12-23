@@ -1,10 +1,10 @@
 import { add, list } from "@/lib/souvenirs/store";
-import { KINDS, parse } from "@/lib/souvenirs/types";
+import { parse } from "@/lib/souvenirs/types";
 
 /**
- * What visitors leave beside the sign-off: `GET ?kind=note` for what's there,
- * `POST` to leave one. Development only, until a design's picked and there's
- * somewhere to keep them and a way to approve them.
+ * What visitors leave beside the sign-off: `GET` for what's there, `POST` to
+ * leave one. Development only, until there's somewhere to keep them and a way
+ * to approve them.
  */
 const OPEN = process.env.NODE_ENV === "development";
 
@@ -13,12 +13,9 @@ const BIGGEST = 4096;
 
 const no = (error: string, status: number) => Response.json({ error }, { status });
 
-export async function GET(request: Request) {
+export async function GET() {
   if (!OPEN) return no("Not found", 404);
-  const asked = new URL(request.url).searchParams.get("kind");
-  const kind = KINDS.find((k) => k === asked);
-  if (!kind) return no("No such kind", 400);
-  return Response.json(await list(kind));
+  return Response.json(await list());
 }
 
 export async function POST(request: Request) {

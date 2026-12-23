@@ -1,11 +1,10 @@
 /**
- * Made-up visitors, so the designs can be judged with a few souvenirs in
- * them and with a lot. Development only (`Souvenir` never loads it in a
- * build), and never saved.
+ * Made-up visitors, so the pile can be judged with a few in it and with a
+ * lot. Development only (a build never loads it), and never saved.
  */
 
 import { mulberry32 } from "@/lib/svg";
-import { PHOTO, type Kind, type Souvenir } from "@/lib/souvenirs/types";
+import { PHOTO, type Souvenir } from "@/lib/souvenirs/types";
 import type { Fill } from "./choice";
 
 const NAMES = [
@@ -65,15 +64,18 @@ const COUNTS: Record<Fill, number> = { empty: 0, few: 3, full: 11 };
 const SPAN = 90;
 
 /** `now`: when the page was opened, so the days come out right */
-export function samples(kind: Kind, fill: Fill, now: number): Souvenir[] {
-  const rnd = mulberry32(kind.length * 97 + kind.charCodeAt(1));
+export function samples(fill: Fill, now: number): Souvenir[] {
+  const rnd = mulberry32(589);
   const ages = Array.from({ length: COUNTS[fill] }, () => 0.15 + rnd() ** 1.25 * SPAN).sort((a, b) => a - b);
-  return ages.map((age, i) => ({
-    id: `sample-${kind}-${i}`,
-    kind,
-    name: NAMES[(i * 7 + kind.length) % NAMES.length],
-    message: kind === "note" || rnd() < 0.7 ? SAID[(i * 5 + kind.length) % SAID.length] : "",
-    data: kind === "photo" ? face(rnd) : "",
-    at: new Date(now - age * DAY).toISOString(),
-  }));
+  return ages.map((age, i) => {
+    const kind = i % 2 ? "photo" : "note";
+    return {
+      id: `sample-${i}`,
+      kind,
+      name: NAMES[(i * 7 + 5) % NAMES.length],
+      message: kind === "note" || rnd() < 0.7 ? SAID[(i * 5 + 8) % SAID.length] : "",
+      data: kind === "photo" ? face(rnd) : "",
+      at: new Date(now - age * DAY).toISOString(),
+    };
+  });
 }

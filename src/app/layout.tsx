@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Chakra_Petch, Fraunces, Inter, JetBrains_Mono, Orbitron, VT323 } from "next/font/google";
+import { Caveat, Chakra_Petch, Fraunces, Inter, JetBrains_Mono, Orbitron, VT323 } from "next/font/google";
 import ThemeBar from "@/components/site/ThemeBar";
 import { THEME_SCRIPT } from "@/lib/theme";
 import "./globals.css";
@@ -53,6 +53,17 @@ const vt323 = VT323({
   display: "swap",
 });
 
+// Caveat (SIL OFL — free for commercial use) — the visitors' handwriting, on
+// the sticky notes they leave (`souvenir/Note`). It has the accents and the
+// Cyrillic other people's names need. Not preloaded: the notes are at the foot
+// of the page.
+const caveat = Caveat({
+  variable: "--font-hand",
+  subsets: ["latin"],
+  display: "swap",
+  preload: false,
+});
+
 export const metadata: Metadata = {
   title: "Jayden Chen — Portfolio",
   description:
@@ -78,7 +89,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       suppressHydrationWarning
       data-scroll-behavior="smooth"
-      className={`${fraunces.variable} ${inter.variable} ${jetbrainsMono.variable} ${chakraPetch.variable} ${orbitron.variable} ${vt323.variable} h-full antialiased`}
+      className={`${fraunces.variable} ${inter.variable} ${jetbrainsMono.variable} ${chakraPetch.variable} ${orbitron.variable} ${vt323.variable} ${caveat.variable} h-full antialiased`}
     >
       <head>
         {/* the saved colour theme (`ThemeBar`), on <html> before first paint */}

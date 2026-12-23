@@ -1,30 +1,47 @@
 /**
- * An instant camera, leaning to its left, and the edges of the prints in a
- * pile. They're turned as they're drawn, not after, so every pixel's still
- * on the grid. In the desk's letters (`desk/pixel/palette`).
+ * How the collage's things are drawn, and the one there always is: an instant
+ * camera, leaning to its left. What's turned is turned as it's drawn, not
+ * after, so every pixel's still on the grid. In the desk's letters
+ * (`desk/pixel/palette`).
  */
 
 import { DESK_FILL } from "@/components/desk/pixel/palette";
 import { toPaths, type Stroke } from "@/components/desk/sections/pixelArt";
-import { Grid } from "../../footer/cast/grid";
+import { Grid } from "../footer/cast/grid";
+
+/** screen px per art pixel: the footer's machine, just under it, is drawn at
+ *  this too (`footer/capsule/MachineCanvas`) */
+export const PX = 2;
+
+/** something drawn, in art pixels */
+export type Drawn = { w: number; h: number; paths: Stroke[] };
 
 type Inside = (u: number, v: number) => boolean;
 
-const box =
+export const box =
   (x: number, y: number, w: number, h: number, r = 0): Inside =>
   (u, v) => {
     const dx = Math.max(x + r - u, u - (x + w - r), 0);
     const dy = Math.max(y + r - v, v - (y + h - r), 0);
     return r ? dx * dx + dy * dy <= r * r : dx + dy === 0;
   };
-const disc =
+export const disc =
   (x: number, y: number, r: number): Inside =>
   (u, v) =>
     (u - x) ** 2 + (v - y) ** 2 <= r * r;
 
+/** from one point to another, as thick (either side) as `r`, going to `s` */
+export const bar =
+  (x1: number, y1: number, x2: number, y2: number, r: number, s = r): Inside =>
+  (u, v) => {
+    const [dx, dy] = [x2 - x1, y2 - y1];
+    const t = Math.max(0, Math.min(1, ((u - x1) * dx + (v - y1) * dy) / (dx * dx + dy * dy)));
+    return Math.hypot(u - x1 - t * dx, v - y1 - t * dy) <= r + (s - r) * t;
+  };
+
 /** something `w` × `h` turned `deg` clockwise about the middle of a grid:
  *  `part` draws a shape given in its own, unturned, pixels */
-function turned(grid: Grid, w: number, h: number, deg: number) {
+export function turned(grid: Grid, w: number, h: number, deg: number) {
   const [sin, cos] = [Math.sin((deg * Math.PI) / 180), Math.cos((deg * Math.PI) / 180)];
   const [cx, cy] = [grid.w / 2, grid.h / 2];
   return {
@@ -53,7 +70,7 @@ function turned(grid: Grid, w: number, h: number, deg: number) {
   };
 }
 
-const paths = (g: Grid): Stroke[] => toPaths(g.rows(), DESK_FILL);
+export const paths = (g: Grid): Stroke[] => toPaths(g.rows(), DESK_FILL);
 
 /* ── the camera ────────────────────────────────────────────────────────────── */
 
@@ -93,23 +110,22 @@ turned(going, W, H, LEAN).part(FLASH, "n", "v", "v").part(disc(...SHUTTER, 4), "
 
 export const CAMERA = { w: body.w, h: body.h, paths: paths(body), on: paths(going), slot: camera.spot(34, 49) };
 
-/* ── the pile ──────────────────────────────────────────────────────────────── */
-
-/** a print, and how far round it the pile's drawn */
-export const PRINT = { w: 46, h: 62 } as const;
-export const ROUND = 10;
-
-/** the prints under the top one, by how many there are to show: a little
- *  darker the further down they are */
-const UNDER = [
-  { deg: -8, x: -2, y: 1, fill: "m", lit: "a" },
-  { deg: 9, x: 2, y: 0, fill: "b", lit: "m" },
-  { deg: -16, x: 0, y: 1, fill: "b", lit: "m" },
-] as const;
-export const PILES = Array.from({ length: UNDER.length + 1 }, (_, n) => {
-  const g = new Grid(PRINT.w + ROUND * 2, PRINT.h + ROUND * 2);
-  UNDER.slice(0, n)
-    .reverse()
-    .forEach(({ deg, x, y, fill, lit }) => turned(g, PRINT.w, PRINT.h, deg).part(box(x, y, PRINT.w, PRINT.h), fill, lit, "k"));
-  return paths(g);
-});
+/** a band `wide` across, along a curve through `points`, in the letters given:
+ *  its fill, and its lit and dim edges */
+export function band(grid: Grid, points: readonly (readonly [number, number])[], wide: number, [fill, lit, dim]: string) {
+  const at = (i: number) => points[Math.max(0, Math.min(points.length - 1, i))];
+  const line: [number, number][] = [];
+  for (let i = 0; i < points.length - 1; i++)
+    for (let t = 0; t < 1; t += 0.02) {
+      const [p, q, r, s] = [at(i - 1), at(i), at(i + 1), at(i + 2)];
+      const on = (k: 0 | 1) =>
+        0.5 * (2 * q[k] + (r[k] - p[k]) * t + (2 * p[k] - 5 * q[k] + 4 * r[k] - s[k]) * t * t + (3 * q[k] - p[k] - 3 * r[k] + s[k]) * t ** 3);
+      line.push([on(0), on(1)]);
+    }
+  const r = wide / 2;
+  const covered = new Set<number>();
+  for (const [u, v] of line)
+    for (let y = Math.floor(v - r); y <= v + r; y++)
+      for (let x = Math.floor(u - r); x <= u + r; x++) if (Math.hypot(x + 0.5 - u, y + 0.5 - v) <= r) covered.add(y * grid.w + x);
+  grid.shape((x, y) => covered.has(y * grid.w + x), fill, lit, dim);
+}

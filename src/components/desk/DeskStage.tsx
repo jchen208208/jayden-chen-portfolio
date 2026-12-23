@@ -3,7 +3,9 @@
 import { useEffect, useRef } from "react";
 import Hero from "./Hero";
 import DeskScene from "./DeskScene";
-import NameArt from "./name/NameArt";
+import SignOffWords, { WORDS_H } from "./SignOffWords";
+import { DEV, useChoice } from "../site/souvenir/choice";
+import { STAGE } from "../site/souvenir/collage/stage";
 import Souvenir from "../site/souvenir/Souvenir";
 import { DESK_FLOOR_START, DESK_FLOOR_Y, DESK_TOP_Y, DESK_VIEWBOX } from "@/lib/desk";
 import type { Track } from "@/lib/playlist";
@@ -55,27 +57,32 @@ const DESK_REST_STYLE = { transform: `translate3d(0, ${DESK_POSE.restY}px, 0) sc
  *  window those two all but touch, and it stops at `LEAST_GAP` px. */
 const LEAST_GAP = 44;
 const SIGN_OFF_GAP = `var(--sign-off-gap, ${LEAST_GAP}px)`;
-/** how tall the sign-off (`NextSection`) is, px, on anything as wide as the
- *  desk */
-const SIGN_OFF_H = 203;
+/** with the souvenirs there (`collage/`), whose foot is level with the
+ *  sign-off's: px they keep from the desk's floor at the least, over them, and
+ *  how much further down the footer goes, so its machine's clear of them */
+const SOUVENIRS = { clear: 36, below: 90 } as const;
 /** from the middle of the stage down to the parked desk's floor; the desk's
  *  as wide as its frame (`DeskScene`: 1180px at most, less its `px-4`), whose
  *  width is `across` */
 const parkedFloor = (across: string) =>
   `min(1148px, ${across} - 32px) * ${((DESK_FLOOR_Y - DESK_VIEWBOX.h / 2) / DESK_VIEWBOX.w).toFixed(4)} - ${DESK_POSE.restY}px`;
-/** where the sign-off's top sits in the frame: that far under the desk however
- *  tall the window is — unless that'd run it off the bottom of a short one */
-const SIGN_OFF_TOP = `min(50cqh + ${parkedFloor("100cqw")} + ${SIGN_OFF_GAP}, 100cqh - ${SIGN_OFF_H}px)`;
+/** where the sign-off's top sits in the frame, if it's `h` px tall: that far
+ *  under the desk however tall the window is — unless that'd run it off the
+ *  bottom of a short one */
+const signOffTop = (h: number) => `min(50cqh + ${parkedFloor("100cqw")} + ${gapOver(h)}, 100cqh - ${h}px)`;
+const gapOver = (h: number) => (DEV ? `max(${SIGN_OFF_GAP}, ${STAGE.h + STAGE.over - h + SOUVENIRS.clear}px)` : SIGN_OFF_GAP);
 /**
  * How far the footer tucks up over the bottom of the pinned stage: to just
  * under the sign-off, so the room between them is the same in every window
- * (it's the footer's own headroom, `--walk` in capsuleFooter.css). It's the
- * runway's negative bottom margin, so the pin still releases exactly as the
- * move finishes; the footer comes into view over the last stretch of it, when
- * the desk is long clear of the stage's bottom. Never more than the footer's
- * own height, or the page would end before the move does.
+ * (it's the footer's own headroom, `--walk` in capsuleFooter.css), or a bit
+ * lower with the souvenirs there. It's the runway's negative bottom margin, so
+ * the pin still releases exactly as the move finishes; the footer comes into
+ * view over the last stretch of it, when the desk is long clear of the stage's
+ * bottom. Never more than the footer's own height, or the page would end
+ * before the move does.
  */
-const FOOTER_TUCK = `clamp(0px, 50vh - (${parkedFloor("100vw")}) - ${SIGN_OFF_GAP} - ${SIGN_OFF_H}px, 380px)`;
+const footerTuck = (h: number) =>
+  `min(max(50vh - (${parkedFloor("100vw")}) - ${gapOver(h)}, ${h}px) - ${h + (DEV ? SOUVENIRS.below : 0)}px, 380px)`;
 
 /** ease-out cubic */
 const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
@@ -101,6 +108,7 @@ export default function DeskStage({ tracks }: { tracks: Track[] }) {
   const deskRef = useRef<HTMLDivElement>(null);
   const nextRef = useRef<HTMLElement>(null);
   const reduced = usePrefersReducedMotion();
+  const { text } = useChoice();
 
   useEffect(() => {
     if (reduced) {
@@ -201,7 +209,8 @@ export default function DeskStage({ tracks }: { tracks: Track[] }) {
       <div className="flex flex-col gap-16 py-16">
         <Hero />
         <DeskScene tracks={tracks} />
-        <NextSection />
+        {/* the souvenirs reach up past the words, so they need that much more */}
+        <NextSection style={{ paddingTop: DEV ? Math.max(0, STAGE.h + STAGE.over - WORDS_H[text]) : undefined }} />
       </div>
     );
   }
@@ -210,7 +219,7 @@ export default function DeskStage({ tracks }: { tracks: Track[] }) {
     <div
       ref={runwayRef}
       className="desk-runway"
-      style={{ height: `${DESK_RUNWAY_VH}vh`, marginBottom: `calc(-1 * ${FOOTER_TUCK})` }}
+      style={{ height: `${DESK_RUNWAY_VH}vh`, marginBottom: `calc(-1 * ${footerTuck(WORDS_H[text])})` }}
     >
       <div
         ref={stageRef}
@@ -241,7 +250,7 @@ export default function DeskStage({ tracks }: { tracks: Track[] }) {
           <NextSection
             ref={nextRef}
             className="absolute inset-x-0 flex justify-center opacity-0 will-change-transform"
-            style={{ top: SIGN_OFF_TOP }}
+            style={{ top: signOffTop(WORDS_H[text]) }}
           />
         </div>
       </div>
@@ -251,11 +260,7 @@ export default function DeskStage({ tracks }: { tracks: Track[] }) {
 
 /**
  * The sign-off under the parked desk, left-aligned under the start of the
- * desk's floor line: a "Hi!" in pixel-art objects like the hero name
- * (`NameArt`), then, in the desk screens'
- * face (VT323, `font-screen`, as their `/projects`-style labels), an
- * invitation and what Jayden's looking for, with `#opentowork` in the one
- * light (`--glow`). Update the term once it's filled.
+ * desk's floor line (`SignOffWords`), with what visitors have left beside it.
  */
 function NextSection({
   ref,
@@ -274,18 +279,7 @@ function NextSection({
       <div className="mx-auto w-full max-w-[1180px] px-4">
         <div className="relative" style={{ marginInline: DESK_FLOOR_START }}>
           <Souvenir />
-          <div className="flex flex-col items-start text-left">
-            <h2 id="after-desk">
-              <span className="sr-only">Hi!</span>
-              <NameArt text="Hi!" />
-            </h2>
-            <p className="mt-4 font-screen text-2xl text-white/80 sm:text-4xl">
-              Like my work? Let&apos;s build something together!
-            </p>
-            <p className="mt-2 font-screen text-xl text-white/65 sm:text-[1.625rem]">
-              <span className="text-[var(--glow)]">#opentowork</span> · Looking for a Summer 2027 internship
-            </p>
-          </div>
+          <SignOffWords />
         </div>
       </div>
     </section>

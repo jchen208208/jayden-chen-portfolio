@@ -1,18 +1,21 @@
-/* What visitors leave, beside the page's sign-off (`Souvenir`).
+/* What visitors leave, beside the page's sign-off (`Souvenir`): a collage
+   (`collage/`) with a camera in it, some of what's been left stuck up, and
+   the rest in a pile.
 
-   The spot runs from the end of the sign-off's longest line to the end of
-   the desk's floor, its top level with the "Hi!"'s. The footer's capsule
-   machine stands up beside the sign-off at the same end: the picture stops
-   just above it, and the buttons under the picture are clear of its left.
-   Only where there's room for it: a phone always has it, as it's given the
-   desktop's page. */
+   It's to the right of the sign-off's words, its foot level with theirs, and
+   reaches a little past the end of the desk's floor. Only where there's room
+   for it: a phone always has it, as it's given the desktop's page.
+
+   Things are pixels, like the desk. What people leave is paper, with their
+   own handwriting on it. */
 .sv {
   display: none;
   position: absolute;
-  top: 0;
-  right: 0;
-  width: 410px;
+  right: -56px;
+  bottom: 0;
+  width: 536px;
   --label: 230px;
+  --ink: #26262b;
   font-family: var(--font-screen), monospace;
 }
 @media (min-width: 1200px) {
@@ -22,56 +25,10 @@
 }
 .sv-stage {
   position: relative;
-  height: 140px;
 }
-.sv-row {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  /* clear of the machine */
-  width: 236px;
-  margin-top: 12px;
-  font-size: 1.125rem;
-  line-height: 1;
-}
-.sv-leave,
-.sv-send {
-  --px: 2px;
-  padding: 7px 12px 8px;
-  background: var(--glow);
-  color: #17171b;
-  font-size: 1.25rem;
-  line-height: 1;
-  white-space: nowrap;
-  cursor: pointer;
-}
-.sv-leave:hover,
-.sv-send:hover {
-  background: var(--glow-pale);
-}
-.sv-send:disabled {
-  background: #5a5a60;
-  cursor: default;
-}
-.sv-pages {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  color: rgb(255 255 255 / 0.65);
-  white-space: nowrap;
-}
-.sv-pages button {
-  padding: 2px 8px 5px;
-  font-size: 1.5rem;
-  line-height: 1;
-  cursor: pointer;
-}
-.sv-pages button:hover {
-  color: var(--glow);
-}
-.sv-pages button:disabled {
-  color: rgb(255 255 255 / 0.2);
-  cursor: default;
+.sv-art {
+  position: absolute;
+  pointer-events: none;
 }
 .sv :focus-visible,
 .sv-card :focus-visible {
@@ -79,20 +36,350 @@
   outline-offset: 2px;
 }
 
+/* ── the camera, and what to do with it ──────────────────────────────────── */
+
+.sv-cam {
+  position: absolute;
+  z-index: 8;
+  width: 160px;
+  height: 146px;
+  /* its shadow on the page, in whole pixels */
+  filter: drop-shadow(4px 6px 0 rgb(0 0 0 / 0.75));
+  cursor: pointer;
+}
+.sv-on {
+  opacity: 0;
+}
+.sv-cam:hover .sv-on,
+.sv-stage:has(.sv-tape:hover) .sv-on {
+  opacity: 1;
+}
+.sv-stage:has(.sv-print[data-fresh]) .sv-on {
+  animation: sv-flash 420ms steps(5);
+}
+/* a strip torn off a roll, stuck down by hand */
+.sv-tape {
+  --tear: 4px;
+  position: absolute;
+  z-index: 9;
+  width: 184px;
+  height: 31px;
+  background:
+    linear-gradient(to bottom, rgb(255 255 255 / 0.28), transparent 30% 78%, rgb(0 0 0 / 0.1)),
+    var(--glow);
+  clip-path: polygon(
+    0 0, var(--tear) 10%, 0 20%, var(--tear) 30%, 0 40%, var(--tear) 50%, 0 60%, var(--tear) 70%, 0 80%, var(--tear) 90%, 0 100%,
+    100% 100%, calc(100% - var(--tear)) 90%, 100% 80%, calc(100% - var(--tear)) 70%, 100% 60%, calc(100% - var(--tear)) 50%, 100% 40%, calc(100% - var(--tear)) 30%, 100% 20%, calc(100% - var(--tear)) 10%, 100% 0
+  );
+  color: var(--ink);
+  font-family: var(--font-hand), cursive;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.sv-tape:hover,
+.sv-stage:has(.sv-cam:hover) .sv-tape {
+  background-color: var(--glow-pale);
+}
+.sv-tape:focus-visible {
+  outline-color: var(--ink);
+  outline-offset: -4px;
+}
+
+/* ── the pile ────────────────────────────────────────────────────────────── */
+
+/* laid over the whole stage, so what's behind it can still be pointed at */
+.sv-pile {
+  position: absolute;
+  z-index: 10;
+  inset: 0;
+  pointer-events: none;
+}
+.sv-pile > button {
+  pointer-events: auto;
+}
+/* pressed to put the top one to the bottom; it's over them all */
+.sv-flip {
+  position: absolute;
+  z-index: 20;
+  cursor: pointer;
+}
+/* either side of it, with a lot more to press than there is to see: under
+   whatever goes past, and pressed through it */
+.sv-turn {
+  position: absolute;
+  z-index: 0;
+  top: calc(var(--y) - 78px);
+  bottom: calc(100% - var(--count-y) - 15px);
+  left: calc(var(--x) + 30px);
+  display: flex;
+  align-items: flex-end;
+  width: 72px;
+  padding: 0 6px 4px;
+  color: #fff;
+  cursor: pointer;
+}
+.sv-turn[data-by="-1"] {
+  left: calc(var(--x) - 102px);
+  justify-content: flex-end;
+}
+.sv-turn svg {
+  transition: translate 160ms ease-out;
+}
+.sv-turn:hover {
+  color: var(--glow);
+}
+.sv-turn[data-by="-1"]:hover svg {
+  translate: -3px;
+}
+.sv-turn[data-by="1"]:hover svg {
+  translate: 3px;
+}
+.sv-turn:active svg {
+  scale: 0.88;
+}
+.sv-turn:focus-visible {
+  outline-offset: -4px;
+}
+.sv-count {
+  position: absolute;
+  color: rgb(255 255 255 / 0.75);
+  font-family: var(--font-hand), cursive;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+}
+.sv-item {
+  position: absolute;
+  box-shadow:
+    0 0 0 0.5px rgb(0 0 0 / 0.5),
+    0 2px 7px rgb(0 0 0 / 0.6);
+  transform: var(--lie);
+  filter: brightness(var(--shade, 1));
+  transition:
+    transform 420ms cubic-bezier(0.3, 0.9, 0.35, 1),
+    filter 420ms ease-out,
+    opacity 260ms ease-out,
+    translate 160ms ease-out;
+}
+/* the top one lifts a little as it's pointed at */
+.sv-flip:hover ~ .sv-lying .sv-item[data-slot="0"] {
+  translate: -2px -4px;
+}
+
+/* ── paper: a print and a note ───────────────────────────────────────────── */
+
+/* the pile's and the form's are the same ones, in units of their own (`--u`):
+   what's written on the big one comes out the same on the small one */
+.sv-print,
+.sv-note {
+  --u: 1px;
+  color: var(--ink);
+  font-family: var(--font-hand), cursive;
+  font-weight: 600;
+  line-height: 1;
+}
+.sv-print {
+  --white: color-mix(in srgb, var(--neon-core) 88%, #7b7b81);
+  width: calc(94 * var(--u));
+  height: calc(118 * var(--u));
+  padding: calc(7 * var(--u)) calc(7 * var(--u)) 0;
+  border-radius: calc(1.5 * var(--u));
+  background: linear-gradient(168deg, color-mix(in srgb, #fff 45%, var(--white)), var(--white) 40%, color-mix(in srgb, var(--white) 88%, #5a5a60));
+  text-align: center;
+}
+.sv-shot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: calc(80 * var(--u));
+  height: calc(80 * var(--u));
+  overflow: hidden;
+  background: #17171b;
+}
+/* the edge it's sunk in by, and the light on its gloss */
+.sv-shot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(122deg, rgb(255 255 255 / 0.2), rgb(255 255 255 / 0.07) 34%, transparent 34.5%);
+  box-shadow: inset 0 0 0 calc(0.75 * var(--u)) rgb(0 0 0 / 0.35);
+  pointer-events: none;
+}
+.sv-print :is(b, input) {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  margin-top: calc(1.5 * var(--u));
+  font-size: calc(var(--name, 15) * var(--u));
+  font-weight: 700;
+  line-height: calc(16 * var(--u));
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sv-print :is(time, input + input) {
+  display: block;
+  margin-top: 0;
+  color: rgb(38 38 43 / 0.72);
+  font-size: calc(11 * var(--u));
+  font-weight: 600;
+  line-height: calc(10 * var(--u));
+  white-space: nowrap;
+}
+
+.sv-note {
+  --paper: color-mix(in srgb, var(--glow-pale) 55%, var(--glow));
+  display: flex;
+  flex-direction: column;
+  width: calc(112 * var(--u));
+  height: calc(112 * var(--u));
+  padding: calc(5 * var(--u)) calc(9 * var(--u)) calc(5 * var(--u));
+  /* darker where it's gummed down, lighter where it lifts off */
+  background:
+    linear-gradient(to bottom, color-mix(in srgb, var(--glow-deep) 34%, transparent), transparent 20%),
+    linear-gradient(to top left, color-mix(in srgb, #fff 42%, transparent), transparent 34%),
+    var(--paper);
+  /* a corner that's come up a little */
+  border-bottom-right-radius: calc(52 * var(--u)) calc(6 * var(--u));
+}
+.sv-note time {
+  align-self: flex-end;
+  color: rgb(38 38 43 / 0.72);
+  font-size: calc(11.5 * var(--u));
+}
+.sv-note :is(p, textarea) {
+  flex: 1;
+  min-height: 0;
+  /* room for the end of a last letter that leans */
+  padding-right: 0.16em;
+  overflow: hidden;
+  font-size: calc(var(--size, 16) * var(--u));
+  line-height: 1;
+}
+.sv-note :is(b, input) {
+  padding-right: calc(2 * var(--u));
+  overflow: hidden;
+  font-size: calc(var(--name, 15) * var(--u));
+  font-weight: 700;
+  line-height: calc(17 * var(--u));
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ── moving ──────────────────────────────────────────────────────────────── */
+
+/* slid off to the left, and in again at the bottom */
+.sv-item[data-turning] {
+  animation: sv-turn 480ms both;
+}
+.sv-item[data-turning="back"] {
+  animation-direction: reverse;
+}
+@keyframes sv-turn {
+  0% {
+    z-index: 12;
+    transform: var(--top);
+    filter: none;
+    opacity: 1;
+    animation-timing-function: cubic-bezier(0.3, 0, 0.4, 1);
+  }
+  50% {
+    z-index: 12;
+    transform: translate(-98px, -3px) rotate(-9deg);
+    filter: none;
+  }
+  50.1% {
+    z-index: 0;
+    transform: translate(-98px, -3px) rotate(-9deg);
+    opacity: 1;
+    animation-timing-function: cubic-bezier(0.4, 0, 0.3, 1);
+  }
+  100% {
+    z-index: 0;
+    transform: var(--bottom);
+    filter: brightness(var(--bottom-shade));
+    opacity: 1;
+  }
+}
+/* the rest make way as a new one gets there, not before */
+.sv-lying[data-landing="photo"] .sv-item {
+  transition-delay: 1000ms;
+}
+.sv-lying[data-landing="note"] .sv-item {
+  transition-delay: 160ms;
+}
+/* a photo: out of the camera, as it leans, then over and onto the pile */
+.sv-print[data-fresh] {
+  --from: translate(var(--from-x), var(--from-y)) rotate(var(--lean));
+  z-index: 15 !important;
+  transform-origin: 50% 0;
+  animation: sv-print 1300ms both;
+}
+@keyframes sv-print {
+  0% {
+    clip-path: inset(118px -12px -12px);
+    transform: var(--from) translateY(-118px);
+    animation-timing-function: steps(18);
+  }
+  58% {
+    clip-path: inset(0 -12px -12px);
+    transform: var(--from) translateY(0);
+  }
+  66% {
+    clip-path: inset(0 -12px -12px);
+    transform: var(--from) translateY(0);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.3, 1);
+  }
+  100% {
+    clip-path: inset(-12px);
+    transform: var(--lie);
+  }
+}
+.sv-print[data-fresh] svg {
+  animation: sv-develop 1200ms steps(6) 1300ms both;
+}
+@keyframes sv-develop {
+  from {
+    opacity: 0;
+  }
+}
+/* a note: down from the hand that wrote it, and pressed on */
+.sv-note[data-fresh] {
+  z-index: 15 !important;
+  animation: sv-stick 560ms both;
+}
+@keyframes sv-stick {
+  0% {
+    opacity: 0;
+    transform: translate(-46px, -34px) rotate(-12deg) scale(1.7);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.6);
+  }
+  25% {
+    opacity: 1;
+  }
+  68% {
+    transform: var(--lie) scale(1.02);
+  }
+  80% {
+    transform: var(--lie) scale(0.96);
+  }
+  100% {
+    transform: var(--lie);
+  }
+}
+
 /* ── who left it ─────────────────────────────────────────────────────────── */
 
-.sv-spot {
-  position: absolute;
-}
-/* square brackets round the one it's about */
-.sv-spots[data-marked] .sv-spot[data-on] {
-  outline: 2px solid var(--neon-core);
-  outline-offset: 1px;
-}
 .sv-label {
   --px: 2px;
   position: absolute;
-  z-index: 5;
+  z-index: 30;
   width: var(--label);
   padding: 9px 12px 11px;
   color: rgb(255 255 255 / 0.85);
@@ -101,12 +388,10 @@
   pointer-events: none;
 }
 .sv-label b {
-  color: var(--glow);
-  font-weight: 400;
-}
-.sv-label > b {
   display: block;
+  color: var(--glow);
   font-size: 1.375rem;
+  font-weight: 400;
 }
 .sv-label time {
   display: block;
@@ -118,9 +403,11 @@
   margin-top: 6px;
   overflow-wrap: anywhere;
 }
+
 /* ── the form ────────────────────────────────────────────────────────────── */
 
 .sv-card {
+  --ink: #26262b;
   position: fixed;
   margin: 0;
   max-width: none;
@@ -129,398 +416,82 @@
   font-family: var(--font-screen), monospace;
 }
 .sv-card::backdrop {
-  background: rgb(0 0 0 / 0.55);
+  background: rgb(0 0 0 / 0.6);
 }
 .sv-form {
   --px: 3px;
   position: relative;
-  width: 330px;
-  padding: 20px;
+  padding: 14px 22px 20px;
   color: rgb(255 255 255 / 0.85);
   font-size: 1.25rem;
   line-height: 1.1;
 }
-.sv-close {
-  position: absolute;
-  top: 6px;
-  right: 8px;
-  padding: 0 8px 4px;
+/* a photo or a note */
+.sv-kinds {
+  display: flex;
+  gap: 18px;
+  margin-bottom: 14px;
+}
+.sv-kinds button {
+  padding: 4px 1px 5px;
+  border-bottom: 3px solid transparent;
   color: rgb(255 255 255 / 0.6);
-  font-size: 1.75rem;
+  font-size: 1.5rem;
   line-height: 1;
   cursor: pointer;
 }
-.sv-close:hover {
+.sv-kinds button:hover {
+  color: #fff;
+}
+.sv-kinds button[aria-pressed="true"] {
+  border-color: var(--glow);
   color: var(--glow);
 }
-.sv-error {
-  margin-top: 10px;
-  color: var(--glow-pale);
+/* the same room for either, so nothing else moves */
+.sv-paper {
+  display: grid;
+  place-items: center;
+  width: 310px;
+  height: 295px;
 }
-.sv-error:empty {
-  display: none;
+.sv-paper > * {
+  --u: 2.5px;
 }
-.sv-card .sv-send {
-  padding: 9px 16px 10px;
-  font-size: 1.375rem;
-}
-
-/* ── sticky notes ────────────────────────────────────────────────────────── */
-
-.sv-note {
-  --shade: var(--glow);
-  position: absolute;
-  display: flex;
-  flex-direction: column;
-  width: 98px;
-  height: 114px;
-  padding: 12px 6px 4px 8px;
-  /* the gum along the top, then the paper; a corner turned up */
-  background: linear-gradient(color-mix(in srgb, var(--shade) 84%, #000) 8px, var(--shade) 8px);
-  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 12px), calc(100% - 4px) calc(100% - 12px), calc(100% - 4px) calc(100% - 8px), calc(100% - 8px) calc(100% - 8px), calc(100% - 8px) calc(100% - 4px), calc(100% - 12px) calc(100% - 4px), calc(100% - 12px) 100%, 0 100%);
-  color: #17171b;
-  transition: left 280ms ease-out, top 280ms ease-out;
-}
-.sv-note::after {
-  content: "";
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  width: 12px;
-  height: 12px;
-  background: color-mix(in srgb, var(--shade) 62%, #000);
-}
-.sv-note[data-shade="1"] {
-  --shade: var(--glow-pale);
-}
-.sv-note[data-shade="2"] {
-  --shade: color-mix(in srgb, var(--glow-pale) 50%, var(--glow));
-}
-.sv-note-under {
-  background: var(--glow-bronze);
-}
-.sv-note-under::after {
-  display: none;
-}
-.sv-note p {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 5;
-  font-size: 1.0625rem;
-  line-height: 15px;
-  overflow-wrap: anywhere;
-}
-.sv-note b {
-  margin-top: auto;
-  padding-right: 10px;
-  overflow: hidden;
-  color: rgb(23 23 27 / 0.8);
-  font-size: 1rem;
-  font-weight: 400;
-  line-height: 16px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.sv-note[data-fresh] {
-  z-index: 2;
-  animation: sv-stick 620ms both;
-}
-@keyframes sv-stick {
-  0% {
-    transform: translate(var(--from), 8px);
-    animation-timing-function: ease-out;
-  }
-  35% {
-    transform: translate(var(--from), -20px) scaleY(1.06);
-    animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6);
-  }
-  77% {
-    transform: translate(0, 0);
-  }
-  85% {
-    transform: scale(1.05, 0.96);
-  }
-  100% {
-    transform: none;
-  }
-}
-/* the pad they come off: a sheet and the ones under it */
-.sv-pad {
-  position: absolute;
-  top: 12px;
-  left: 0;
-  width: 92px;
-  height: 112px;
-  cursor: pointer;
-}
-.sv-pad > span {
-  position: absolute;
-  inset: 0 0 12px;
-  border-bottom: 2px solid #17171b;
-  background: var(--glow-bronze);
-  transform: translateY(12px);
-}
-.sv-pad > span:nth-child(2) {
-  background: var(--glow-deep);
-  transform: translateY(6px);
-}
-.sv-pad > span:nth-child(3) {
-  background: linear-gradient(var(--glow-deep) 8px, var(--glow) 8px);
-  transform: none;
-  transition: transform 140ms ease-out;
-}
-.sv-pad:hover > span:nth-child(3) {
-  transform: translateY(-4px);
-}
-/* a plus, four pixels to a side */
-.sv-pad i {
-  position: absolute;
-  top: calc(50% - 14px);
-  left: calc(50% - 16px);
-  width: 32px;
-  height: 32px;
-  background: linear-gradient(#17171b, #17171b) center / 32px 6px no-repeat, linear-gradient(#17171b, #17171b) center / 6px 32px no-repeat;
-}
-/* its form's a note itself */
-.sv-box[data-kind="note"] .sv-form {
-  --px: 4px;
-  width: 300px;
-  padding: 34px 18px 18px;
-  border: 0;
-  background: linear-gradient(var(--glow-deep) 22px, var(--glow) 22px);
-  color: #17171b;
-}
-.sv-box[data-kind="note"] :is(.sv-close, .sv-error) {
-  color: #17171b;
-}
-.sv-box[data-kind="note"] .sv-close {
-  top: -4px;
-}
-.sv-write textarea,
-.sv-write input {
-  display: block;
+.sv-card .sv-paper :is(input, textarea) {
   width: 100%;
   border: 0;
   background: none;
-  color: #17171b;
-  font-size: 1.625rem;
-  line-height: 28px;
+  /* the caret's enough, and the line it's signed on */
   outline: none;
   resize: none;
 }
-.sv-write textarea {
-  height: 140px;
-  /* ruled */
-  background: repeating-linear-gradient(transparent 0 26px, rgb(23 23 27 / 0.28) 26px 28px);
+.sv-print input {
+  height: calc(16 * var(--u));
 }
-.sv-write input {
-  margin: 14px 0 16px;
-  border-bottom: 2px solid rgb(23 23 27 / 0.6);
+.sv-print input + input {
+  height: calc(11.5 * var(--u));
 }
-.sv-write :is(textarea, input)::placeholder {
-  color: rgb(23 23 27 / 0.62);
+.sv-paper input {
+  box-shadow: inset 0 -1px rgb(38 38 43 / 0.3);
 }
-.sv-write input:focus {
-  border-color: #17171b;
+.sv-paper input:focus {
+  box-shadow: inset 0 -2px var(--ink);
 }
-.sv-box[data-kind="note"] .sv-send {
-  background: #17171b;
-  color: var(--glow-pale);
+.sv-paper :is(input, textarea)::placeholder {
+  color: rgb(38 38 43 / 0.58);
 }
-
-/* ── the camera, and its pile ────────────────────────────────────────────── */
-
-.sv-box[data-kind="photo"] .sv-stage {
-  height: 148px;
-}
-/* the button's under the camera, in the middle of it */
-.sv-box[data-kind="photo"] .sv-row {
-  justify-content: center;
-  width: 160px;
-  margin: 8px 0 0 50px;
-}
-.sv-cam {
-  position: absolute;
-  top: 0;
-  cursor: pointer;
-}
-.sv-cam-on {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-}
-.sv-cam:hover .sv-cam-on,
-.sv-box:has(.sv-leave:hover) .sv-cam-on {
-  opacity: 1;
-}
-.sv-stage:has(.sv-print[data-fresh]) .sv-cam-on {
-  animation: sv-flash 420ms steps(5);
-}
-.sv-pile {
-  position: absolute;
-  z-index: 1;
-}
-/* pressed to turn the top one over; it's over them all */
-.sv-flip {
-  position: absolute;
-  z-index: 4;
-  cursor: pointer;
-}
-.sv-print {
-  position: absolute;
-  z-index: 2;
-  width: 92px;
-  height: 124px;
-  padding: 6px;
-  background: #9c9ca2;
-  /* the edge it has over the one under it */
-  box-shadow: 0 0 0 2px #17171b;
-  color: #17171b;
-  font-size: 1.0625rem;
-  line-height: 16px;
-  text-align: center;
-  transform-origin: 50% 0;
-}
-.sv-flip:hover ~ .sv-print:not([data-fresh], [data-turning]) {
-  transform: translate(-4px, -2px);
-}
-.sv-shot {
-  display: block;
-  height: 80px;
-  background: #17171b;
-}
-.sv-print b {
-  display: block;
-  overflow: hidden;
-  margin-top: 2px;
-  font-weight: 400;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.sv-print time {
-  display: block;
-  color: rgb(23 23 27 / 0.8);
-  font-size: 1rem;
-  line-height: 13px;
-  white-space: nowrap;
-}
-.sv-count {
-  position: absolute;
-  top: 143px;
-  font-size: 1.125rem;
-  line-height: 1;
-  transform: translateX(-50%);
-}
-/* off to the left, and in at the bottom */
-.sv-print[data-turning] {
-  z-index: 3;
-  animation: sv-turn 420ms both;
-}
-.sv-print[data-turning="back"] {
-  animation-direction: reverse;
-}
-@keyframes sv-turn {
-  0% {
-    z-index: 3;
-    transform: none;
-    animation-timing-function: steps(7);
-  }
-  50% {
-    z-index: 3;
-    transform: translate(-84px, -4px) rotate(-7deg);
-  }
-  50.1% {
-    z-index: 0;
-    transform: translate(-84px, -4px) rotate(-7deg);
-    animation-timing-function: steps(7);
-  }
-  100% {
-    z-index: 0;
-    transform: none;
-  }
-}
-/* out of the camera, as it leans, then over and onto the pile */
-.sv-print[data-fresh] {
-  z-index: 5;
-  animation: sv-print 1300ms both;
-}
-@keyframes sv-print {
-  0% {
-    clip-path: inset(124px 0 0);
-    transform: translate(var(--slot-x), var(--slot-y)) rotate(var(--lean)) translateY(-124px);
-    animation-timing-function: steps(18);
-  }
-  58% {
-    clip-path: inset(0);
-    transform: translate(var(--slot-x), var(--slot-y)) rotate(var(--lean)) translateY(0);
-  }
-  66% {
-    clip-path: inset(0);
-    transform: translate(var(--slot-x), var(--slot-y)) rotate(var(--lean)) translateY(0);
-    animation-timing-function: steps(6);
-  }
-  84% {
-    transform: translate(calc(var(--slot-x) * 0.3), -14px) rotate(-3deg) translateY(0);
-    animation-timing-function: steps(4);
-  }
-  100% {
-    clip-path: inset(0);
-    transform: none;
-  }
-}
-.sv-print[data-fresh] svg {
-  animation: sv-develop 1200ms steps(6) 1300ms both;
-}
-@keyframes sv-develop {
-  from {
-    opacity: 0;
-  }
-}
-
-/* its form's a print too */
-.sv-box[data-kind="photo"] .sv-form {
-  --px: 4px;
-  width: 276px;
-  padding: 18px 18px 20px;
-  border: 0;
-  background: #9c9ca2;
-  color: #17171b;
-}
-.sv-box[data-kind="photo"] .sv-error {
-  color: #17171b;
-}
-.sv-box[data-kind="photo"] .sv-form :focus-visible {
-  outline-color: #17171b;
-}
-.sv-box[data-kind="photo"] .sv-write input:focus-visible {
-  outline: none;
-}
-/* in the picture's corner, whatever it's a picture of */
-.sv-box[data-kind="photo"] .sv-close {
-  z-index: 1;
-  top: 18px;
-  right: 18px;
-  background: #17171b;
+.sv-shot p {
+  padding: 0 20px;
   color: rgb(255 255 255 / 0.8);
+  font-family: var(--font-screen), monospace;
+  font-size: 1.25rem;
+  font-weight: 400;
+  line-height: 1.1;
 }
-.sv-view {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 240px;
-  height: 240px;
-  margin-bottom: 16px;
-  background: #17171b;
-}
-.sv-view p {
-  padding: 0 28px;
-  color: rgb(255 255 255 / 0.75);
-  text-align: center;
-}
-.sv-view strong {
+.sv-shot strong {
   position: absolute;
   color: #fff;
+  font-family: var(--font-screen), monospace;
   font-size: 7rem;
   font-weight: 400;
   line-height: 1;
@@ -539,32 +510,62 @@
     opacity: 1;
   }
 }
-.sv-box[data-kind="photo"] .sv-write input {
-  margin: 0 0 12px;
-  font-size: 1.375rem;
+.sv-acts {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 18px;
 }
-.sv-box[data-kind="photo"] .sv-send {
-  background: #17171b;
-  color: var(--glow-pale);
+.sv-send {
+  --px: 2px;
+  padding: 9px 14px 10px;
+  background: var(--glow);
+  color: #17171b;
+  font-size: 1.375rem;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.sv-send:hover {
+  background: var(--glow-pale);
+}
+.sv-send:disabled {
+  background: #5a5a60;
+  cursor: default;
 }
 .sv-send[aria-disabled="true"] {
   opacity: 0.55;
   cursor: default;
 }
-.sv-acts {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 10px;
-  margin-top: 4px;
-}
 .sv-again {
   text-decoration: underline;
   text-underline-offset: 3px;
+  white-space: nowrap;
   cursor: pointer;
 }
 .sv-again:hover {
-  text-decoration-thickness: 2px;
+  color: var(--glow);
+}
+.sv-error {
+  max-width: 310px;
+  margin-top: 10px;
+  color: var(--glow-pale);
+}
+.sv-error:empty {
+  display: none;
+}
+.sv-close {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  padding: 0 8px 4px;
+  color: rgb(255 255 255 / 0.6);
+  font-size: 1.75rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.sv-close:hover {
+  color: var(--glow);
 }
 
 @media (prefers-reduced-motion: reduce) {

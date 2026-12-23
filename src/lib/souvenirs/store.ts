@@ -1,11 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { readFile, rename, writeFile } from "node:fs/promises";
-import type { Draft, Kind, Souvenir } from "./types";
+import { KINDS, type Draft, type Souvenir } from "./types";
 
 /**
  * Where souvenirs are kept. For now that's a file on this computer, for
- * trying the designs out (`.souvenirs.json`, not in git); once one's picked,
- * a database goes behind these same two functions.
+ * trying it out (`.souvenirs.json`, not in git); before it's live, a database
+ * goes behind these same two functions.
  */
 const FILE = ".souvenirs.json";
 
@@ -20,9 +20,9 @@ async function all(): Promise<Souvenir[]> {
   return JSON.parse(text) as Souvenir[];
 }
 
-/** one kind's, newest first */
-export async function list(kind: Kind): Promise<Souvenir[]> {
-  return (await all()).filter((s) => s.kind === kind).reverse();
+/** newest first; the file still has some from designs that are gone */
+export async function list(): Promise<Souvenir[]> {
+  return (await all()).filter((s) => KINDS.includes(s.kind)).reverse();
 }
 
 /** writes wait their turn, so two at once can't lose one */

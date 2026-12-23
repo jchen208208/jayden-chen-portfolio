@@ -1,30 +1,30 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { KINDS, type Kind } from "@/lib/souvenirs/types";
 
 /**
- * Which of the souvenirs is on, and how many made-up visitors it's shown
- * with. In development the switch (`SouvenirSwitch`) or
- * `/?souvenir=photo&fill=full` picks; a build gets `LIVE`: nothing, until
- * one's picked. Temporary, along with the rest of them.
+ * Which collage is beside the sign-off, how the sign-off's own words are laid
+ * out, and how many made-up visitors it's shown with. For now it's only there in development, where the switch
+ * (`SouvenirSwitch`) or `/?collage=burst&text=beside&fill=full` picks; a build has
+ * nothing, until one's picked and there's somewhere to keep them.
  */
-const LIVE: Kind | null = null;
 export const DEV = process.env.NODE_ENV === "development";
 
-export const KIND_NAMES: Record<Kind, string> = { note: "Sticky notes", photo: "Camera" };
-
+export const COLLAGES = ["wall", "burst"] as const;
+export const TEXTS = ["under", "beside", "line", "stack"] as const;
 export const FILLS = ["empty", "few", "full"] as const;
+export type Design = (typeof COLLAGES)[number];
+export type Text = (typeof TEXTS)[number];
 export type Fill = (typeof FILLS)[number];
 
-type Choice = { kind: Kind | null; fill: Fill };
-const SERVER: Choice = { kind: LIVE, fill: "empty" };
-const KEY = "souvenir-design";
+type Choice = { collage: Design; text: Text; fill: Fill };
+const START: Choice = { collage: "wall", text: "under", fill: "few" };
+const KEY = "souvenir-collage";
 const listeners = new Set<() => void>();
 let now: Choice | null = null;
 
 function read(): Choice {
-  if (!DEV) return SERVER;
+  if (!DEV) return START;
   if (now) return now;
   let saved: Partial<Choice> = {};
   try {
@@ -34,8 +34,9 @@ function read(): Choice {
   /** the first of `ids` that's one of `of` */
   const one = <T extends string>(of: readonly T[], ...ids: unknown[]) => ids.find((id): id is T => of.some((o) => o === id));
   now = {
-    kind: one(KINDS, asked.get("souvenir"), saved.kind) ?? "photo",
-    fill: one(FILLS, asked.get("fill"), saved.fill) ?? "few",
+    collage: one(COLLAGES, asked.get("collage"), saved.collage) ?? START.collage,
+    text: one(TEXTS, asked.get("text"), saved.text) ?? START.text,
+    fill: one(FILLS, asked.get("fill"), saved.fill) ?? START.fill,
   };
   return now;
 }
@@ -53,4 +54,4 @@ const subscribe = (fn: () => void) => {
   return () => void listeners.delete(fn);
 };
 
-export const useChoice = () => useSyncExternalStore(subscribe, read, () => SERVER);
+export const useChoice = () => useSyncExternalStore(subscribe, read, () => START);
