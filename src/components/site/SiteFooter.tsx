@@ -48,7 +48,7 @@ function ExternalLink({ href, children }: { href: string; children: ReactNode })
 export default function SiteFooter() {
   return (
     // positioned, so it paints over the desk's pinned stage, whose bottom it
-    // tucks up over (`FOOTER_TUCK_VH` in `DeskStage`)
+    // tucks up over (`FOOTER_TUCK` in `DeskStage`)
     <footer className="relative bg-paper text-ink-soft">
       {/* the fill sits behind the content and stops above the bottom bar:
           the side gutters and a sparser scatter behind the text, drifting

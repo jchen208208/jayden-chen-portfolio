@@ -55,3 +55,6 @@ CLAUDE.md
 # non-source: keep repo to essential source only
 /scripts
 /designs
+
+# souvenirs left while trying the designs out (src/lib/souvenirs/store.ts)
+/.souvenirs.json*

@@ -1,0 +1,70 @@
+/* the wall (`Wall`): what holds things up, and what they're on */
+
+.sv-thing {
+  filter: drop-shadow(2px 4px 0 rgb(0 0 0 / 0.55));
+}
+
+/* ── stuck up ────────────────────────────────────────────────────────────── */
+
+.sv-stuck {
+  position: absolute;
+  text-align: left;
+  rotate: var(--turn);
+  transition:
+    translate 180ms ease-out,
+    rotate 180ms ease-out;
+}
+.sv-stuck > :is(.sv-print, .sv-note) {
+  box-shadow:
+    0 0 0 0.5px rgb(0 0 0 / 0.5),
+    1px 3px 6px rgb(0 0 0 / 0.65);
+  filter: brightness(0.92);
+  transition: filter 180ms ease-out;
+}
+button.sv-stuck {
+  cursor: default;
+}
+.sv-stuck:is(:hover, :focus-visible) {
+  z-index: 7 !important;
+  translate: 0 -4px;
+  rotate: calc(var(--turn) * 0.5);
+}
+.sv-stuck:is(:hover, :focus-visible) > :is(.sv-print, .sv-note) {
+  filter: none;
+}
+.sv-hold {
+  --strip: color-mix(in srgb, var(--glow) 72%, transparent);
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  width: 46px;
+  height: 16px;
+  margin-left: -23px;
+  background: linear-gradient(to bottom, rgb(255 255 255 / 0.25), transparent 40%), var(--strip);
+  clip-path: polygon(0 0, 3px 25%, 0 50%, 3px 75%, 0 100%, 100% 100%, calc(100% - 3px) 75%, 100% 50%, calc(100% - 3px) 25%, 100% 0);
+  rotate: -3deg;
+}
+.sv-hold[data-by="pin"] {
+  top: 1px;
+  width: 12px;
+  height: 12px;
+  margin-left: -6px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 30%, var(--neon-core) 0 1.5px, var(--glow) 2.5px 55%, var(--glow-deep));
+  box-shadow: 2px 4px 3px rgb(0 0 0 / 0.55);
+  clip-path: none;
+  rotate: none;
+}
+
+/* ── the wall's shelf ────────────────────────────────────────────────────── */
+
+.sv-shelf {
+  position: absolute;
+  z-index: 5;
+  left: 0;
+  right: 0;
+  border-top: 4px solid #5a5a60;
+  border-bottom: 2px solid #17171b;
+  background: linear-gradient(#26262b, #26262b);
+  box-shadow: inset 0 2px #9c9ca2;
+}

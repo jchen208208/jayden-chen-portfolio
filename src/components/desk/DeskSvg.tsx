@@ -15,8 +15,8 @@ import PcFanLights from "./PcFanLights";
 import PrinterJob from "./PrinterJob";
 
 /**
- * "The Desk" — Jayden's setup as pixel art, in the lotus's style
- * (`LotusBloom`): the room in the lotus's greys, lit from the upper left,
+ * "The Desk" — Jayden's setup as pixel art: the room in greys
+ * (`pixel/palette`), lit from the upper left,
  * every object a dark body with a pale rim along its top and left edges and
  * a dimmer one along its bottom and right.
  *
