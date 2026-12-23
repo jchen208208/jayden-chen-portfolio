@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useRef, type CSSProperties } from "react";
+import { useFooterChoice } from "@/components/site/footer/choice";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { LOTUS_AFLOAT, STEM_COL, WATER_ROW } from "./lotusAfloat";
-import { LOTUS_H, LOTUS_W } from "./lotusFrames";
+import { LOTUS_H, LOTUS_W, type LOTUS_FRAMES } from "./lotusFrames";
+import { LOTUS_POTTED } from "./lotusPotted";
 import { onThemeChange, readGlow, type Rgb } from "./pixel/themeRgb";
 
 /**
@@ -67,8 +69,8 @@ function readPalette(): Record<string, Rgb> {
 }
 
 /** every frame as pixels, in the given colours */
-function paint(palette: Record<string, Rgb>) {
-  return LOTUS_AFLOAT.map((rows) => {
+function paint(frames: typeof LOTUS_FRAMES, palette: Record<string, Rgb>) {
+  return frames.map((rows) => {
     const img = new ImageData(LOTUS_W, LOTUS_H);
     rows.forEach((row, y) => {
       for (let x = 0; x < LOTUS_W; x++) {
@@ -88,14 +90,18 @@ function paint(palette: Record<string, Rgb>) {
 export default function LotusBloom({ className = "", style }: { className?: string; style?: CSSProperties }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const reduced = usePrefersReducedMotion();
+  // without the footer's pond to stand in (the footer's dev board has another
+  // scene on) it's in a bowl, stood on that scene's top edge
+  const afloat = useFooterChoice().scene === "pond";
+  const frames = afloat ? LOTUS_AFLOAT : LOTUS_POTTED;
 
   useEffect(() => {
     const canvas = ref.current;
     const ctx = canvas?.getContext("2d");
     if (!canvas || !ctx) return;
-    const last = LOTUS_AFLOAT.length - 1;
+    const last = frames.length - 1;
 
-    let images = paint(readPalette());
+    let images = paint(frames, readPalette());
     let frame = reduced ? last : 0;
     let timer = 0;
     let raf = 0;
@@ -104,7 +110,7 @@ export default function LotusBloom({ className = "", style }: { className?: stri
 
     // the theme bar swaps the glow's shades on <html>
     const stopTheme = onThemeChange(() => {
-      images = paint(readPalette());
+      images = paint(frames, readPalette());
       show();
     });
     if (reduced) return stopTheme;
@@ -148,7 +154,7 @@ export default function LotusBloom({ className = "", style }: { className?: stri
       window.clearTimeout(timer);
       cancelAnimationFrame(raf);
     };
-  }, [reduced]);
+  }, [reduced, frames]);
 
   const [b, c] = [GREYS.b, GREYS.c].map((g) => `rgb(${g.join(",")})`);
   return (
@@ -160,7 +166,7 @@ export default function LotusBloom({ className = "", style }: { className?: stri
       style={{
         width: LOTUS_W * SCALE,
         height: LOTUS_H * SCALE,
-        bottom: -(LOTUS_WATER + (LOTUS_H - WATER_ROW) * SCALE),
+        bottom: -(LOTUS_WATER + (afloat ? LOTUS_H - WATER_ROW : 1) * SCALE),
         ...style,
       }}
     >
@@ -175,7 +181,7 @@ export default function LotusBloom({ className = "", style }: { className?: stri
       {/* the stem, on down to the bottom of the screen (the pinned stage
           clips it there) — not under reduced motion, where nothing moves
           and the art's own stem already reaches into the water */}
-      {!reduced && (
+      {!reduced && afloat && (
         <div
           className="absolute top-full"
           style={{
