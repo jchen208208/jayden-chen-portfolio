@@ -1,97 +1,85 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
+import { useEffect, useRef, useState } from "react";
 import { PROFILE } from "@/lib/site";
-import { getChoice, SERVER_CHOICE, subscribe } from "../name/devChoice";
 import { bounceIn, type Frame } from "./ball";
 import BallArt from "./BallArt";
-import TaglineLayouts from "./TaglineLayouts";
 import "./tagline.css";
 
 /**
- * The two lines under the hero name: where Jayden studies, then, smaller,
- * what he works on. As the name's last letters land, a tennis ball bounces in
- * along the top line (`ball.ts`), each word showing as it's hit, and ends up
- * in the line itself, standing in for its "@".
+ * The line under the hero name: where Jayden studies, then, smaller, what he
+ * works on. As the name's last letters land, a tennis ball bounces in along it
+ * (`ball.ts`): each word of the first half shows as it's hit, then the line
+ * after them springs the ball back into its place among them, standing in for
+ * their "@", and the second half comes out from behind the line.
  *
- * The lines are plain text with the ball's place kept in them, so nothing
- * moves as it lands; in flight it's a picture laid over them. Everything
- * waits, hidden, for the ball, but only so long: if the page hasn't come
- * alive by then, its own CSS shows it (`tagline.css`).
+ * It's all plain text with the ball's place kept in it, so nothing moves as it
+ * lands; in flight it's a picture laid over the text. Everything waits, hidden,
+ * for the ball, but only so long: if the page hasn't come alive by then, its
+ * own CSS shows it (`tagline.css`).
  */
-export default function HeroTagline() {
-  if (process.env.NODE_ENV === "production") return <Tagline />;
-  return <DevHeroTagline />;
-}
-
-/** in development, whichever arrangement of the lines is picked on the dev
- *  panel (`name/NameDevPanel`), holding still */
-function DevHeroTagline() {
-  const { tagline } = useSyncExternalStore(subscribe, getChoice, () => SERVER_CHOICE);
-  return <TaglineLayouts layout={tagline} />;
-}
 
 /** when the ball sets off, ms after the first paint */
 const START_MS = 1450;
-/** how far behind the top line's words the ones under them show, ms */
-const BEAT_MS = 180;
-/** the top line's capitals' top, px from the line's (Chakra Petch at the size
- *  `tagline.css` sets it) */
+/** the second half's words: how long after the ball turns back the first one
+ *  shows, and each one after it, ms */
+const PUSH_MS = 70;
+const PUSH_STAGGER_MS = 55;
+/** the first half's capitals' top, px from the top of its line (Chakra Petch
+ *  at the size `tagline.css` sets it) */
 const CAP = 6;
 
-function Tagline() {
+export default function HeroTagline() {
   const box = useRef<HTMLDivElement>(null);
   const [flying, setFlying] = useState<Frame | null>(null);
 
   useEffect(() => {
     const el = box.current;
-    const place = el?.querySelector<HTMLElement>(".tl-ball");
-    if (!el || !place) return;
+    const place = el?.querySelector<HTMLElement>(".hsub-ball");
+    const bar = el?.querySelector<HTMLElement>(".hsub-bar");
+    if (!el || !place || !bar) return;
     // reduced motion, or its wait ran out: it's all showing already
     if (getComputedStyle(place).opacity !== "0") return;
 
-    const show = (e: HTMLElement) => {
-      e.dataset.on = "";
-    };
-    const words = (line: number) => [...el.querySelectorAll<HTMLElement>(`.tl-line-${line} .tl-word`)];
     // the wait started with the first paint, so it's the clock
     const waited = Number(place.getAnimations()[0]?.currentTime ?? 0);
     const from = performance.now() + Math.max(0, START_MS - waited);
+    const words = (half: string) => [...el.querySelectorAll<HTMLElement>(`${half} .hsub-word`)];
 
-    let raf = 0;
-    let plan: { run: ReturnType<typeof bounceIn>; due: { word: HTMLElement; at: number }[] } | null = null;
     // measured as it sets off, once the font's in
-    const measure = () => {
-      const top = words(1).map((word) => ({ word, l: word.offsetLeft, r: word.offsetLeft + word.offsetWidth }));
-      const run = bounceIn(top, CAP, { x: place.offsetLeft, y: place.offsetTop });
-      const under = (x: number) => {
-        const i = top.findIndex(({ r }) => x <= r);
-        return run.hits[i < 0 ? top.length - 1 : i];
-      };
-      return {
-        run,
-        due: [
-          ...top.map(({ word }, i) => ({ word, at: run.hits[i] })),
-          ...words(2).map((word) => ({ word, at: under(word.offsetLeft) + BEAT_MS })),
-        ],
-      };
+    const plan = () => {
+      const study = words(".hsub-study");
+      const edges = study.map((w) => ({ l: w.offsetLeft, r: w.offsetLeft + w.offsetWidth }));
+      // the line's not there when the halves are stacked
+      const post = bar.offsetWidth ? { x: bar.offsetLeft + bar.offsetWidth / 2, y: bar.offsetTop } : null;
+      const run = bounceIn(edges, study[0].offsetTop + CAP, post, { x: place.offsetLeft, y: place.offsetTop });
+      const cues = [
+        ...study.map((w, i) => ({ at: run.hits[i], cue: () => (w.dataset.on = "") })),
+        { at: run.hits[study.length - 1], cue: () => (bar.dataset.on = "") },
+        { at: run.turn, cue: () => (bar.dataset.on = "hit") },
+        ...words(".hsub-focus").map((w, i) => ({
+          at: run.turn + PUSH_MS + i * PUSH_STAGGER_MS,
+          cue: () => (w.dataset.on = ""),
+        })),
+        { at: run.ms, cue: () => (place.dataset.on = "") },
+      ].sort((a, b) => a.at - b.at);
+      return { run, cues };
     };
 
+    let raf = 0;
+    let playing: ReturnType<typeof plan> | null = null;
     let last = "";
     const tick = () => {
       const t = performance.now() - from;
       if (t >= 0) {
-        plan ??= measure();
-        for (const { word, at } of plan.due) if (t >= at) show(word);
-        if (t >= plan.run.ms) {
-          show(place);
-          setFlying(null);
-          return;
-        }
-        const next = plan.run.at(t);
-        const key = `${next.sprite} ${next.x} ${next.y}`;
+        playing ??= plan();
+        const { run, cues } = playing;
+        while (cues.length && t >= cues[0].at) cues.shift()!.cue();
+        const next = t < run.ms ? run.at(t) : null;
+        const key = next ? `${next.sprite} ${next.x} ${next.y}` : "";
         if (key !== last) setFlying(next);
         last = key;
+        if (!next && !cues.length) return;
       }
       raf = requestAnimationFrame(tick);
     };
@@ -99,31 +87,38 @@ function Tagline() {
     return () => cancelAnimationFrame(raf);
   }, []);
 
-  // the spaces are outside the words, so the text reads and copies whole
-  const line = (text: string) =>
-    text.split(" ").map((word, i) => (
-      <span key={i}>
-        {i > 0 && " "}
-        {word === "@" ? (
-          <span className="tl-ball">
-            <span className="sr-only">@</span>
-            <BallArt sprite="up" />
-          </span>
-        ) : (
-          <span className={word === "×" ? "tl-word tl-x" : "tl-word"}>{word}</span>
-        )}
-      </span>
-    ));
-
   return (
-    <div ref={box} className="tl font-title">
-      <p className="tl-line-1">{line(PROFILE.studyShort)}</p>
-      <p className="tl-line-2">{line(PROFILE.focus)}</p>
+    <div ref={box} className="hsub font-title">
+      <p className="hsub-study">
+        <Words text={PROFILE.studyShort} />
+      </p>
+      <span aria-hidden className="hsub-bar" />
+      <p className="hsub-focus">
+        <Words text={PROFILE.focus} />
+      </p>
       {flying && (
-        <span className="tl-flying" style={{ translate: `${flying.x}px ${flying.y}px` } as CSSProperties}>
+        <span className="hsub-flying" style={{ translate: `${flying.x}px ${flying.y}px` }}>
           <BallArt sprite={flying.sprite} />
         </span>
       )}
     </div>
   );
+}
+
+/** a half's words, the ball in place of an "@" — the spaces outside them, so
+ *  the text reads and copies whole */
+function Words({ text }: { text: string }) {
+  return text.split(" ").map((word, i) => (
+    <span key={i}>
+      {i > 0 && " "}
+      {word === "@" ? (
+        <span className="hsub-ball">
+          <span className="sr-only">@</span>
+          <BallArt sprite="up" />
+        </span>
+      ) : (
+        <span className={word === "×" ? "hsub-word hsub-x" : "hsub-word"}>{word}</span>
+      )}
+    </span>
+  ));
 }

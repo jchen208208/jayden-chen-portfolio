@@ -1,5 +1,4 @@
-import { sprite } from "../objects";
-import type { Candidate, FxPiece } from "../objects2";
+import { sprite, type LetterArt, type FxPiece } from "../art";
 
 /** a martini glass with nothing in it but its olive: the bowl the Y's V,
  *  thin bright walls round a dark inside with a glint down it; the olive a
@@ -85,9 +84,7 @@ const SIP: FxPiece[] = [
   { kind: "straw", ...sprite(STRAW), x: -4, y: -4 },
 ];
 
-export const MARTINI_GLASS: Candidate = {
-  id: "martini",
-  name: "Martini glass",
+export const MARTINI_GLASS: LetterArt = {
   art: sprite(GLASS),
   fx: { name: "sip", over: SIP, ms: 1300, back: 400 },
   // the lemon's garnish sits jammed down over the rim's right end

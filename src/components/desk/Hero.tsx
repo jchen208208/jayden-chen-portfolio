@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { PROFILE } from "@/lib/site";
 import { Icon, iconMaskImage } from "@/components/site/icons";
-import HeroName from "./name/HeroName";
+import NameArt from "./name/NameArt";
 import HeroTagline from "./tagline/HeroTagline";
 
 /** the hover sweep: dark, mid, then pale amber (see `.sweep-bar`) */
@@ -52,9 +52,11 @@ export default function Hero() {
         <Icon name="hardHat" size={15} className="text-white" />
         Under construction
       </p>
-      {/* the name — the contribution squares, or in development whichever
-          design is on trial (`name/HeroName`) */}
-      <HeroName />
+      {/* the name, spelled out in pixel-art objects */}
+      <h1>
+        <span className="sr-only">{PROFILE.name}</span>
+        <NameArt text="Jayden Chen" />
+      </h1>
       {/* where he studies and what he works on */}
       <HeroTagline />
 

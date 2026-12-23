@@ -1,5 +1,4 @@
-import { sprite } from "../objects";
-import type { Candidate, Garnish } from "../objects2";
+import { sprite, type LetterArt, type Garnish } from "../art";
 
 /** half a lemon slice, its cut edge up the left: the rind round the half
  *  circle, a ring of pale pith, and five plump segments fanning out from the
@@ -55,4 +54,4 @@ const GARNISH: Garnish = {
   back: 450,
 };
 
-export const LEMON_SLICE: Candidate = { id: "lemon", name: "Lemon slice", art: SLICE, garnish: GARNISH };
+export const LEMON_SLICE: LetterArt = { art: SLICE, garnish: GARNISH };

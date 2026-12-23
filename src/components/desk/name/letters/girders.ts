@@ -1,46 +1,5 @@
-/**
- * The last N of CHEN, redrawn by hand: steel beams (see `objects2.ts`).
- */
-
-import { sprite } from "../objects";
-import type { Candidate, FxPiece } from "../objects2";
-import { Grid, noise } from "../raster";
-
-/** steel beams bolted into an N, all three painted in the light. Each is an
- *  I-beam seen side-on: a bright flange down each edge, the web sunk in
- *  shade between them. The one across lies over the two uprights, its web
- *  a step brighter, with a dark gap where it crosses them. Bare grey steel
- *  plates hold them: a gusset with a corner cut off over each joint, a
- *  bolt in each of its corners (a lit head, its shadow under it), and a
- *  small plate with two bolts on each loose end. */
-const N = [
-  "HHHHHHHHH....HHHHH",
-  "GGGGGGGGS....GGGGS",
-  "GHGGGGGHS....GHGHS",
-  "GcGGGGGcS....GcGcS",
-  "GHGGGHGS.....SSSSS",
-  "GcGGGcSx.....vxzzx",
-  "SSSSSSyyx....vxzzx",
-  "vxkvxzyyx....vxzzx",
-  "vxzkvxzyyx...vxzzx",
-  "vxzkvxzyyx...vxzzx",
-  "vxzzkvxzyyx..vxzzx",
-  "vxzzkvxzyyx..vxzzx",
-  "vxzzx.vxzyyx.vxzzx",
-  "vxzzx.vxzyyx.vxzzx",
-  "vxzzx..vxzyyxkxzzx",
-  "vxzzx..vxzyyxkxzzx",
-  "vxzzx...vxzyyxkzzx",
-  "vxzzx...vxzyHHHHHH",
-  "vxzzx....vxHGGGGGS",
-  "HHHHH....vHGHGGGHS",
-  "GGGGS....GGGcGGGcS",
-  "GHGHS....GHGGGGGHS",
-  "GcGcS....GcGGGGGcS",
-  "SSSSS....SSSSSSSSS",
-];
-
-/* ── what both effects are drawn with ──────────────────────────────────────── */
+import { sprite, type LetterArt, type FxPiece } from "../art";
+import { Grid } from "../raster";
 
 /** the canvas each frame is drawn on: its top-left from the letter's, its
  *  size (its bottom is the letter's foot) */
@@ -89,8 +48,6 @@ function beamRow(deg: number, y: number) {
   const left = Math.round(JOINT.x + (y + 0.5 - JOINT.y) * Math.tan(a) - w / 2);
   return { left, section: w > 5 ? "vxzyyx" : "vxzyx" };
 }
-
-/* ── the loose beam ────────────────────────────────────────────────────────── */
 
 /** the two uprights, whole, and the plate on the right one's loose end */
 const UPRIGHTS = [
@@ -225,96 +182,17 @@ function looseBeam(): FxPiece[] {
   ];
 }
 
-export const GIRDERS: Candidate = {
-  id: "girders",
-  name: "Loose beam",
+/** steel beams bolted into an N, all three painted in the light. Each is an
+ *  I-beam seen side-on: a bright flange down each edge, the web sunk in
+ *  shade between them. The one across lies over the two uprights, its web
+ *  a step brighter, with a dark gap where it crosses them. Bare grey steel
+ *  plates hold them: a gusset with a corner cut off over each joint, a
+ *  bolt in each of its corners (a lit head, its shadow under it), and a
+ *  small plate with two bolts on each loose end. It's drawn in parts, as the
+ *  one across comes loose: `UPRIGHTS`, `beam`, `PLATES`, `BOLTS`. */
+export const GIRDERS: LetterArt = {
   art: sprite(UPRIGHTS),
   // hovered, the bottom right plate's bolts pop out and the beam across
   // drops, swings from its other end, and is heaved back up and bolted in
   fx: { name: "girder-loose", over: looseBeam(), ms: 1900, back: 200 },
-};
-
-/* ── the welder ────────────────────────────────────────────────────────────── */
-
-/** when the arc strikes, when it starts down the beam, when it gets to the
- *  other plate, and the rows it goes between */
-const STRIKE = 60;
-const CRAWL = 260;
-const ARRIVE = 1120;
-const TOP = 6;
-const FOOT = 18;
-
-/** where the arc is at `t`: down the middle of the beam's web */
-function arc(t: number) {
-  const s = Math.max(0, Math.min(1, (t - CRAWL) / (ARRIVE - CRAWL)));
-  const y = Math.round(TOP + (FOOT - TOP) * s);
-  return { x: beamRow(REST, y).left + 3, y };
-}
-
-/** the arc itself, flickering between two shapes, and its last flash */
-const ARC = [
-  ["..n..", "..n..", "nnnnn", "..n..", "..n.."],
-  ["v...v", ".nnn.", ".nnn.", ".nnn.", "v...v"],
-];
-const FLASH = [
-  "....n....",
-  "....n....",
-  "..v.n.v..",
-  "...nnn...",
-  "nnnnnnnnn",
-  "...nnn...",
-  "..v.n.v..",
-  "....n....",
-  "....n....",
-];
-
-/** the sparks thrown off it: when and where each starts, how fast it goes
- *  (px a second) and how long it lives. A few at a time on the way down, a
- *  burst at the end. */
-const SPARKS = [
-  ...Array.from({ length: 34 }, (_, n) => ({ n, t: STRIKE + 40 + n * 30, push: 1 })),
-  ...Array.from({ length: 26 }, (_, n) => ({ n: n + 40, t: ARRIVE, push: 1.45 })),
-].map(({ n, t, push }) => ({
-  t,
-  ...arc(t),
-  dx: (n % 2 ? 1 : -1) * (10 + 34 * noise(n, 1)) * push,
-  dy: -(22 + 46 * noise(n, 2)) * push,
-  life: 320 + 220 * noise(n, 3),
-}));
-const FALL = 190;
-
-function weld(g: Grid, t: number) {
-  // the seam behind it, cooling
-  for (let y = TOP + 1; y < FOOT; y++) {
-    const x = beamRow(REST, y).left + 2;
-    const passed = CRAWL + ((y - TOP) / (FOOT - TOP)) * (ARRIVE - CRAWL);
-    const age = t - passed;
-    if (age < 0 || N[y][x + 1] === "G" || N[y][x + 1] === "H") continue;
-    const hot = age < 140 ? "nnn" : age < 280 ? "vnv" : age < 420 ? "xvx" : age < 560 ? "yxx" : "";
-    [...hot].forEach((c, i) => dot(g, x + i, y, c));
-  }
-  for (const s of SPARKS) {
-    const age = t - s.t;
-    if (age < 0 || age >= s.life) continue;
-    const sec = age / 1000;
-    const y = Math.round(s.y + s.dy * sec + FALL * sec * sec);
-    if (y > 23) continue;
-    const old = age / s.life;
-    dot(g, Math.round(s.x + s.dx * sec), y, old < 0.45 ? "n" : old < 0.75 ? "v" : "y");
-  }
-  const at = arc(t);
-  // it strikes, goes out, and catches
-  const lit = (t >= STRIKE && t < STRIKE + 40) || (t >= STRIKE + 80 && t < ARRIVE);
-  const shape = t >= ARRIVE && t < ARRIVE + 80 ? FLASH : lit ? ARC[Math.floor(t / 40) % 2] : [];
-  g.stamp(shape, at.x - X0 - (shape.length >> 1), at.y - Y0 - (shape.length >> 1));
-}
-
-/** the same, with another hover effect on trial */
-export const GIRDERS_2: Candidate = {
-  id: "girders-weld",
-  name: "Welder",
-  art: sprite(N),
-  // hovered, a welder's arc crawls down the beam across, throwing sparks,
-  // the seam behind it glowing till it cools
-  fx: { name: "girder-weld", over: film(STRIKE, 1800, 40, weld), ms: 1650, back: 150 },
 };

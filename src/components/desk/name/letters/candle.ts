@@ -1,5 +1,4 @@
-import { sprite } from "../objects";
-import type { Candidate, FxPiece } from "../objects2";
+import { sprite, type LetterArt, type FxPiece } from "../art";
 
 /** the flame, the dot: in the light, hottest low down round the wick. It's
  *  a piece of its own, so the hover can put it out */
@@ -283,9 +282,7 @@ function frames(): FxPiece[] {
  *  a long drip down its front and a shorter one bulging out at each side, in
  *  a dish with a loop for a finger; its flame stands over the wick, hiding
  *  the wick's top */
-export const CANDLE: Candidate = {
-  id: "candle",
-  name: "Candle",
+export const CANDLE: LetterArt = {
   art: sprite([
     ".........",
     ".........",

@@ -1,5 +1,4 @@
-import { sprite } from "../objects";
-import type { Candidate, FxPiece } from "../objects2";
+import { sprite, type LetterArt, type FxPiece } from "../art";
 import { noise } from "../raster";
 
 /** the dot: a splat of ink in the light, thrown up unevenly off its flat
@@ -167,9 +166,7 @@ const SPLASH = [
   ["...........", "v..........", "..........x", ".x.........", ".........y."],
 ];
 
-export const FOUNTAIN_PEN: Candidate = {
-  id: "pen",
-  name: "Fountain pen",
+export const FOUNTAIN_PEN: LetterArt = {
   art: splat,
   // hovered, the pen dips its nib in the splat, hops over to its right and
   // signs "jc" in the light, then hops back; the ink dries up. It's all

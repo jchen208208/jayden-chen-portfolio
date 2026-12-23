@@ -49,7 +49,7 @@ import {
  * its area — and they thin out toward the area's top and bottom. That needs
  * each area's size, so it's measured.
  *
- * The shades are the gold stretch of the hero name's ramp (`lib/goldRamp`),
+ * The shades are the gold stretch of the black-and-gold ramp (`lib/goldRamp`),
  * spread evenly along it and never too close to a neighbour's — CSS
  * variables, so they follow the theme bar. Each keycap sits inset from its
  * block's lines, so a dark gap like grout shows round it.

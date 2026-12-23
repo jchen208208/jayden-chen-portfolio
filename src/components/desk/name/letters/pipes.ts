@@ -1,6 +1,5 @@
 import type { Critter } from "../../sections/critters";
-import { sprite, type ObjectArt } from "../objects";
-import type { Candidate } from "../objects2";
+import { sprite, type ObjectArt, type LetterArt } from "../art";
 
 /** plumbing: up from a flange bolted to the floor, over the top, down across,
  *  round under and up to an open end with a flared rim. The two bends are
@@ -57,9 +56,7 @@ const GHOST: Critter = {
   up: 8,
 };
 
-export const PIPES: Candidate = {
-  id: "pipes",
-  name: "Pipes",
+export const PIPES: LetterArt = {
   art: pipes(),
   peek: { critter: GHOST, at: 11, edge: 0, rest: GHOST.rest, up: GHOST.up },
 };

@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import Hero from "./Hero";
 import DeskScene from "./DeskScene";
-import HiWord from "./name/HiWord";
+import NameArt from "./name/NameArt";
 import LotusBloom from "./LotusBloom";
 import { DESK_FLOOR_INSET, DESK_VIEWBOX } from "@/lib/desk";
 import type { Track } from "@/lib/playlist";
@@ -62,10 +62,6 @@ const DESK_REST_STYLE = { transform: `translate3d(0, ${DESK_POSE.restY}px, 0) sc
  * the footer.
  */
 const FOOTER_TUCK_VH = 12;
-/** the "Hi!"'s shades while it's in squares (`HiWord`) — picked so the gold
- *  strokes (the H's left column, the "!") each carry a couple of grey
- *  squares, apart */
-const HI_SEED = 62;
 /** where the desk's floor line starts, as a share of the desk scene's width */
 const FLOOR_START = `${(DESK_FLOOR_INSET / DESK_VIEWBOX.w) * 100}%`;
 
@@ -231,8 +227,8 @@ export default function DeskStage({ tracks }: { tracks: Track[] }) {
 
 /**
  * The sign-off under the parked desk, left-aligned under the start of the
- * desk's floor line: a "Hi!" drawn like the hero name (`HiWord`: squares
- * the same size, or in dev the Objects 2 letters), then, in the desk screens'
+ * desk's floor line: a "Hi!" in pixel-art objects like the hero name
+ * (`NameArt`), then, in the desk screens'
  * face (VT323, `font-screen`, as their `/projects`-style labels), an
  * invitation and what Jayden's looking for, with `#opentowork` in the one
  * light (`--glow`). Update the term once it's filled. To its right, on a
@@ -260,7 +256,7 @@ function NextSection({
           <div className="relative flex flex-col items-start text-left">
             <h2 id="after-desk">
               <span className="sr-only">Hi!</span>
-              <HiWord seed={HI_SEED} />
+              <NameArt text="Hi!" />
             </h2>
             <p className="mt-4 font-screen text-2xl text-white/80 sm:text-4xl">
               Like my work? Let&apos;s build something together!

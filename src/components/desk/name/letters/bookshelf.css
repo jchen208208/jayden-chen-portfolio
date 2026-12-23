@@ -1,14 +1,10 @@
 /* the bookshelf: see bookshelf.ts. No hop: the shelf stands still while its
-   things move. Its picture's box takes in the falling book, out over the next
-   letter: only the slot, the letter's own box, takes the hover. */
+   things move, and only the slot, the letter's own box, takes the hover. */
 .nm-name .nm-fx-shelfdance:hover .nm-bob,
-.nm-name .nm-fx-shelfdance.nm-playing .nm-bob,
-.nm-name .nm-fx-shelfbook:hover .nm-bob,
-.nm-name .nm-fx-shelfbook.nm-playing .nm-bob {
+.nm-name .nm-fx-shelfdance.nm-playing .nm-bob {
   animation: none;
 }
-.nm-fx-shelfdance svg,
-.nm-fx-shelfbook svg {
+.nm-fx-shelfdance svg {
   pointer-events: none;
 }
 
@@ -55,36 +51,4 @@
   100% {
     transform: none;
   }
-}
-
-/* the fall: it passes in front of the next letter */
-.nm-name .nm-fx-shelfbook.nm-playing {
-  z-index: 2;
-}
-/* the book's away from its place while its frames play */
-.nm-shelffall,
-.nm-shelfdust {
-  opacity: 0;
-}
-.nm-playing .nm-shelffall {
-  animation: nm-on var(--for) var(--at);
-}
-/* back at 1650ms, it bounces a pixel, and the others in turn */
-.nm-playing .nm-shelfhome {
-  animation:
-    nm-off 1650ms,
-    nm-shelf-up 60ms 1710ms;
-}
-.nm-playing .nm-shelfrock {
-  animation: nm-shelf-up 80ms calc(1650ms + var(--o) * 60ms);
-}
-@keyframes nm-shelf-up {
-  from,
-  to {
-    transform: translateY(-1px);
-  }
-}
-/* it lands at 675ms */
-.nm-playing .nm-shelfdust {
-  animation: nm-on 80ms calc(675ms + var(--o) * 80ms);
 }

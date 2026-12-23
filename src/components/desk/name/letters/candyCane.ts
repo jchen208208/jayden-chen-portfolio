@@ -1,5 +1,4 @@
-import { sprite } from "../objects";
-import type { Candidate, FxPiece } from "../objects2";
+import { sprite, type LetterArt, type FxPiece } from "../art";
 
 /** a candy cane turned upside down, its crook the J's hook: a fat glossy tube
  *  of white candy, a shine running along its lit side and on round the crook.
@@ -32,94 +31,8 @@ const CANE = [
   ".....GSyyy.....",
 ];
 
-/** the crook's shading, from row 17 down, were it all white candy, and were
- *  it all stripe; above that both run straight (`HnHGS`, `xvxxy`) */
-const CROOK = {
-  white: [
-    "HnHGS.....HnHGS",
-    "HHnHGS...HnHHGS",
-    ".HHnHHHHHnHHGS.",
-    ".HHHnnnnnHHHGS.",
-    "..HHHHHHHHHGS..",
-    "...GHHHHHGGS...",
-    ".....GSSSS.....",
-  ],
-  stripe: [
-    "xvxxy.....xvxxy",
-    "xxvxxy...xvxxxy",
-    ".xxvxxxxxvxxxy.",
-    ".xxxvvvvvxxxxy.",
-    "..xxxxxxxxxxy..",
-    "...xxxxxxyyy...",
-    ".....xyyyy.....",
-  ],
-};
-
-/** the stripes: one every 7 px along the tube, 3 of them in the light */
+/** the stripes come round again every 7 px along the tube */
 const PERIOD = 7;
-const BAND = 3;
-
-/** how far along the tube the pixel at column `x`, row `y` is, down the stem,
- *  round the crook (its middle at 7.5, 16.5, the tube's own 5 px out) and up
- *  to its tip: the same all the way along a stripe, which slants, trailing
- *  toward the tube's outside */
-function along(x: number, y: number): number {
-  const dx = x + 0.5 - 7.5;
-  const dy = y + 0.5 - 16.5;
-  const crook = 16.2;
-  if (dy > 0) return 16.5 + (crook * Math.atan2(dy, dx)) / Math.PI + 0.75 * (Math.hypot(dx, dy) - 5);
-  const slant = 0.75 * (Math.abs(dx) - 5);
-  return dx > 0 ? 16.5 + dy + slant : 16.5 + crook - dy + slant;
-}
-
-/** the whole cane with its stripes moved `by` px along it */
-function turned(by: number): string[] {
-  return CANE.map((row, y) =>
-    [...row]
-      .map((c, x) => {
-        if (c === ".") return c;
-        const lit = (((along(x, y) - by - 2.7) % PERIOD) + PERIOD) % PERIOD < BAND;
-        const straight = lit ? "xvxxy" : "HnHGS";
-        return y < 17 ? straight[x % 5] : CROOK[lit ? "stripe" : "white"][y - 17][x];
-      })
-      .join(""),
-  );
-}
-
-/** how long each 1 px step of the stripes is held, ms: four stripes' worth,
- *  running on, then slowing down. The first is the drawing at rest. */
-const STEPS = [
-  ...[60, 40, 34, 34, 34, 34, 34],
-  ...[34, 34, 34, 34, 34, 34, 34],
-  ...[34, 34, 36, 38, 41, 45, 50],
-  ...[56, 63, 71, 81, 94, 110, 130],
-];
-const TURN_MS = STEPS.reduce((a, b) => a + b, 0);
-
-/** the stripes on their way: the cane redrawn at each step between one stripe
- *  and the next, each shown once every stripe that goes by (`--t0`… when,
- *  `--d0`… for how long) */
-function turning(): FxPiece[] {
-  const start = (n: number) => STEPS.slice(0, n).reduce((a, b) => a + b, 0);
-  return Array.from({ length: PERIOD - 1 }, (_, i) => {
-    const vars: Record<string, string> = {};
-    for (let n = i + 1, turn = 0; n < STEPS.length; n += PERIOD, turn++) {
-      vars[`--t${turn}`] = `${start(n)}ms`;
-      vars[`--d${turn}`] = `${STEPS[n]}ms`;
-    }
-    return { kind: "cane-turn", ...sprite(turned(i + 1)), x: 0, y: 0, vars };
-  });
-}
-
-export const CANDY_CANE: Candidate = {
-  id: "cane",
-  name: "Barber pole",
-  art: sprite(CANE),
-  // hovered, its stripes run along it like a barber's pole, down the stem and
-  // round the crook to its tip, slowing to a stop where they started
-  fx: { name: "cane-turn", over: turning(), ms: TURN_MS, back: 50 },
-};
-
 /** the rows of the stem that get eaten, and its left edge */
 const EATEN = 14;
 const STEM_X = 10;
@@ -191,10 +104,7 @@ function crumbs(): FxPiece[] {
   }));
 }
 
-/** the same, with another hover effect on trial */
-export const CANDY_CANE_2: Candidate = {
-  id: "cane-bites",
-  name: "Bites",
+export const CANDY_CANE: LetterArt = {
   // the stretch of stem that gets eaten is a piece
   art: sprite(CANE.map((row, y) => (y < EATEN ? row.slice(0, STEM_X) + "....." : row))),
   // hovered, it's eaten down from the top in three bites, dropping crumbs;

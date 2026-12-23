@@ -1,5 +1,4 @@
-import { sprite } from "../objects";
-import type { Candidate, FxPiece } from "../objects2";
+import { sprite, type LetterArt, type FxPiece } from "../art";
 
 /** an E cut from a thick slab of Swiss cheese, all of it in the light: a
  *  pale edge along its top and left, its cut side deeper down its right and
@@ -82,9 +81,7 @@ function mice(): FxPiece[] {
   }));
 }
 
-export const CHEESE: Candidate = {
-  id: "cheese",
-  name: "Cheese",
+export const CHEESE: LetterArt = {
   art: cheese,
   // hovered, a mouse climbs up out of one of its holes at random, sniffs,
   // blinks and drops back in

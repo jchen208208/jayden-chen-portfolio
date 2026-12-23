@@ -2,15 +2,12 @@
    time: each frame (`.nm-girder`) shows for `--d` from `--t`, and the parts
    of the letter it stands in for (`.nm-girder-part`) are gone that long. No
    hop: the letter stands still. */
-.nm-name .nm-fx-girder-loose:hover .nm-bob,
-.nm-name .nm-fx-girder-weld:hover .nm-bob,
-.nm-name .nm-fx-girder-weld.nm-playing .nm-bob {
+.nm-name .nm-fx-girder-loose:hover .nm-bob {
   animation: none;
 }
-/* their picture's box takes in the bolts and sparks, out past the letter:
+/* its picture's box takes in the bolts, out past the letter:
    only the slot, the letter's own box, takes the hover */
-.nm-fx-girder-loose svg,
-.nm-fx-girder-weld svg {
+.nm-fx-girder-loose svg {
   pointer-events: none;
 }
 .nm-girder {

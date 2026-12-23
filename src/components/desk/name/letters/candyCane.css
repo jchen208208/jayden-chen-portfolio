@@ -1,23 +1,4 @@
-/* the candy cane, first effect: its stripes run along it like a barber's
-   pole, a pixel at a time, four stripes' worth, then slow to a stop where
-   they were. Each piece is the whole cane drawn a step on, shown four times,
-   once a stripe. No hop: only the stripes move. */
-.nm-name .nm-fx-cane-turn:hover .nm-bob,
-.nm-name .nm-fx-cane-turn.nm-playing .nm-bob {
-  animation: none;
-}
-.nm-cane-turn {
-  opacity: 0;
-}
-.nm-playing .nm-cane-turn {
-  animation:
-    nm-on var(--d0) var(--t0),
-    nm-on var(--d1) var(--t1),
-    nm-on var(--d2) var(--t2),
-    nm-on var(--d3) var(--t3);
-}
-
-/* the candy cane, second effect: three bites are taken out of the stem from
+/* the candy cane: three bites are taken out of the stem from
    its top down, each knocking the cane down a pixel and dropping crumbs;
    half eaten, it waits, then grows back a few rows at a time, a row too
    tall, and settles. `-whole` is the eaten stretch of stem at rest, `-left`

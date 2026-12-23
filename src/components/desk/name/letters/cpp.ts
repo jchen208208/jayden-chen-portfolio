@@ -1,7 +1,6 @@
 /** The C of CHEN: the C++ logo, and the lap its pluses run when it's hovered. */
 
-import { sprite } from "../objects";
-import type { Candidate, FxPiece } from "../objects2";
+import { sprite, type LetterArt, type FxPiece } from "../art";
 
 /** the C++ logo without its hexagon, as solid cast letters: a bold C, its
  *  face bevelled bright along the top left and thick and dark along the
@@ -50,9 +49,7 @@ const PARTS: FxPiece[] = [
  *  effect's */
 const BLANK = sprite(Array.from({ length: 24 }, () => ".".repeat(18)));
 
-export const CPP: Candidate = {
-  id: "cpp",
-  name: "C++",
+export const CPP: LetterArt = {
   art: BLANK,
   // hovered, the pluses run a lap anticlockwise round the C and click back
   // into place, and the whole letter hops

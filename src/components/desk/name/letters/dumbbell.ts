@@ -1,7 +1,6 @@
 /** The H of CHEN: a dumbbell, and the arms it grows when it's hovered. */
 
-import { sprite } from "../objects";
-import type { Candidate, FxPiece } from "../objects2";
+import { sprite, type LetterArt, type FxPiece } from "../art";
 
 /** a dumbbell side-on, standing on its two big plates, which are the H's
  *  stems: outside each a smaller, duller plate and the nut on the bar's
@@ -117,9 +116,7 @@ function flexArms(): FxPiece[] {
   ];
 }
 
-export const DUMBBELL: Candidate = {
-  id: "dumbbell",
-  name: "Dumbbell",
+export const DUMBBELL: LetterArt = {
   art: DUMBBELL_ART,
   // hovered, it grows arms out of its sides, shoving the C and the E
   // out of the way, flexes them twice and puts them away

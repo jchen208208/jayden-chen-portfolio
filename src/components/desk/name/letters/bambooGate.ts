@@ -1,5 +1,4 @@
-import { sprite } from "../objects";
-import type { Candidate, FxPiece } from "../objects2";
+import { sprite, type LetterArt, type FxPiece } from "../art";
 
 /** columns of the drawing that hang out past the letter's left edge: art
  *  column 0 is a piece's x = -HANG */
@@ -10,8 +9,8 @@ const HANG = 8;
  *  the front of them, tied on with a dark cord in an X. Every node is a pale
  *  ridge standing out round the stalk with a dark line under it, and the
  *  stalk's shine widens towards it. All grey: the sprig in the light, off
- *  the left stalk's upper node, is drawn apart (`SPRIG`), as both its hover
- *  effects take it to bits. */
+ *  the left stalk's upper node, is drawn apart (`SPRIG`), as its hover
+ *  effect takes it to bits. */
 const gate = sprite([
   "...........HH.............",
   "..........HkH..........HH.",
@@ -281,9 +280,7 @@ const crumbs = [
   ].map(({ x, c, late }) => shown("bb-crumb", [c], x, y, at + late, at + late + 240)),
 );
 
-export const BAMBOO_GATE: Candidate = {
-  id: "bamboo",
-  name: "Panda",
+export const BAMBOO_GATE: LetterArt = {
   hang: HANG,
   art: gate,
   // hovered, a panda leans out from behind the left stalk, eats the sprig
@@ -301,140 +298,5 @@ export const BAMBOO_GATE: Candidate = {
     over: [...paws, ...crumbs],
     ms: 2060,
     back: 640,
-  },
-};
-
-/** the sprig in the wind, over the front of the stalk: half blown across,
- *  and streaming out to the right */
-const BLOWN = {
-  half: {
-    left: ["", "", "", "", "", "...vv...", "..vvxy..", ".vvxy...", ".vxy....", ".vy....."],
-    rest: [
-      "......v...",
-      ".....vx...",
-      ".....vxy..",
-      ".....vxy..",
-      "......xy..",
-      ".....mm...",
-      "......m...",
-      "......vx..",
-      "......vxy.",
-      ".....vvxy.",
-      ".....vxxy.",
-      ".....vxxy.",
-      ".....vxy..",
-      ".....vxy..",
-      "......xy..",
-      "......y...",
-    ],
-  },
-  full: {
-    left: ["", "", "", "", "", ".......vvvvvv...", ".......yxxxxxvv.", ".........yyyyy.."],
-    rest: [
-      "...........vvv.",
-      "........vvxxxy.",
-      "......vvxxyy...",
-      "......yyy......",
-      "",
-      ".....mm........",
-      "......m........",
-      "......m........",
-      "......vvv......",
-      ".......yxxvv...",
-      ".........yxxxv.",
-      "...........yyyv",
-    ],
-  },
-};
-
-/** the leaf that comes off, turning over as it goes */
-const TUMBLE = [
-  ["vv...", "vxx..", ".vxxy", "..xyy"],
-  ["..vvv.", "vxxxxy", "..yyy."],
-  ["...vv", "..vxx", "vvxxy", "vxyy."],
-  [".v.", "vx.", "vxy", "vxy", ".xy", ".y."],
-];
-/** where it's got to, `FLIP` ms apart: a gust carries it over the gate,
- *  dips it, lifts it, and drops it past the "!" */
-const FLIP = 65;
-const PATH = [
-  [-5, 6],
-  [-2, 4],
-  [2, 3],
-  [6, 4],
-  [9, 6],
-  [12, 9],
-  [15, 11],
-  [18, 12],
-  [21, 12],
-  [24, 10],
-  [27, 8],
-  [31, 6],
-  [34, 6],
-  [37, 7],
-  [40, 9],
-  [42, 11],
-  [44, 14],
-  [45, 17],
-];
-/** its last frames, going out: down through the light's shades, then only
- *  some of its pixels */
-const FADE: Record<string, string>[] = [
-  { v: "x", x: "y", y: "z" },
-  { v: "y", x: "z", y: "z" },
-  { v: ".", x: "z", y: "." },
-];
-
-/** the leaf comes off at `OFF`; till then it blows about with the rest */
-const OFF = 470;
-const FLUTTER: [keyof typeof BLOWN, number][] = [
-  ["half", 150],
-  ["full", 240],
-  ["half", 350],
-  ["full", OFF],
-  ["half", 590],
-  ["full", 680],
-  ["half", 800],
-];
-const CALM = 890;
-
-const flutter = FLUTTER.flatMap(([how, at], i) => {
-  const until = FLUTTER[i + 1]?.[1] ?? CALM;
-  const rest = shown("bb-show", BLOWN[how].rest, -HANG, 0, at, until);
-  return at < OFF ? [shown("bb-show", BLOWN[how].left, -HANG, 0, at, until), rest] : [rest];
-});
-
-const tumble = PATH.map(([x, y], i) => {
-  const fade = FADE[i - (PATH.length - FADE.length)];
-  const rows = TUMBLE[i % TUMBLE.length].map((r) => [...r].map((c) => fade?.[c] ?? c).join(""));
-  return shown("bb-show", rows, 0, 6, OFF + i * FLIP, OFF + (i + 1) * FLIP, x, y - 6);
-});
-
-/** the wind: thin streaks, fainter at the tail, broken up, each crossing at
- *  its own height and time, the first over the letters' tops */
-const streaks = [
-  { y: -3, at: 0, rows: ["d.bb.SSmmm"] },
-  { y: 17, at: 130, rows: ["d.bbSSmm"] },
-  { y: 9, at: 400, rows: ["d.bb.SSSmmm"] },
-].map(({ y, at, rows }) => shown("bb-wind", rows, -HANG, y, at, at + 480));
-
-export const BAMBOO_GATE_2: Candidate = {
-  id: "bamboo-gust",
-  name: "Gust",
-  hang: HANG,
-  art: gate,
-  // hovered, a gust blows the leaves about and takes one off across the
-  // word; a new one grows in its place
-  fx: {
-    name: "bamboo-gust",
-    under: [
-      away("twig", 150, CALM),
-      away("up", 150, CALM),
-      away("down", 150, CALM),
-      ...bit("left", 150, 1760),
-    ],
-    over: [...streaks, ...flutter, ...tumble],
-    ms: 1650,
-    back: 450,
   },
 };
