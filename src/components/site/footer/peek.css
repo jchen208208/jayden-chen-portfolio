@@ -88,6 +88,18 @@
   transform: none;
 }
 
+/* or up over the word, standing on a line along its top */
+.pk[data-over] .pk-line {
+  right: 0;
+  bottom: auto;
+  top: -3px;
+}
+.pk[data-over] .pk-window {
+  left: 50%;
+  bottom: calc(100% + 3px);
+  margin-left: calc(var(--w) / -2);
+}
+
 /* ── each one's small thing ── */
 
 /* frames swapped, once it's up */

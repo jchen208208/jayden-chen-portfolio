@@ -1,0 +1,59 @@
+/* the footer's buttons, laid over things drawn on its canvas (`CastStage`) */
+
+.ft-up {
+  position: absolute;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  color: rgb(255 255 255 / 0.7);
+  font-size: 0.8125rem;
+  line-height: 1.15;
+  text-align: center;
+  cursor: pointer;
+  transition: color 0.15s;
+}
+.ft-up:hover,
+.ft-up:focus-visible {
+  color: var(--glow);
+}
+.ft-up:focus-visible {
+  outline: 2px solid var(--glow);
+  outline-offset: 2px;
+}
+.ft-knob {
+  position: absolute;
+  cursor: pointer;
+}
+.ft-knob:focus-visible {
+  outline: 2px solid var(--glow);
+  outline-offset: 4px;
+}
+/* the lift's words are over its dial; the button takes in the one beside it */
+.ft-call {
+  justify-content: flex-end;
+}
+
+/* every entry in the directory's as wide as the widest, so what stands beside
+   one is clear of the words above it */
+.ft-directory .pk {
+  min-width: 108px;
+}
+
+/* the camera going off, over everything, once */
+.ft-flash {
+  position: fixed;
+  inset: 0;
+  z-index: 75;
+  pointer-events: none;
+  background: var(--neon-core);
+  opacity: 0;
+  animation: ft-flash 620ms ease-out;
+}
+@keyframes ft-flash {
+  0% {
+    opacity: 0.8;
+  }
+  100% {
+    opacity: 0;
+  }
+}

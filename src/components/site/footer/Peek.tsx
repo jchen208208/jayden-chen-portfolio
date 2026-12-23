@@ -51,8 +51,9 @@ function Art({ thing, id }: { thing: Thing; id: string }) {
 }
 
 /** a word with something behind it, up beside it while it's hovered or
- *  focused — or out from `under` its line, where there's no room beside it */
-function Peeking({ id, under, children }: { id: ThingId; under?: boolean; children: ReactNode }) {
+ *  focused — or out from `under` its line, or up `over` the word, where
+ *  there's no room beside it */
+export function Peeking({ id, under, over, children }: { id: ThingId; under?: boolean; over?: boolean; children: ReactNode }) {
   const [up, setUp] = useState(false);
   const since = useRef(0);
   const held = useRef({ pointer: false, focus: false });
@@ -76,6 +77,7 @@ function Peeking({ id, under, children }: { id: ThingId; under?: boolean; childr
       className="pk"
       data-up={up || undefined}
       data-under={under || undefined}
+      data-over={over || undefined}
       style={{ "--w": `${thing.w * PX}px` } as CSSProperties}
       onPointerEnter={() => hold("pointer", true)}
       onPointerLeave={() => hold("pointer", false)}
@@ -104,7 +106,7 @@ function Column({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-const WORD = "pk-link font-title text-xl leading-7 font-medium";
+export const WORD = "pk-link font-title text-xl leading-7 font-medium";
 
 function External({ id, href, children }: { id: ThingId; href: string; children: ReactNode }) {
   return (
@@ -119,7 +121,7 @@ function External({ id, href, children }: { id: ThingId; href: string; children:
 }
 
 /** the address, copied — for anyone whose mail link goes nowhere */
-function Copy() {
+export function Copy({ className = "mt-3", label = "Copy email" }: { className?: string; label?: string }) {
   const [said, setSaid] = useState("");
   const timer = useRef<number>(undefined);
   useEffect(() => () => window.clearTimeout(timer.current), []);
@@ -137,11 +139,11 @@ function Copy() {
   };
 
   return (
-    <div className="mt-3 flex items-center gap-3 text-sm">
-      <button type="button" onClick={copy} className="pk-copy cursor-pointer px-2.5 py-0.5">
-        Copy email
+    <div className={`${className} relative flex items-center gap-3 text-sm`}>
+      <button type="button" onClick={copy} aria-label="Copy email" className="pk-copy min-w-[4.25rem] cursor-pointer px-2.5 py-0.5">
+        {said || label}
       </button>
-      <span aria-live="polite" className="text-[var(--glow-pale)]">
+      <span aria-live="polite" className="sr-only">
         {said}
       </span>
     </div>
