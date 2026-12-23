@@ -13,8 +13,13 @@ import { SPARC_TIMELINE, type TimelineStage } from "@/lib/sparcTimeline";
 import c3mOverview from "@/assets/experience/c3m-overview.webp";
 import findverPhoto from "@/assets/experience/findver.jpeg";
 import hitWithLukeShot from "@/assets/experience/hitwithluke.webp";
+import hitWithLukeOutlineShot from "@/assets/experience/hitwithluke-outline.webp";
+import hitWithLukeRequestShot from "@/assets/experience/hitwithluke-request.webp";
 import itTechnicianPhoto from "@/assets/experience/it-technician.jpeg";
 import privateTutorPhoto from "@/assets/experience/private-tutor.jpeg";
+import spaisLogo from "@/assets/experience/spais-logo.webp";
+import spaisRobotPhoto from "@/assets/experience/spais-robot.webp";
+import spaisTeamPhoto from "@/assets/experience/spais-team.webp";
 import tracePhoto from "@/assets/experience/trace.jpeg";
 import birdbrainedDashboardShot from "@/assets/projects/birdbrained-dashboard.webp";
 import birdbrainedFlightShot from "@/assets/projects/birdbrained-flight.webp";
@@ -22,12 +27,12 @@ import birdbrainedHeroShot from "@/assets/projects/birdbrained-hero.webp";
 import birdbrainedLandingShot from "@/assets/projects/birdbrained-landing.webp";
 import birdbrainedTemplatesShot from "@/assets/projects/birdbrained-templates.webp";
 import birdbrainedVideoPoster from "@/assets/projects/birdbrained-video.webp";
-import blackboxHeroShot from "@/assets/projects/blackbox-hero.webp";
-import blackboxMarketSlide from "@/assets/projects/blackbox-market.webp";
+import blackboxCardShot from "@/assets/projects/blackbox-card.webp";
+import blackboxFinalsShot from "@/assets/projects/blackbox-finals.webp";
+import blackboxNetworkShot from "@/assets/projects/blackbox-network.webp";
 import blackboxResultsSlide from "@/assets/projects/blackbox-results.webp";
 import blackboxScoresShot from "@/assets/projects/blackbox-scores.webp";
 import blackboxStandingShot from "@/assets/projects/blackbox-standing.webp";
-import blackboxTurningPointSlide from "@/assets/projects/blackbox-turning-point.webp";
 import catapultBounceShot from "@/assets/projects/catapult-bounce.webp";
 import catapultHeroShot from "@/assets/projects/catapult-hero.webp";
 import catapultPickerShot from "@/assets/projects/catapult-picker.webp";
@@ -36,10 +41,12 @@ import catapultStoppedShot from "@/assets/projects/catapult-stopped.webp";
 import catapultTitleShot from "@/assets/projects/catapult-title.webp";
 import cSpaceEmailShot from "@/assets/projects/c-space-email.webp";
 import cSpaceExteriorPhoto from "@/assets/projects/c-space-exterior.webp";
+import cSpaceFeasibilityShot from "@/assets/projects/c-space-feasibility.webp";
 import cSpaceInteriorPhoto from "@/assets/projects/c-space-interior.webp";
-import orchestratorHeroShot from "@/assets/projects/orchestrator-hero.webp";
+import orchestratorCardShot from "@/assets/projects/orchestrator-card.webp";
 import orchestratorStartShot from "@/assets/projects/orchestrator-start.webp";
 import orchestratorTestsShot from "@/assets/projects/orchestrator-tests.webp";
+import orchestratorVideoPoster from "@/assets/projects/orchestrator-video.webp";
 import rotomshellFormsShot from "@/assets/projects/rotomshell-forms.webp";
 import rotomshellCardShot from "@/assets/projects/rotomshell-card.webp";
 import rotomshellHologramShot from "@/assets/projects/rotomshell-hologram.webp";
@@ -48,6 +55,8 @@ import rotomshellScreen from "@/assets/projects/rotomshell-screen.webp";
 import rotomshellWindowShot from "@/assets/projects/rotomshell-window.webp";
 import sparcBreadboardPhoto from "@/assets/projects/sparc-1.jpeg";
 import sparcPcbPhoto from "@/assets/projects/sparc-2.jpeg";
+import sparcSchematicShot from "@/assets/projects/sparc-schematic.png";
+import sparcLayoutShot from "@/assets/projects/sparc-layout.png";
 import sparcEnclosurePhoto from "@/assets/projects/sparc-3.jpeg";
 import sparcHeroPhoto from "@/assets/projects/sparc-hero.jpeg";
 import suplexCheckShot from "@/assets/projects/suplex-check.webp";
@@ -211,8 +220,8 @@ export type Project = {
    *  (`ProjectWindow`) unless it has its own. `rotom` is RotomShell's app's
    *  window, the Rotom Dex (`RotomWindow`). Its card keeps the program window */
   frame?: "rotom";
-  /** the picture on its own page, when it isn't the card's (what fits the
-   *  Dex's screen is just the app's screen) */
+  /** the picture on its own page, when it isn't the card's (for RotomShell,
+   *  what fits the Dex's screen is just the app's screen) */
   pageImage?: StaticImageData;
   /** the demo video, under the abstract on the project's own page */
   video?: Video;
@@ -242,6 +251,8 @@ export const PROJECTS: Project[] = [
         figures: [
           { image: sparcBreadboardPhoto, caption: "Breadboard prototype on an Arduino" },
           { image: sparcPcbPhoto, caption: "Laying out the 2-layer PCB in KiCad" },
+          { image: sparcSchematicShot, caption: "The v2 schematic in KiCad" },
+          { image: sparcLayoutShot, caption: "The v2 PCB layout in KiCad" },
           { image: sparcEnclosurePhoto, caption: "The enclosure, modelled in Fusion 360" },
         ],
       },
@@ -266,18 +277,31 @@ export const PROJECTS: Project[] = [
     // the station's face, cut to the window's 344:238 from the user's photo
     image: cSpaceExteriorPhoto,
     abstract:
-      "C-Space replaces the paper exercise logs at CCCARE, which runs supervised exercise programs for older adults, including people with cancer. Each participant taps an RFID card at a station, sees their next exercise with the sets, reps and load their plan calls for, and logs what they actually did, one set at a time. Staff use a web app to see each participant's history, edit their plans, and get flags when it's time to raise a load or bring in new exercises. We built it as a team for ECE 198 at Waterloo. Out of the whole first-year ECE class of 2031, about 360 students, Prof. Saini picked our project for CCCARE's clinical exercise team to see. I built the staff app and the REST API the station talks to.",
+      "C-Space replaces the paper exercise logs at CCCARE, which runs supervised exercise programs for older adults, including people with cancer. Each participant taps an RFID card at a station, sees their next exercise with the sets, reps and load their plan calls for, and logs what they actually did, one set at a time. Staff use a web app to see each participant's history, edit their plans, and get flags when it's time to raise a load or bring in new exercises. We built it as a team for ECE 198 at Waterloo. Out of the whole first-year ECE class of 2031, about 360 students, four teams were picked to demo to two of CCCARE's directors, and ours was the only one they selected. Next term we're testing it at CCCARE and pitching it at Velocity. I built the staff app and the REST API the station talks to.",
     galleries: [
       {
-        title: "Chosen for CCCARE",
+        title: "The demo",
         intro:
-          "Out of the whole first-year ECE class of 2031, about 360 students, ours was the project picked for CCCARE's team to see.",
+          "Four teams out of the whole first-year ECE class of 2031, about 360 students, were picked to demo to two of CCCARE's directors. Ours was the only one they selected. They told us they liked our project the most, and that it was the most realistic and the most practical of the four.",
         figures: [
           {
             // the names before "@uwaterloo.ca" are blurred dummy text, so no
             // one's address is on the page
             image: cSpaceEmailShot,
-            caption: "The email",
+            caption: "The email picking us for the demo",
+          },
+        ],
+      },
+      {
+        title: "What's next",
+        intro:
+          "Next term we're running a feasibility day at CCCARE, where some of their clients will try the station. We were also recommended to pitch at Velocity, Waterloo's startup incubator, and we'll do that next term too.",
+        figures: [
+          {
+            // the addresses and the teammates' names are blurred,
+            // as in the email above
+            image: cSpaceFeasibilityShot,
+            caption: "The follow-up from Steve, a director at CCCARE, after the demo",
           },
         ],
       },
@@ -443,9 +467,14 @@ export const PROJECTS: Project[] = [
     name: "Time-Series Forecasting Models",
     period: "September – October 2026",
     tags: ["Python", "NumPy", "SciPy", "scikit-learn", "Matplotlib"],
-    // the epidemic model forecasting a 940-step run it was never fitted on
-    // (the deck's own plot, with its background carried up and down)
-    image: blackboxHeroShot,
+    // Pixel art, painted by the local, gitignored scripts/forecast-hero.py.
+    // The card: Google DeepMind × InstaLILY (redrawn from their official
+    // logos, DeepMind on top) centred, Toronto's skyline at night behind it.
+    // Its page: a
+    // neural network taking a measured stretch of the epidemic run and
+    // forecasting what came next (the real curves, from forecast-curve.py).
+    image: blackboxCardShot,
+    pageImage: blackboxNetworkShot,
     abstract:
       "At the InstaLILY × Google DeepMind hackathon in Toronto, the challenge was to predict how ten simulated systems would change over time, from an epidemic and a power grid to an ad auction and a hospital queue. We couldn't see how they worked inside, only run experiments on them, with 2,000 steps for each system. Working on my own, I wrote a model for each from its written description, with rules like “hospital beds have a limit and extra patients wait”, and used SciPy to tune the unknown numbers until the model's runs matched the experiments. The mean score went from 0.34 for a day-one baseline to 0.78, in the top 5 of over 110 entrants, and I presented the models in the finals to 9 judges, including InstaLILY's co-founder.",
     galleries: [
@@ -465,6 +494,13 @@ export const PROJECTS: Project[] = [
         ],
       },
       {
+        // Taken off for now at the user's request (2026-12-16), files kept:
+        // blackbox-turning-point.webp ("The turning point: matching my local
+        // scoring to the leaderboard and testing the way the real test does
+        // took the mean score from 0.60 to 0.71 in about a day") and
+        // blackbox-market.webp ("Breaking my own market assumption. Past the
+        // dashed line the model hadn't seen the data: it predicted the price
+        // would fall to 68.4, and it fell to 67.4").
         title: "From my finalist presentation",
         figures: [
           {
@@ -472,23 +508,18 @@ export const PROJECTS: Project[] = [
             caption:
               "Every system's score, from the day-one baseline to the final model: 0.34 to 0.78 on average",
           },
-          {
-            image: blackboxTurningPointSlide,
-            caption:
-              "The turning point: matching my local scoring to the leaderboard and testing the way the real test does took the mean score from 0.60 to 0.71 in about a day",
-          },
-          {
-            image: blackboxMarketSlide,
-            caption:
-              "Breaking my own market assumption. Past the dashed line the model hadn't seen the data: it predicted the price would fall to 68.4, and it fell to 67.4",
-          },
         ],
       },
       {
-        // TODO — user: add the photo to src/assets/projects, import it above,
-        // and swap `pending` for `image`
+        // the user's screenshot of the call; the other two tiles' names (the
+        // room's account and a notetaker) are blurred
         title: "At the finals",
-        figures: [{ pending: "blackbox-finals", caption: "Presenting in the finals" }],
+        figures: [
+          {
+            image: blackboxFinalsShot,
+            caption: "The end of my finalist presentation, with the judges in the room on the call",
+          },
+        ],
       },
     ],
     highlights: [
@@ -506,11 +537,16 @@ export const PROJECTS: Project[] = [
     period: "November 2026",
     tags: ["Python", "FastAPI", "OpenAI API"],
     repo: "https://github.com/jchen208208/agent-tool-orchestrator",
-    // the walkthrough recorded for InstaLILY (linked in DESIGN.md)
-    demo: "https://www.loom.com/share/cf01ccbf4f444abdbb7a423a6ecf7f2b",
-    // the mock server's whole tool catalog (`python -m backend.cli tools`),
-    // its own output laid out in four columns so all 191 fit
-    image: orchestratorHeroShot,
+    // the user's walkthrough on YouTube, also played on the page (`video`);
+    // the Loom recorded for InstaLILY (linked in DESIGN.md) is no longer linked
+    demo: "https://www.youtube.com/watch?v=hivIRQx_s7E",
+    // Pixel art, painted by the local, gitignored scripts/orchestrator-hero.py:
+    // an octopus with a tool in each of its 8 arms (the loop's 8 rounds),
+    // most of them lit as picked, the rest of the 191 drifting dim behind.
+    // The services are plain pictograms, not their logos.
+    image: orchestratorCardShot,
+    // its poster is the video's own YouTube thumbnail
+    video: { youtubeId: "hivIRQx_s7E", poster: orchestratorVideoPoster },
     abstract:
       "For InstaLILY's four-hour software engineering case study, I got a server with 191 mock tools across seven services, including Gmail, Google Calendar, Slack, Linear and GitHub, and built the chat endpoint that answers requests by calling them. Sending all 191 tool schemas with every model call would take about 44K tokens, so a cheap first LLM call reads the conversation and a one-line description of each tool and picks up to 12, and the code adds each chosen service's main search tool, for at most 17. A loop then lets the model call those tools until it can answer. Errors go back to it to fix, it can search for a tool the router missed, and after 8 rounds it has to answer. It passed 16 of my 17 live scenarios, run the way the grader runs them, at about 5 seconds per request.",
     galleries: [
@@ -556,9 +592,11 @@ export const PROJECTS: Project[] = [
     frame: "rotom",
     // The pictures are screenshots of the app itself, run on Windows (MSYS2,
     // with SIGWINCH ignored so a resize doesn't end the shell's read), so the
-    // text is in Windows' monospace font, not Menlo. The card has a screenshot of
-    // the app open over this site in Chrome; the page's Dex has just
-    // the app's screen, cut out by its layout.js.
+    // text is in Windows' monospace font, not Menlo. The card has the Dex
+    // floating over an original pixel-art route (painted by the local, gitignored
+    // scripts/rotom-route.py: the frame from the repo's gui/rotom.png, the screen
+    // from the app's capture); the page's Dex has just the app's screen, cut
+    // out by its layout.js.
     image: rotomshellCardShot,
     pageImage: rotomshellScreen,
     period: "June – Sept 2026",
@@ -683,6 +721,9 @@ export type Role = {
    *  (a 4:3 photo loses a little off its top and bottom) — a placeholder
    *  stands in until there is one */
   image?: StaticImageData;
+  /** the pictures on the role's own page, a section for each set, as on a
+   *  project's page */
+  galleries?: Gallery[];
   /** the paper behind a research role: its page shows it in full
    *  (`sections/research/`) between the lead and the bullets */
   paper?: ResearchPaper;
@@ -750,13 +791,35 @@ export const EXPERIENCE: Role[] = [
   {
     slug: "uw-spais",
     project: "UW SPAIS",
-    blurb: "Software engineering on the Sustainable Physical AI Society, a University of Waterloo design team",
+    // the team's logo, centred on a white 16:10 card
+    image: spaisLogo,
+    // TODO — user: confirm the title and captions
+    galleries: [
+      {
+        title: "With the team",
+        figures: [
+          { image: spaisRobotPhoto, caption: "Testing control algorithms" },
+          { image: spaisTeamPhoto, caption: "The SPAIS team" },
+        ],
+      },
+    ],
+    blurb: "Computer vision for a precision-spraying farm robot",
+    // the team's goal (the bullets say what the user did). The tagline is the
+    // one on the team's own slides. TODO — user: finish the farmers sentence
+    story: [
+      "SPAIS, the Sustainable Physical AI Society, is a University of Waterloo design team bringing AI into the real world for a sustainable future. Right now we're building a precision-spraying robot for crops like strawberries: it sprays pesticide only on the plants that need it, rather than over the whole field. We work closely with local farmers.",
+    ],
     role: "Software Engineer",
-    place: "Sustainable Physical AI Society, University of Waterloo design team",
-    // TODO — user: confirm the start date, and add the stack and bullets
+    // "a University of Waterloo design team" is in the story, just under it
+    place: "Perception and Vision team, Sustainable Physical AI Society",
+    // TODO — user: confirm the start date
     start: "Sept 2026",
     end: "Present",
-    bullets: [],
+    stack: ["OpenCV", "PyTorch"],
+    bullets: [
+      "Developing the vision pipeline for a precision-spraying farm robot, using OpenCV to detect crops, flag outliers, and guide its steering.",
+      "Training PyTorch models to detect weeds and diseased crops like strawberries, so the robot’s arm can remove or spray the right plants.",
+    ],
   },
   {
     slug: "it-technician",
@@ -774,16 +837,28 @@ export const EXPERIENCE: Role[] = [
     slug: "web-developer",
     project: "Hit with Luke",
     image: hitWithLukeShot,
-    blurb: "A booking site for a tennis coach's hitting sessions",
+    // Luke's address and the client's name, phone and address are blurred
+    // in the pictures, so no one's details are on the page
+    galleries: [
+      {
+        title: "From outline to bookings",
+        figures: [
+          { image: hitWithLukeOutlineShot, caption: "Luke's outline for the website" },
+          { image: hitWithLukeRequestShot, caption: "A hit request from a client, sent through the site's booking form" },
+        ],
+      },
+    ],
+    blurb: "Websites for a tennis coach and an MMA gym",
     role: "Freelance Web Developer",
-    place: "Client: Hit with Luke",
+    place: "Clients: Hit with Luke and Team RUFF Training Center",
     start: "Oct 2026",
     end: "Present",
     stack: ["Next.js", "React", "TypeScript", "Tailwind CSS", "Resend"],
-    // TODO — user: confirm these, drafted from the client-website-1 repo
+    // the first is the user's own line. TODO — user: confirm the second,
+    // drafted from the client-website-1 repo
     bullets: [
-      "Designed and built hitwithluke.com, a tennis coach's booking site, in Next.js and Tailwind CSS.",
-      "Wired the booking form to email the coach through Resend, so every request reaches his phone with the visitor's details and preferred time.",
+      "Built sites for a tennis coach (hitwithluke.com) and an MMA gym (teamrufftrainingcenter.com), landing the coach 3 clients in 2 months.",
+      "Built the coach's site in Next.js and Tailwind CSS, with a booking form that emails him through Resend, so every request reaches his phone with the visitor's details and preferred time.",
     ],
     link: "https://hitwithluke.com",
   },

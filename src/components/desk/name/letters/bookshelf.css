@@ -1,0 +1,54 @@
+/* the bookshelf: see bookshelf.ts. No hop: the shelf stands still while its
+   things move, and only the slot, the letter's own box, takes the hover. */
+.nm-name .nm-fx-shelfdance:hover .nm-bob,
+.nm-name .nm-fx-shelfdance.nm-playing .nm-bob {
+  animation: none;
+}
+.nm-fx-shelfdance svg {
+  pointer-events: none;
+}
+
+/* the dance: a beat is 380ms, a sway left and one right 760ms, and it does
+   that twice. In each beat the cactus is bent half way for 60ms, all the way
+   for 260, then half way again for 60; after the last, a half bend each way
+   as it settles. */
+.nm-playing .nm-shelfstill {
+  animation: nm-off 1700ms;
+}
+.nm-shelfhalf,
+.nm-shelffar {
+  --t: calc(var(--beat) * 380ms);
+  opacity: 0;
+}
+.nm-playing .nm-shelfhalf {
+  animation:
+    nm-on 60ms var(--t),
+    nm-on 60ms calc(var(--t) + 320ms),
+    nm-on 60ms calc(var(--t) + 760ms),
+    nm-on 60ms calc(var(--t) + 1080ms),
+    nm-on 90ms calc(1520ms + var(--beat) * 90ms);
+}
+.nm-playing .nm-shelffar {
+  animation:
+    nm-on 260ms calc(var(--t) + 60ms),
+    nm-on 260ms calc(var(--t) + 820ms);
+}
+/* up as the cactus bends its way, down as it comes back */
+.nm-playing .nm-shelfhop {
+  animation: nm-shelf-hop 760ms calc(var(--beat) * 380ms) 2 step-end;
+}
+@keyframes nm-shelf-hop {
+  0% {
+    transform: translateY(-1px);
+  }
+  8% {
+    transform: translateY(calc(var(--hop) * 1px));
+  }
+  30% {
+    transform: translateY(-1px);
+  }
+  40%,
+  100% {
+    transform: none;
+  }
+}

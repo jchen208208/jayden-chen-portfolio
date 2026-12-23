@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import Hero from "./Hero";
 import DeskScene from "./DeskScene";
-import { ContributionWord } from "./ContributionName";
+import NameArt from "./name/NameArt";
 import Souvenir from "../site/souvenir/Souvenir";
 import { DESK_FLOOR_START, DESK_FLOOR_Y, DESK_TOP_Y, DESK_VIEWBOX } from "@/lib/desk";
 import type { Track } from "@/lib/playlist";
@@ -76,9 +76,6 @@ const SIGN_OFF_TOP = `min(50cqh + ${parkedFloor("100cqw")} + ${SIGN_OFF_GAP}, 10
  * own height, or the page would end before the move does.
  */
 const FOOTER_TUCK = `clamp(0px, 50vh - (${parkedFloor("100vw")}) - ${SIGN_OFF_GAP} - ${SIGN_OFF_H}px, 380px)`;
-/** the "Hi!"'s shades (`ContributionWord`) — picked so the gold strokes (the
- *  H's left column, the "!") each carry a couple of grey squares, apart */
-const HI_SEED = 62;
 
 /** ease-out cubic */
 const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
@@ -235,7 +232,7 @@ export default function DeskStage({ tracks }: { tracks: Track[] }) {
           {/* title — sits over the desk, lifts away on scroll */}
           <div
             ref={heroRef}
-            className="absolute inset-x-0 top-0 flex justify-center pt-[6cqh] will-change-transform sm:pt-[7cqh]"
+            className="absolute inset-x-0 top-0 flex justify-center pt-[2cqh] will-change-transform sm:pt-[3cqh]"
           >
             <Hero />
           </div>
@@ -254,8 +251,8 @@ export default function DeskStage({ tracks }: { tracks: Track[] }) {
 
 /**
  * The sign-off under the parked desk, left-aligned under the start of the
- * desk's floor line: a "Hi!" in contribution squares like the hero name
- * (`ContributionWord`, squares the same size), then, in the desk screens'
+ * desk's floor line: a "Hi!" in pixel-art objects like the hero name
+ * (`NameArt`), then, in the desk screens'
  * face (VT323, `font-screen`, as their `/projects`-style labels), an
  * invitation and what Jayden's looking for, with `#opentowork` in the one
  * light (`--glow`). Update the term once it's filled.
@@ -280,7 +277,7 @@ function NextSection({
           <div className="flex flex-col items-start text-left">
             <h2 id="after-desk">
               <span className="sr-only">Hi!</span>
-              <ContributionWord text="Hi!" seed={HI_SEED} />
+              <NameArt text="Hi!" />
             </h2>
             <p className="mt-4 font-screen text-2xl text-white/80 sm:text-4xl">
               Like my work? Let&apos;s build something together!

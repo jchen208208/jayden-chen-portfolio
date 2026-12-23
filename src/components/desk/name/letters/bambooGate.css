@@ -1,0 +1,56 @@
+/* the bamboo gate's panda (bambooGate.ts): a run of redrawn pieces. Each shows from `--at` for `--for`, `--dx`, `--dy` art px
+   from where it's drawn. Only whole-pixel steps, and no hop: the gate
+   stays still. Its picture's box takes in what's out past the letter's
+   sides, so only the slot, the letter's own box, takes the hover. */
+.nm-name .nm-fx-panda:hover .nm-bob,
+.nm-name .nm-fx-panda.nm-playing .nm-bob {
+  animation: none;
+}
+.nm-fx-panda svg {
+  pointer-events: none;
+}
+
+.nm-bb-show,
+.nm-bb-out,
+.nm-bb-in,
+.nm-bb-crumb {
+  opacity: 0;
+  transform: translate(calc(var(--dx) * 1px), calc(var(--dy) * 1px));
+}
+.nm-playing .nm-bb-show,
+.nm-playing .nm-bb-out,
+.nm-playing .nm-bb-in,
+.nm-playing .nm-bb-crumb {
+  animation: nm-on var(--for) var(--at);
+}
+/* a leaf on the sprig: there, but for while it's eaten */
+.nm-playing .nm-bb-leaf {
+  animation: nm-off var(--for) var(--at);
+}
+
+/* the panda slides out from behind the stalk, and back in: its head's
+   width, a pixel at a time, inside its clip */
+.nm-playing .nm-bb-out-in {
+  animation: nm-bb-slide 260ms steps(15, end) var(--at) backwards;
+}
+.nm-playing .nm-bb-in-in {
+  animation: nm-bb-slide 240ms steps(15, start) var(--at) reverse;
+}
+@keyframes nm-bb-slide {
+  from {
+    transform: translateX(15px);
+  }
+  to {
+    transform: none;
+  }
+}
+
+/* a crumb drops 6px from its mouth */
+.nm-playing .nm-bb-crumb-in {
+  animation: nm-bb-drop var(--for) steps(6, end) var(--at);
+}
+@keyframes nm-bb-drop {
+  to {
+    transform: translateY(6px);
+  }
+}
