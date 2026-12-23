@@ -1,0 +1,100 @@
+/* the footer's monitor (`FooterScreen.tsx`) */
+
+.fs-glass {
+  position: relative;
+  overflow: hidden;
+}
+.fs-picture {
+  padding: 1.75rem 2.25rem;
+}
+
+/* ── the last words (`MosaicLine`) ── */
+
+.fs-line {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  /* so its tiles come up from the bezel, where the glass cuts them off, and
+     not from the foot of the line */
+  overflow: visible;
+}
+/* on their way up, each a beat after the last (`--wait`), at the pace the
+   desk screens' pieces come back in */
+.fs-tile {
+  transition: transform 450ms cubic-bezier(0.22, 1, 0.36, 1) var(--wait);
+}
+/* under the bezel: the line's height and the glass's padding, and a bit */
+.fs[data-phase="waiting"] .fs-tile {
+  transform: translateY(64px);
+  transition: none;
+}
+/* a pixel out from the letter's middle, in one step, as pixels move */
+.fs-letter:hover .fs-tile {
+  transform: translate(var(--part-x), var(--part-y));
+  transition: transform 1ms steps(1, end);
+}
+
+/* ── the power button, on the chin ── */
+
+.fs-power {
+  position: absolute;
+  right: 0.25rem;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding-inline: 0.5rem;
+  color: rgb(255 255 255 / 0.7);
+  font-size: 0.8125rem;
+  cursor: pointer;
+  transition: color 0.15s;
+}
+.fs-power:hover,
+.fs-power:focus-visible {
+  color: var(--glow);
+}
+.fs-power:focus-visible {
+  outline: 2px solid var(--glow);
+  outline-offset: -6px;
+}
+.fs-led {
+  width: 6px;
+  height: 6px;
+  background: var(--glow);
+}
+.fs[data-phase="off"] .fs-led {
+  background: var(--glow-bronze);
+}
+
+/* ── off: the picture folds to a line, and the line draws in to nothing ── */
+
+.fs-beam {
+  position: absolute;
+  inset: calc(50% - 1.5px) 0 auto;
+  height: 3px;
+  background: var(--glow-pale);
+  opacity: 0;
+}
+.fs[data-phase="off"] .fs-picture {
+  animation: fs-off 420ms both;
+}
+.fs[data-phase="off"] .fs-beam {
+  animation: fs-beam 420ms both;
+}
+@keyframes fs-off {
+  from { transform: none; animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.5); }
+  45% { transform: scaleY(0.008); opacity: 1; }
+  46%, to { transform: scaleY(0.008); opacity: 0; }
+}
+@keyframes fs-beam {
+  from, 40% { opacity: 0; transform: none; }
+  45% { opacity: 1; transform: none; animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6); }
+  to { opacity: 1; transform: scaleX(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fs-tile,
+  .fs[data-phase="waiting"] .fs-tile {
+    transform: none;
+    transition: none;
+  }
+}

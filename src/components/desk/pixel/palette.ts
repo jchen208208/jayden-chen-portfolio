@@ -3,7 +3,7 @@
  * draws it (`scripts/desk-pixels.mjs`) and the parts drawn live over it
  * (`DeskSvg`, `PcFanLights`). Imports nothing, so Node can load it.
  *
- * The room is the lotus's greys (`LotusBloom`), lit from the upper left:
+ * The room is greys, lit from the upper left:
  * every object a dark body with a pale rim along its top and left edges and
  * a dimmer one along its bottom and right, details a shade off its body.
  * Those are fixed. The light — the lamp's bulb, the PC's fans and button,

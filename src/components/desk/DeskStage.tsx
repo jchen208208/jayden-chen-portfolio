@@ -4,8 +4,7 @@ import { useEffect, useRef } from "react";
 import Hero from "./Hero";
 import DeskScene from "./DeskScene";
 import { ContributionWord } from "./ContributionName";
-import LotusBloom from "./LotusBloom";
-import { DESK_FLOOR_INSET, DESK_VIEWBOX } from "@/lib/desk";
+import { DESK_FLOOR_START } from "@/lib/desk";
 import type { Track } from "@/lib/playlist";
 import { clamp } from "@/lib/svg";
 import { DESK_RUNWAY_VH, DESK_SCROLL, deskRise, deskZoom } from "@/lib/deskScroll";
@@ -57,9 +56,7 @@ const DESK_REST_STYLE = { transform: `translate3d(0, ${DESK_POSE.restY}px, 0) sc
  * section's bottom padding (`pb-[…cqh]` below — a share of the frame's
  * height, which on a desktop is the viewport's) must stay above this — it's
  * 9–10vh above now — or the footer covers it. (It was 16 until the sign-off
- * grew to three lines under a big "Hi!" and needed the room, then 12 until
- * the footer became the lotus's pond, whose surface sits `LOTUS_WATER`
- * under the sign-off's last line and needs the room above the footer.) On a
+ * grew to three lines under a big "Hi!" and needed the room, then 12.) On a
  * phone held upright the frame is a band across the middle of the stage,
  * well clear of the footer.
  */
@@ -67,8 +64,6 @@ const FOOTER_TUCK_VH = 2;
 /** the "Hi!"'s shades (`ContributionWord`) — picked so the gold strokes (the
  *  H's left column, the "!") each carry a couple of grey squares, apart */
 const HI_SEED = 62;
-/** where the desk's floor line starts, as a share of the desk scene's width */
-const FLOOR_START = `${(DESK_FLOOR_INSET / DESK_VIEWBOX.w) * 100}%`;
 
 /** ease-out cubic */
 const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
@@ -219,9 +214,8 @@ export default function DeskStage({ tracks }: { tracks: Track[] }) {
           </div>
           {/* next section — hidden under the framed desk until it zooms back
               out. Its padding clears the footer tucked over the stage's
-              bottom (`FOOTER_TUCK_VH`) by 9–10vh, room for the pond's
-              surface under it (was 16–17cqh: lowered to leave more room
-              between the parked desk's floor and the "Hi!") */}
+              bottom (`FOOTER_TUCK_VH`) by 9–10vh (was 16–17cqh: lowered to
+              leave more room between the parked desk's floor and the "Hi!") */}
           <NextSection
             ref={nextRef}
             className="absolute inset-x-0 bottom-0 flex justify-center pb-[11cqh] opacity-0 will-change-transform sm:pb-[12cqh]"
@@ -238,9 +232,7 @@ export default function DeskStage({ tracks }: { tracks: Track[] }) {
  * (`ContributionWord`, squares the same size), then, in the desk screens'
  * face (VT323, `font-screen`, as their `/projects`-style labels), an
  * invitation and what Jayden's looking for, with `#opentowork` in the one
- * light (`--glow`). Update the term once it's filled. To its right, on a
- * still pond under the floor's right end, a pixel-art lotus blooms as the
- * sign-off arrives (`LotusBloom`).
+ * light (`--glow`). Update the term once it's filled.
  */
 function NextSection({
   ref,
@@ -253,14 +245,10 @@ function NextSection({
     <section ref={ref} aria-labelledby="after-desk" className={className}>
       {/* the desk scene's own frame (`DeskScene`: centred, capped at 1180px,
           `px-4`), so the floor line's inset, as a share of that width,
-          starts the text right under the floor's left end, and ends the
-          lotus beside it right under its right end */}
+          starts the text right under the floor's left end */}
       <div className="mx-auto w-full max-w-[1180px] px-4">
-        <div className="relative" style={{ paddingLeft: FLOOR_START }}>
-          {/* low beside the text, its water a little under the text's foot
-              (`LotusBloom`), on the wide screens with room for it */}
-          <LotusBloom className="absolute hidden xl:block" style={{ right: FLOOR_START }} />
-          <div className="relative flex flex-col items-start text-left">
+        <div style={{ paddingLeft: DESK_FLOOR_START }}>
+          <div className="flex flex-col items-start text-left">
             <h2 id="after-desk">
               <span className="sr-only">Hi!</span>
               <ContributionWord text="Hi!" seed={HI_SEED} />

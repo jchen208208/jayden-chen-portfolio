@@ -68,8 +68,7 @@
 }
 
 /* the email's comes down out from under its line instead: the word ends too
-   near the screen's edge, and whatever the scene has there, for it to stand
-   beside it */
+   near the glass's edge for it to stand beside it */
 .pk[data-under] .pk-line {
   right: 0;
 }

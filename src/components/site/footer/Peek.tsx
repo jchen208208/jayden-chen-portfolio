@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { DESK_FILL } from "@/components/desk/pixel/palette";
 import { toPaths } from "@/components/desk/sections/pixelArt";
 import { PROFILE, SECTION_ORDER, SECTIONS } from "@/lib/site";
-import { Icon } from "../../icons";
+import { Icon } from "../icons";
 import { THINGS, type Thing, type ThingId } from "./peekArt";
 import "./peek.css";
 
@@ -109,7 +109,7 @@ const WORD = "pk-link font-title text-xl leading-7 font-medium";
 function External({ id, href, children }: { id: ThingId; href: string; children: ReactNode }) {
   return (
     <Peeking id={id}>
-      <a href={href} data-link={id} target="_blank" rel="noreferrer" className={WORD}>
+      <a href={href} target="_blank" rel="noreferrer" className={WORD}>
         {children}
         <Icon name="openInNew" size={13} className="ml-1 inline align-[-0.05em] opacity-60" />
         <span className="sr-only"> (opens in a new tab)</span>
@@ -151,7 +151,7 @@ function Copy() {
 /** the footer's words with something small behind every link */
 export default function Peek() {
   return (
-    <div className="flex flex-wrap justify-between gap-x-16 gap-y-8">
+    <div className="flex flex-wrap justify-between gap-x-10 gap-y-8">
       <div>
         <p className="font-title text-3xl leading-9 font-semibold text-ink">{PROFILE.name}</p>
         <p className="pk-study mt-3 text-[17px] leading-7">
@@ -166,7 +166,7 @@ export default function Peek() {
           {SECTION_ORDER.map((id) => (
             <li key={id} className="h-7">
               <Peeking id={id as ThingId}>
-                <Link href={SECTIONS[id].route} data-link={id} className={WORD}>
+                <Link href={SECTIONS[id].route} className={WORD}>
                   {SECTIONS[id].deskLabel}
                 </Link>
               </Peeking>
@@ -189,7 +189,7 @@ export default function Peek() {
           </li>
           <li className="h-7">
             <Peeking id="resume">
-              <Link href={PROFILE.resume} data-link="resume" className={WORD}>
+              <Link href={PROFILE.resume} className={WORD}>
                 Résumé
               </Link>
             </Peeking>
@@ -201,7 +201,7 @@ export default function Peek() {
         <p className="text-[15px] leading-7">Got a role or a question? Say hello.</p>
         <div className="mt-3.5">
           <Peeking id="email" under>
-            <a href={`mailto:${PROFILE.email}`} data-link="email" className={`${WORD} border-b-2 border-[var(--glow)]/60`}>
+            <a href={`mailto:${PROFILE.email}`} className={`${WORD} border-b-2 border-[var(--glow)]/60`}>
               {PROFILE.email}
             </a>
           </Peeking>

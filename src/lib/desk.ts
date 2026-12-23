@@ -31,6 +31,9 @@ export const DESK_GRID = {
 /** how far in from each end of the view the floor line stops, in desk
  *  units — the sign-off under the desk (`DeskStage`) starts where it does */
 export const DESK_FLOOR_INSET = 40;
+/** the same, as a share of the desk scene's width — what's under the desk
+ *  (the sign-off, the footer's screen) lines up with the floor by it */
+export const DESK_FLOOR_START = `${(DESK_FLOOR_INSET / DESK_VIEWBOX.w) * 100}%`;
 
 export type Rect = { x: number; y: number; w: number; h: number };
 
