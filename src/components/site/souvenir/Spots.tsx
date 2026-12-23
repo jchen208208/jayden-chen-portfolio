@@ -1,0 +1,92 @@
+"use client";
+
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import type { Souvenir } from "@/lib/souvenirs/types";
+import { whenOf } from "./when";
+
+/** screen px per art pixel: the footer's machine, just under it, is drawn
+ *  at this too (`footer/capsule/MachineCanvas`) */
+export const PX = 2;
+/** the spot beside the sign-off, in art pixels (`.sv-stage`) */
+export const STAGE = { w: 205, h: 70 } as const;
+
+/** where one is, in art pixels */
+export type Spot = { id: string; x: number; y: number; w: number; h: number; label: ReactNode };
+
+/** who left it, when, and what they said, with `children` above */
+export function Who({ of: s, children }: { of: Souvenir; children?: ReactNode }) {
+  return (
+    <>
+      {children}
+      <b>{s.name}</b>
+      <time dateTime={s.at}>{whenOf(s.at)}</time>
+      {s.message && <span className="sv-said">{s.message}</span>}
+    </>
+  );
+}
+
+/**
+ * Over everything on show, a button each: pointed at, tapped or focused, it
+ * says who left it. They're one stop for the Tab key, and the arrows go
+ * between them.
+ */
+export default function Spots({ spots, marked = true }: { spots: Spot[]; marked?: boolean }) {
+  const [on, setOn] = useState<string | null>(null);
+  const [stop, setStop] = useState(0);
+  const box = useRef<HTMLDivElement>(null);
+
+  // a tap anywhere else puts it away
+  useEffect(() => {
+    if (!on) return;
+    const away = (e: PointerEvent) => box.current?.contains(e.target as Node) || setOn(null);
+    document.addEventListener("pointerdown", away);
+    return () => document.removeEventListener("pointerdown", away);
+  }, [on]);
+
+  const go = (from: number, by: number) => {
+    const to = Math.max(0, Math.min(spots.length - 1, from + by));
+    setStop(to);
+    box.current?.querySelectorAll<HTMLElement>(".sv-spot")[to]?.focus();
+  };
+  const KEYS: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1, Home: -Infinity, End: Infinity };
+  const now = spots.find((s) => s.id === on);
+  const tabbed = Math.min(stop, spots.length - 1);
+
+  return (
+    <div ref={box} className="sv-spots" data-marked={marked || undefined}>
+      {spots.map((s, i) => (
+        <button
+          key={s.id}
+          type="button"
+          className="sv-spot"
+          data-id={s.id}
+          data-on={s.id === on || undefined}
+          tabIndex={i === tabbed ? 0 : -1}
+          aria-describedby={s.id === on ? "sv-label" : undefined}
+          aria-label={`Souvenir ${i + 1} of ${spots.length}`}
+          style={{ left: s.x * PX, top: s.y * PX, width: s.w * PX, height: s.h * PX }}
+          onPointerEnter={(e) => e.pointerType === "mouse" && setOn(s.id)}
+          onPointerLeave={(e) => e.pointerType === "mouse" && setOn(null)}
+          onClick={() => setOn(s.id)}
+          onFocus={(e) => e.target.matches(":focus-visible") && setOn(s.id)}
+          onBlur={() => setOn(null)}
+          onKeyDown={(e) => {
+            if (!(e.key in KEYS)) return;
+            e.preventDefault();
+            go(i, KEYS[e.key]);
+          }}
+        />
+      ))}
+      {now && (
+        <div
+          id="sv-label"
+          role="tooltip"
+          className="sv-label speaker-card pixel-corners"
+          style={{ bottom: `calc(100% - ${now.y * PX - 8}px)`, left: `clamp(0px, ${(now.x + now.w / 2) * PX}px - var(--label) / 2, 100% - var(--label))` }}
+        >
+          {now.label}
+        </div>
+      )}
+    </div>
+  );
+}

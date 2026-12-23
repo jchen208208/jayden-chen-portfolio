@@ -1,0 +1,753 @@
+/* What visitors leave, beside the page's sign-off (`Souvenir`).
+
+   The spot runs from the end of the sign-off's longest line to the end of
+   the desk's floor, and starts a little over the "Hi!". The footer's capsule
+   machine stands up beside the sign-off at the same end: the picture stops
+   just above it, and the buttons under the picture are clear of its left.
+   Only where there's room for it: a phone always has it, as it's given the
+   desktop's page. */
+.sv {
+  display: none;
+  position: absolute;
+  top: -26px;
+  right: 0;
+  width: 410px;
+  font-family: var(--font-screen), monospace;
+}
+@media (min-width: 1200px) {
+  .sv {
+    display: block;
+  }
+}
+.sv-stage {
+  position: relative;
+  height: 140px;
+}
+.sv-canvas {
+  display: block;
+  image-rendering: pixelated;
+}
+.sv-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  /* clear of the machine */
+  width: 236px;
+  margin-top: 12px;
+  font-size: 1.125rem;
+  line-height: 1;
+}
+.sv-leave,
+.sv-send {
+  --px: 2px;
+  padding: 7px 12px 8px;
+  background: var(--glow);
+  color: #17171b;
+  font-size: 1.25rem;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.sv-leave:hover,
+.sv-send:hover {
+  background: var(--glow-pale);
+}
+.sv-send:disabled {
+  background: #5a5a60;
+  cursor: default;
+}
+.sv-pages {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: rgb(255 255 255 / 0.65);
+  white-space: nowrap;
+}
+.sv-pages button {
+  padding: 2px 8px 5px;
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.sv-pages button:hover {
+  color: var(--glow);
+}
+.sv-pages button:disabled {
+  color: rgb(255 255 255 / 0.2);
+  cursor: default;
+}
+.sv :focus-visible,
+.sv-card :focus-visible {
+  outline: 2px solid var(--glow);
+  outline-offset: 2px;
+}
+
+/* ── who left it ─────────────────────────────────────────────────────────── */
+
+.sv-spots {
+  --label: 230px;
+}
+.sv-spot {
+  position: absolute;
+}
+/* square brackets round the one it's about */
+.sv-spots[data-marked] .sv-spot[data-on] {
+  outline: 2px solid var(--neon-core);
+  outline-offset: 1px;
+}
+.sv-label {
+  --px: 2px;
+  position: absolute;
+  z-index: 5;
+  width: var(--label);
+  padding: 9px 12px 11px;
+  color: rgb(255 255 255 / 0.85);
+  font-size: 1.125rem;
+  line-height: 1.05;
+  pointer-events: none;
+}
+.sv-label b {
+  color: var(--glow);
+  font-weight: 400;
+}
+.sv-label > b {
+  display: block;
+  font-size: 1.375rem;
+}
+.sv-label time {
+  display: block;
+  color: rgb(255 255 255 / 0.6);
+  font-size: 1rem;
+}
+.sv-said {
+  display: block;
+  margin-top: 6px;
+  overflow-wrap: anywhere;
+}
+.sv-big {
+  float: right;
+  width: 70px;
+  height: 70px;
+  margin: 2px 0 4px 10px;
+}
+
+/* ── the form ────────────────────────────────────────────────────────────── */
+
+.sv-card {
+  position: fixed;
+  margin: 0;
+  max-width: none;
+  max-height: none;
+  background: none;
+  font-family: var(--font-screen), monospace;
+}
+.sv-card::backdrop {
+  background: rgb(0 0 0 / 0.55);
+}
+.sv-form {
+  --px: 3px;
+  position: relative;
+  width: 330px;
+  padding: 20px;
+  color: rgb(255 255 255 / 0.85);
+  font-size: 1.25rem;
+  line-height: 1.1;
+}
+.sv-close {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  padding: 0 8px 4px;
+  color: rgb(255 255 255 / 0.6);
+  font-size: 1.75rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.sv-close:hover {
+  color: var(--glow);
+}
+.sv-error {
+  margin-top: 10px;
+  color: var(--glow-pale);
+}
+.sv-error:empty {
+  display: none;
+}
+.sv-field {
+  display: block;
+  margin-bottom: 14px;
+}
+.sv-field span {
+  display: block;
+  margin-bottom: 4px;
+}
+.sv-field i {
+  color: rgb(255 255 255 / 0.5);
+  font-style: normal;
+}
+.sv-field input {
+  width: 100%;
+  padding: 7px 10px;
+  border: 2px solid #5a5a60;
+  background: #17171b;
+  color: #fff;
+  font-size: 1.375rem;
+  line-height: 1.1;
+}
+.sv-field input:focus-visible {
+  border-color: var(--glow);
+  outline: none;
+}
+.sv-card .sv-send {
+  padding: 9px 16px 10px;
+  font-size: 1.375rem;
+}
+
+/* ── sticky notes ────────────────────────────────────────────────────────── */
+
+.sv-note {
+  --shade: var(--glow);
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  width: 98px;
+  height: 114px;
+  padding: 12px 6px 4px 8px;
+  /* the gum along the top, then the paper; a corner turned up */
+  background: linear-gradient(color-mix(in srgb, var(--shade) 84%, #000) 8px, var(--shade) 8px);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 12px), calc(100% - 4px) calc(100% - 12px), calc(100% - 4px) calc(100% - 8px), calc(100% - 8px) calc(100% - 8px), calc(100% - 8px) calc(100% - 4px), calc(100% - 12px) calc(100% - 4px), calc(100% - 12px) 100%, 0 100%);
+  color: #17171b;
+  transition: left 280ms ease-out, top 280ms ease-out;
+}
+.sv-note::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 12px;
+  height: 12px;
+  background: color-mix(in srgb, var(--shade) 62%, #000);
+}
+.sv-note[data-shade="1"] {
+  --shade: var(--glow-pale);
+}
+.sv-note[data-shade="2"] {
+  --shade: color-mix(in srgb, var(--glow-pale) 50%, var(--glow));
+}
+.sv-note-under {
+  background: var(--glow-bronze);
+}
+.sv-note-under::after {
+  display: none;
+}
+.sv-note p {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+  font-size: 1.0625rem;
+  line-height: 15px;
+  overflow-wrap: anywhere;
+}
+.sv-note b {
+  margin-top: auto;
+  padding-right: 10px;
+  overflow: hidden;
+  color: rgb(23 23 27 / 0.8);
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sv-note[data-fresh] {
+  z-index: 2;
+  animation: sv-stick 620ms both;
+}
+@keyframes sv-stick {
+  0% {
+    transform: translate(var(--from), 8px);
+    animation-timing-function: ease-out;
+  }
+  35% {
+    transform: translate(var(--from), -20px) scaleY(1.06);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6);
+  }
+  77% {
+    transform: translate(0, 0);
+  }
+  85% {
+    transform: scale(1.05, 0.96);
+  }
+  100% {
+    transform: none;
+  }
+}
+/* the pad they come off: a sheet and the ones under it */
+.sv-pad {
+  position: absolute;
+  top: 12px;
+  left: 0;
+  width: 92px;
+  height: 112px;
+  cursor: pointer;
+}
+.sv-pad > span {
+  position: absolute;
+  inset: 0 0 12px;
+  border-bottom: 2px solid #17171b;
+  background: var(--glow-bronze);
+  transform: translateY(12px);
+}
+.sv-pad > span:nth-child(2) {
+  background: var(--glow-deep);
+  transform: translateY(6px);
+}
+.sv-pad > span:nth-child(3) {
+  background: linear-gradient(var(--glow-deep) 8px, var(--glow) 8px);
+  transform: none;
+  transition: transform 140ms ease-out;
+}
+.sv-pad:hover > span:nth-child(3) {
+  transform: translateY(-4px);
+}
+/* a plus, four pixels to a side */
+.sv-pad i {
+  position: absolute;
+  top: calc(50% - 14px);
+  left: calc(50% - 16px);
+  width: 32px;
+  height: 32px;
+  background: linear-gradient(#17171b, #17171b) center / 32px 6px no-repeat, linear-gradient(#17171b, #17171b) center / 6px 32px no-repeat;
+}
+/* its form's a note itself */
+.sv-box[data-kind="note"] .sv-form {
+  --px: 4px;
+  width: 300px;
+  padding: 34px 18px 18px;
+  border: 0;
+  background: linear-gradient(var(--glow-deep) 22px, var(--glow) 22px);
+  color: #17171b;
+}
+.sv-box[data-kind="note"] :is(.sv-close, .sv-error) {
+  color: #17171b;
+}
+.sv-box[data-kind="note"] .sv-close {
+  top: -4px;
+}
+.sv-write textarea,
+.sv-write input {
+  display: block;
+  width: 100%;
+  border: 0;
+  background: none;
+  color: #17171b;
+  font-size: 1.625rem;
+  line-height: 28px;
+  outline: none;
+  resize: none;
+}
+.sv-write textarea {
+  height: 140px;
+  /* ruled */
+  background: repeating-linear-gradient(transparent 0 26px, rgb(23 23 27 / 0.28) 26px 28px);
+}
+.sv-write input {
+  margin: 14px 0 16px;
+  border-bottom: 2px solid rgb(23 23 27 / 0.6);
+}
+.sv-write :is(textarea, input)::placeholder {
+  color: rgb(23 23 27 / 0.62);
+}
+.sv-write input:focus {
+  border-color: #17171b;
+}
+.sv-box[data-kind="note"] .sv-send {
+  background: #17171b;
+  color: var(--glow-pale);
+}
+
+/* ── the guest board ─────────────────────────────────────────────────────── */
+
+.sv-silk > * {
+  position: absolute;
+  overflow: hidden;
+  font-size: 1rem;
+  font-style: normal;
+  font-weight: 400;
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sv-silk i {
+  color: #7b7b81;
+}
+.sv-silk b {
+  color: rgb(255 255 255 / 0.82);
+}
+.sv-silk[data-fresh] {
+  visibility: hidden;
+}
+.sv-box[data-kind="part"] .sv-form {
+  width: 470px;
+}
+.sv-parts {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+  margin: 14px 0 16px;
+}
+.sv-parts label {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 10px 0 7px;
+  border: 2px solid #3a3a40;
+  background: #17171b;
+  font-size: 1.125rem;
+  cursor: pointer;
+}
+.sv-parts label:hover {
+  border-color: #7b7b81;
+}
+.sv-parts label:has(:checked) {
+  border-color: var(--glow);
+}
+.sv-parts label:has(:focus-visible) {
+  outline: 2px solid var(--glow);
+  outline-offset: 2px;
+}
+.sv-parts input,
+.sv-inks input {
+  position: absolute;
+  opacity: 0;
+}
+
+/* ── the print shelf ─────────────────────────────────────────────────────── */
+
+.sv-tag {
+  position: absolute;
+  overflow: hidden;
+  padding: 0 2px;
+  color: rgb(255 255 255 / 0.75);
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 16px;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sv-sheet {
+  position: relative;
+  margin: 16px auto 12px;
+  background-color: #17171b;
+  background-image: linear-gradient(90deg, #26262b 1px, transparent 1px), linear-gradient(#26262b 1px, transparent 1px);
+  cursor: crosshair;
+  touch-action: none;
+}
+.sv-sheet > i {
+  position: absolute;
+  outline: 2px solid #fff;
+}
+.sv-inks {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.sv-inks label {
+  cursor: pointer;
+}
+.sv-inks span {
+  display: block;
+  width: 30px;
+  height: 30px;
+  border: 3px solid #26262b;
+  outline: 2px solid #5a5a60;
+}
+.sv-inks :checked + span {
+  outline: 2px solid #fff;
+}
+.sv-inks :focus-visible + span {
+  outline: 3px solid var(--glow-pale);
+}
+/* nothing: the sheet's own dark, struck through */
+.sv-rubber {
+  background: linear-gradient(135deg, #17171b 44%, #9c9ca2 44% 56%, #17171b 56%);
+}
+.sv-inks button {
+  margin-left: auto;
+  padding: 4px 6px;
+  color: rgb(255 255 255 / 0.65);
+  cursor: pointer;
+}
+.sv-inks button:hover {
+  color: var(--glow);
+}
+
+/* ── the commit graph ────────────────────────────────────────────────────── */
+
+.sv-graph {
+  display: block;
+}
+.sv-graph text {
+  fill: rgb(255 255 255 / 0.55);
+  font-size: 16px;
+}
+.sv-graph rect {
+  --shade: #26262b;
+  fill: var(--shade);
+}
+.sv-graph rect[data-level="1"] {
+  --shade: var(--glow-bronze);
+}
+.sv-graph rect[data-level="2"] {
+  --shade: var(--glow-deep);
+}
+.sv-graph rect[data-level="3"] {
+  --shade: var(--glow);
+}
+.sv-graph rect[data-level="4"] {
+  --shade: var(--glow-pale);
+}
+.sv-graph rect[data-today] {
+  stroke: #9c9ca2;
+  stroke-width: 1.5;
+}
+/* a new one: today's square jumps, and it runs out through the ones near it */
+.sv-graph[data-fresh] rect[data-today] {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: sv-commit 520ms steps(6) both;
+}
+.sv-graph[data-fresh] rect[data-near] {
+  animation: sv-spread 260ms steps(3) calc(var(--d) * 55ms) backwards;
+}
+@keyframes sv-commit {
+  0% {
+    fill: var(--neon-core);
+    transform: scale(0.4);
+  }
+  40% {
+    fill: var(--neon-core);
+    transform: scale(1.8);
+  }
+}
+@keyframes sv-spread {
+  0%,
+  100% {
+    fill: var(--shade);
+  }
+  50% {
+    fill: var(--glow-deep);
+  }
+}
+.sv-log {
+  position: absolute;
+  bottom: 0;
+  left: 5px;
+  max-width: 400px;
+  overflow: hidden;
+  color: rgb(255 255 255 / 0.75);
+  font-size: 1.125rem;
+  line-height: 1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sv-log i {
+  color: var(--glow-deep);
+  font-style: normal;
+}
+.sv-log b {
+  color: var(--glow);
+  font-weight: 400;
+}
+.sv-log[data-fresh] {
+  animation: sv-type 900ms steps(30) both;
+}
+@keyframes sv-type {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+.sv-box[data-kind="commit"] .sv-form {
+  width: 470px;
+}
+.sv-git label {
+  display: flex;
+  gap: 10px;
+  margin: 14px 0;
+  white-space: pre;
+}
+.sv-git label:first-child {
+  margin-top: 26px;
+}
+.sv-git span {
+  color: rgb(255 255 255 / 0.65);
+}
+.sv-git input {
+  flex: 1;
+  min-width: 0;
+  border-bottom: 2px solid #5a5a60;
+  background: none;
+  color: var(--glow);
+  font-size: 1.375rem;
+  line-height: 1;
+}
+.sv-git input:focus-visible {
+  border-color: var(--glow);
+  outline: none;
+}
+.sv-git .sv-send {
+  margin-top: 6px;
+}
+
+/* ── the tennis balls ────────────────────────────────────────────────────── */
+
+.sv-throw {
+  position: absolute;
+  z-index: 3;
+  padding-left: 56px;
+  color: var(--glow);
+  font-size: 1.25rem;
+  white-space: nowrap;
+  cursor: grab;
+  touch-action: none;
+}
+.sv-throw:active {
+  color: transparent;
+  cursor: grabbing;
+}
+
+/* ── the photo booth ─────────────────────────────────────────────────────── */
+
+.sv-string {
+  position: absolute;
+  top: 0;
+  left: 0;
+  fill: #7b7b81;
+}
+.sv-print {
+  position: absolute;
+  width: 92px;
+  height: 114px;
+  padding: 6px;
+  background: #9c9ca2;
+  color: #17171b;
+  transform-origin: 50% 0;
+  transition: left 300ms ease-out, top 300ms ease-out;
+}
+.sv-peg {
+  position: absolute;
+  top: -8px;
+  left: calc(50% - 4px);
+  z-index: 1;
+  width: 8px;
+  height: 18px;
+  background: linear-gradient(#5a5a60 8px, #26262b 8px 10px, #5a5a60 10px);
+}
+.sv-shot {
+  display: block;
+  background: #17171b;
+}
+.sv-print b {
+  display: block;
+  overflow: hidden;
+  margin-top: 3px;
+  font-size: 1.0625rem;
+  font-weight: 400;
+  line-height: 18px;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sv-print[data-fresh] {
+  animation: sv-peg-up 700ms steps(14) both;
+}
+.sv-print[data-fresh] svg {
+  animation: sv-develop 1300ms steps(6) 150ms both;
+}
+@keyframes sv-peg-up {
+  0% {
+    transform: translateY(-40px);
+    opacity: 0;
+  }
+  30% {
+    transform: none;
+    opacity: 1;
+  }
+  45% {
+    transform: rotate(6deg);
+  }
+  62% {
+    transform: rotate(-4deg);
+  }
+  80% {
+    transform: rotate(2deg);
+  }
+}
+@keyframes sv-develop {
+  from {
+    opacity: 0;
+  }
+}
+.sv-view {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 240px;
+  height: 240px;
+  margin: 16px auto 14px;
+  background: #17171b;
+  outline: 2px solid #5a5a60;
+  outline-offset: 3px;
+}
+.sv-view p {
+  padding: 0 24px;
+  color: rgb(255 255 255 / 0.7);
+  text-align: center;
+}
+.sv-view strong {
+  position: absolute;
+  color: #fff;
+  font-size: 7rem;
+  font-weight: 400;
+  line-height: 1;
+  -webkit-text-stroke: 12px #17171b;
+  paint-order: stroke fill;
+}
+.sv-flash {
+  position: absolute;
+  inset: 0;
+  background: var(--neon-core);
+  opacity: 0;
+  animation: sv-flash 420ms steps(5);
+}
+@keyframes sv-flash {
+  from {
+    opacity: 1;
+  }
+}
+.sv-booth > .sv-send {
+  display: block;
+  margin: 0 auto;
+}
+.sv-booth > .sv-send[data-quiet] {
+  margin-bottom: 14px;
+  background: #3a3a40;
+  color: #fff;
+}
+.sv-booth > .sv-field ~ .sv-send {
+  margin: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sv *,
+  .sv-card * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

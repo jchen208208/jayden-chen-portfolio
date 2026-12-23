@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import Hero from "./Hero";
 import DeskScene from "./DeskScene";
 import { ContributionWord } from "./ContributionName";
+import Souvenir from "../site/souvenir/Souvenir";
 import { DESK_FLOOR_START, DESK_FLOOR_Y, DESK_VIEWBOX } from "@/lib/desk";
 import type { Track } from "@/lib/playlist";
 import { clamp } from "@/lib/svg";
@@ -257,7 +258,8 @@ function NextSection({
           `px-4`), so the floor line's inset, as a share of that width,
           starts the text right under the floor's left end */}
       <div className="mx-auto w-full max-w-[1180px] px-4">
-        <div style={{ paddingLeft: DESK_FLOOR_START }}>
+        <div className="relative" style={{ marginInline: DESK_FLOOR_START }}>
+          <Souvenir />
           <div className="flex flex-col items-start text-left">
             <h2 id="after-desk">
               <span className="sr-only">Hi!</span>

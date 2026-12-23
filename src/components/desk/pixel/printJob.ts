@@ -17,6 +17,9 @@ import type { PRINTER } from "./deskArt";
 
 export type Printer = typeof PRINTER;
 type Cell = readonly [x: number, y: number, letter: string];
+/** as much of a printer as a print needs: where its nozzle is at home, and
+ *  what it's to make (the souvenirs' printer makes visitors' drawings) */
+export type Job = { readonly tip: readonly [number, number]; readonly vase: readonly Cell[] };
 
 /** gantry down from home to the first cell */
 const LOWER_MS = 700;
@@ -42,7 +45,7 @@ export type Plan = {
   total: number;
 };
 
-export function planPrint(p: Printer, reduced = false): Plan {
+export function planPrint(p: Job, reduced = false): Plan {
   const [tipX, tipY] = p.tip;
   const rows = new Map<number, Cell[]>();
   for (const c of p.vase) rows.set(c[1], [...(rows.get(c[1]) ?? []), c]);
@@ -86,7 +89,7 @@ export type PrintFrame = {
   hot: boolean;
 };
 
-export function frameAt(plan: Plan, p: Printer, t: number): PrintFrame {
+export function frameAt(plan: Plan, p: Job, t: number): PrintFrame {
   // where the head is
   const { keys } = plan;
   let dx = 0;
