@@ -3,19 +3,20 @@
  *  ever reaches up past them (`DeskStage`). */
 export const STAGE = { h: 210, over: 26 } as const;
 
-/** how near each thing is (`desk/lag`), 0 to 1, from the back of the wall to
- *  the front of the shelf. What's stood in, on or against something's as near
- *  as that is. */
-export const DEPTH = {
-  film: 0,
-  photo: 0.08,
-  note: 0.16,
-  vase: 0.26,
-  bun: 0.34,
-  cup: 0.42,
-  pads: 0.5,
-  shelf: 0.56,
-  camera: 0.74,
-  tape: 0.88,
-  pile: 1,
+/** how much slower than the page each thing goes (`desk/parallax`), the further
+ *  back the more. The shelf's front, and the tape on it, go with the page. Its
+ *  back's at `back`, so its top shows until it's come up level with you, and
+ *  what's stood on it is somewhere between the two. Then there's what's up on
+ *  the wall behind it. The pile's a bit in front of it all. */
+export const SLOWER = {
+  pile: -0.006,
+  camera: 0.004,
+  pads: 0.014,
+  bun: 0.026,
+  cup: 0.036,
+  vase: 0.046,
+  back: 0.055,
+  note: 0.078,
+  photo: 0.106,
+  film: 0.128,
 } as const;

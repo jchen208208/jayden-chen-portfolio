@@ -1,14 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState, type ComponentProps, type CSSProperties } from "react";
-import { lag } from "@/components/desk/lag";
+import { parallax } from "@/components/desk/parallax";
 import { playPeel, playSlap } from "@/lib/stickerSound";
 import { PHOTO, type Kind, type Souvenir } from "@/lib/souvenirs/types";
 import { LEAN, PX } from "./art";
 import Label from "./Label";
 import Note, { nameSize } from "./Note";
 import Pixels, { PHOTO_INK } from "./Pixels";
-import { DEPTH } from "./wall/stage";
+import { SLOWER } from "./wall/stage";
 import { dayOf } from "./when";
 
 /** a print and a note, px, as souvenir.css has them */
@@ -144,10 +144,10 @@ export default function Stack({
     "--x": `${middle.x}px`,
     "--y": `${middle.y}px`,
     "--count-y": `${count.y}px`,
-    ...lag(DEPTH.pile),
+    ...parallax(SLOWER.pile),
   } as CSSProperties;
   return (
-    <div className="sv-pile lag" style={from}>
+    <div className="sv-pile parallax" style={from}>
       {total > 1 && (
         <button type="button" aria-label="Back one" className="sv-turn" data-by="-1" onClick={() => flip(-1)}>
           <Chevron d="M11 2.5C8.4 6 5.6 9.6 2.6 13c3 3.6 5.7 7 8.7 10.4" />

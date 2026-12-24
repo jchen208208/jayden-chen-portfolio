@@ -6,16 +6,24 @@
 
 /* ── stuck up ────────────────────────────────────────────────────────────── */
 
+/* laid over the whole stage, so what it says about itself goes with it; to the
+   front of the shelf's things as it's pointed at */
+.sv-up {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.sv-up:has(.sv-stuck:is(:hover, :focus-visible)) {
+  z-index: 7;
+}
 .sv-stuck {
   position: absolute;
   text-align: left;
   rotate: var(--turn);
-}
-.sv-stuck.lag {
   transition:
     translate 180ms ease-out,
-    rotate 180ms ease-out,
-    var(--glide);
+    rotate 180ms ease-out;
+  pointer-events: auto;
 }
 .sv-stuck > :is(.sv-print, .sv-note) {
   box-shadow:
@@ -28,7 +36,6 @@ button.sv-stuck {
   cursor: default;
 }
 .sv-stuck:is(:hover, :focus-visible) {
-  z-index: 7 !important;
   translate: 0 -4px;
   rotate: calc(var(--turn) * 0.5);
 }
@@ -60,6 +67,22 @@ button.sv-stuck {
 }
 
 /* ── the wall's shelf ────────────────────────────────────────────────────── */
+
+/* what there is to see of its top, over its front: its back edge comes up from
+   behind that */
+.sv-top {
+  position: absolute;
+  left: 0;
+  right: 0;
+  overflow: hidden;
+}
+.sv-top i {
+  position: absolute;
+  inset: 100% 0 auto;
+  height: 100%;
+  border-top: 2px solid #17171b;
+  background: #3d3d44;
+}
 
 .sv-shelf {
   position: absolute;
