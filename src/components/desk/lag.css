@@ -1,0 +1,18 @@
+/* a piece of the sign-off, trailing the scroll by its own amount (`lag`) */
+.lag {
+  --glide: transform var(--settle) cubic-bezier(0.22, 1, 0.36, 1);
+  transform: translateY(calc(var(--drift, 0) * var(--trail)));
+  transition: var(--glide);
+}
+/* each of its letters (`NameArt`) a little more than the one before */
+.lag .nm-slot {
+  transform: translateY(calc(var(--drift, 0) * var(--i) * 16px));
+  transition: var(--glide);
+}
+@media (prefers-reduced-motion: reduce) {
+  .lag,
+  .lag .nm-slot {
+    transform: none;
+    transition: none;
+  }
+}

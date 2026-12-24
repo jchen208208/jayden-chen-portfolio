@@ -10,9 +10,12 @@
   position: absolute;
   text-align: left;
   rotate: var(--turn);
+}
+.sv-stuck.lag {
   transition:
     translate 180ms ease-out,
-    rotate 180ms ease-out;
+    rotate 180ms ease-out,
+    var(--glide);
 }
 .sv-stuck > :is(.sv-print, .sv-note) {
   box-shadow:

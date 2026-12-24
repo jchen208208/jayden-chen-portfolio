@@ -5,7 +5,7 @@
  */
 
 import type { StaticImageData } from "next/image";
-import { css, SHEET_LETTERS, SHEET_STEP, type Colours } from "./colours";
+import { css, readColours, SHEET_LETTERS, SHEET_STEP, type Colours } from "./colours";
 import FRAMES from "./frames.json";
 import cinder from "./sheets/cinder.png";
 import crumb from "./sheets/crumb.png";
@@ -79,6 +79,25 @@ export function paintCast(cast: Cast, colours: Colours) {
     }
     ctx.putImageData(image, 0, 0);
   }
+}
+
+/** the light's letters with the light off: `SHEET_LETTERS`, in the desk's greys */
+const UNLIT = { n: "a", v: "m", w: "m", x: "b", y: "d", z: "c", q: "e", r: "k", o: "k" };
+const greys = new WeakMap<Sprite, Sprite>();
+
+/** one of them with the light off: the same drawings, in greys */
+export function unlit(s: Sprite): Sprite {
+  let grey = greys.get(s);
+  if (!grey) {
+    const sheet = document.createElement("canvas");
+    sheet.width = s.sheet.width;
+    sheet.height = s.sheet.height;
+    grey = { ...s, sheet };
+    const colours = readColours();
+    paintCast({ [s.name]: grey } as Cast, Object.fromEntries(Object.entries(UNLIT).map(([l, g]) => [l, colours[g]])));
+    greys.set(s, grey);
+  }
+  return grey;
 }
 
 /** how long a whole run through takes (ms) */

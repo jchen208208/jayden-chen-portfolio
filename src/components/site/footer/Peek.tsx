@@ -159,12 +159,12 @@ function Copy() {
 
 /** the footer's words, in columns, with something small behind every link.
  *  `onPoint` says which column's link is being pointed at */
-export default function Peek({ columns, onPoint }: { columns: RefObject<(HTMLElement | null)[]>; onPoint: (column: number) => void }) {
+export default function Peek({ columns, onPoint }: { columns?: RefObject<(HTMLElement | null)[]>; onPoint?: (column: number) => void }) {
   const nth = (i: number) => ({
     ref: (el: HTMLDivElement | null) => {
-      columns.current[i] = el;
+      if (columns) columns.current[i] = el;
     },
-    onPoint: () => onPoint(i),
+    onPoint: () => onPoint?.(i),
   });
   return (
     <>

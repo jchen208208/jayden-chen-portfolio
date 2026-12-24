@@ -436,6 +436,16 @@ export default function DeskScene({
   );
   const toggleLamp = useCallback(() => pullChain(false), [pullChain]);
 
+  // the footer's lamp has been put out on the way back up here: this one
+  // comes on (`footer/designs/LightsOut`)
+  useEffect(() => {
+    const comeOn = () => {
+      if (!lampOn) pullChain(false);
+    };
+    window.addEventListener("desk-lamp", comeOn);
+    return () => window.removeEventListener("desk-lamp", comeOn);
+  }, [lampOn, pullChain]);
+
   // Left alone, the lamp pulls its own chain now and then, and pulls it
   // again a few seconds later to switch back off. One the visitor switched
   // on stays on until they pull it again. Skipped for reduced motion, since

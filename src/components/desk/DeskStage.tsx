@@ -99,6 +99,11 @@ const BEATS = {
   nextIn: 0.62,
 } as const;
 
+/** how the pieces of the sign-off trail a scroll (`lag`), on top of how spread
+ *  out they come in: by up to `most` of their full trail, nearly all of it by
+ *  twice `rush` px a ms, going by the scroll's speed over the last `over` ms */
+const TRAILING = { most: 0.8, rush: 0.6, over: 50 } as const;
+
 export default function DeskStage({ tracks }: { tracks: Track[] }) {
   const runwayRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -140,6 +145,18 @@ export default function DeskStage({ tracks }: { tracks: Track[] }) {
       runway.style.setProperty("--sign-off-gap", `${Math.max(LEAST_GAP, Math.round(top - foot))}px`);
     };
 
+    // how fast the page is scrolling, px a ms, down the page
+    let speed = 0;
+    let seen = { y: window.scrollY, at: 0 };
+    const clock = (now: number) => {
+      const ms = now - seen.at;
+      const y = window.scrollY;
+      // after a rest, there's nothing to go by yet
+      if (ms > 100) speed = 0;
+      else if (ms > 0) speed += ((y - seen.y) / ms - speed) * Math.min(1, ms / TRAILING.over);
+      seen = { y, at: now };
+    };
+
     let raf = 0;
     const apply = () => {
       raf = 0;
@@ -165,6 +182,10 @@ export default function DeskStage({ tracks }: { tracks: Track[] }) {
       const n = easeInOut(clamp((t - BEATS.nextIn) / (1 - BEATS.nextIn), 0, 1));
       next.style.opacity = String(n);
       next.style.transform = `translate3d(0, ${((1 - n) * 56).toFixed(1)}px, 0)`;
+      // …with what's in it spread out behind it, closing up as it gets there,
+      // and trailing whichever way the page goes from then on
+      const trail = n > 0 ? Math.tanh(speed / TRAILING.rush) * TRAILING.most : 0;
+      next.style.setProperty("--drift", clamp(1 - n + trail, -TRAILING.most, 1).toFixed(3));
       next.style.pointerEvents = n > 0.5 ? "auto" : "none";
     };
     // The desk is pixel art, so it must stay sharp at whatever size the move
@@ -176,11 +197,18 @@ export default function DeskStage({ tracks }: { tracks: Track[] }) {
     let settle = 0;
     const SETTLE_MS = 150;
     const onScroll = () => {
-      if (!raf) raf = requestAnimationFrame(apply);
+      if (!raf) {
+        raf = requestAnimationFrame((now) => {
+          clock(now);
+          apply();
+        });
+      }
       desk.style.willChange = "transform";
       window.clearTimeout(settle);
       settle = window.setTimeout(() => {
         desk.style.willChange = "auto";
+        speed = 0;
+        apply();
       }, SETTLE_MS);
     };
 
@@ -219,9 +247,11 @@ export default function DeskStage({ tracks }: { tracks: Track[] }) {
       className="desk-runway"
       style={{ height: `${DESK_RUNWAY_VH}vh`, marginBottom: `calc(-1 * ${FOOTER_TUCK})` }}
     >
+      {/* cut off at its sides only: what trails the scroll can be under its
+          foot for a moment (`TRAILING`) */}
       <div
         ref={stageRef}
-        className="sticky top-0 flex h-screen items-center justify-center overflow-hidden"
+        className="sticky top-0 flex h-screen items-center justify-center overflow-x-clip"
       >
         {/* the frame it's all laid out in: the whole stage on a desktop, a
             desktop-sized window fitted to the screen on a phone or tablet
