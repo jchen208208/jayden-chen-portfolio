@@ -98,6 +98,13 @@ const BEATS = {
   nextIn: 0.62,
 } as const;
 
+/** the sign-off's depth (`parallax`) goes by how far the page has left to
+ *  scroll once the desk's parked, `most` px of it, so that what's at the back
+ *  doesn't start up over the desk. Before that the page is pinned and the
+ *  sign-off rises `rise` px into place: as far, for its depth, as `coming` px
+ *  of scrolling. */
+const DEPTH = { most: 380, rise: 100, coming: 600 } as const;
+
 export default function DeskStage({ tracks }: { tracks: Track[] }) {
   const runwayRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -142,8 +149,10 @@ export default function DeskStage({ tracks }: { tracks: Track[] }) {
     let raf = 0;
     const apply = () => {
       raf = 0;
-      // progress through the whole move, 0 → 1
-      const t = clamp(window.scrollY / (window.innerHeight * DESK_SCROLL), 0, 1);
+      // progress through the whole move, 0 → 1, and what's left of the page after it
+      const move = window.innerHeight * DESK_SCROLL;
+      const t = clamp(window.scrollY / move, 0, 1);
+      const left = document.documentElement.scrollHeight - window.innerHeight - Math.max(window.scrollY, move);
 
       // title: fully visible at rest, fades + lifts quickly as the desk takes over
       const fade = clamp(t / BEATS.heroFade, 0, 1);
@@ -163,7 +172,8 @@ export default function DeskStage({ tracks }: { tracks: Track[] }) {
       // behind it so the two moves read as one handover rather than a crossfade
       const n = easeInOut(clamp((t - BEATS.nextIn) / (1 - BEATS.nextIn), 0, 1));
       next.style.opacity = String(n);
-      next.style.transform = `translate3d(0, ${((1 - n) * 56).toFixed(1)}px, 0)`;
+      next.style.transform = `translate3d(0, ${((1 - n) * DEPTH.rise).toFixed(1)}px, 0)`;
+      next.style.setProperty("--to-go", `${(clamp(left, 0, DEPTH.most) + (1 - n) * DEPTH.coming).toFixed(1)}px`);
       next.style.pointerEvents = n > 0.5 ? "auto" : "none";
     };
     // The desk is pixel art, so it must stay sharp at whatever size the move

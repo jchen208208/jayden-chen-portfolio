@@ -1,0 +1,4 @@
+/* a piece of the sign-off, at its own speed (`parallax`) */
+.parallax {
+  transform: translateY(calc(var(--to-go, 0px) * var(--slower) * -1));
+}
