@@ -1,0 +1,141 @@
+/* ── the line under the hero name (`HeroTagline`) ───────────────────────────
+   Plain text, brought in by a tennis ball that ends up in place of its "@". */
+.hsub {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  margin-top: 1.75rem;
+  white-space: nowrap;
+}
+.hsub-study {
+  font-size: 1.75rem;
+  line-height: 2rem;
+  font-weight: 600;
+  color: rgb(255 255 255 / 0.92);
+}
+.hsub-focus {
+  font-size: 1.125rem;
+  line-height: 1.375rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: rgb(255 255 255 / 0.68);
+}
+.hsub-x {
+  color: var(--glow);
+}
+.hsub-bar {
+  flex: none;
+  width: 2px;
+  height: 1.25rem;
+  background: color-mix(in srgb, var(--glow) 70%, transparent);
+  transform-origin: 50% 100%;
+}
+
+/* the ball's place: as tall as the line, the ball level with the capitals */
+.hsub-ball {
+  display: inline-block;
+  height: 1.5rem;
+  margin-inline: 0.125rem;
+  vertical-align: -0.125rem;
+}
+.hsub-ball svg,
+.hsub-flying svg {
+  display: block;
+  max-width: none;
+}
+.hsub-flying {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+/* everything waits for the ball (`data-on`). If it hasn't come by 5s, it all
+   shows itself. */
+.hsub-word {
+  display: inline-block;
+}
+.hsub-word,
+.hsub-bar,
+.hsub-ball {
+  animation: hsub-wait 5s step-end;
+}
+@keyframes hsub-wait {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+.hsub-ball[data-on] {
+  animation: none;
+}
+/* hit from above, a word settles into its place */
+.hsub-study .hsub-word[data-on] {
+  animation: hsub-pop 220ms cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+@keyframes hsub-pop {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+/* the line stands up for the ball, gives under it — `GIVE` in ball.ts, 8 of its
+   20px — and springs back */
+.hsub-bar[data-on] {
+  animation: hsub-stand 160ms cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+.hsub-bar[data-on="hit"] {
+  animation: hsub-spring 520ms ease-out;
+}
+@keyframes hsub-stand {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes hsub-spring {
+  12.5% {
+    transform: scaleY(0.6);
+  }
+  27% {
+    transform: scaleY(1.3);
+  }
+  48% {
+    transform: scaleY(0.88);
+  }
+  70% {
+    transform: scaleY(1.06);
+  }
+}
+/* and the second half is pushed out from behind it */
+.hsub-focus .hsub-word[data-on] {
+  animation: hsub-push 300ms cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+@keyframes hsub-push {
+  from {
+    opacity: 0;
+    transform: translateX(-14px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hsub-word,
+  .hsub-bar,
+  .hsub-ball {
+    animation: none;
+  }
+}
+
+/* too narrow for both: one over the other */
+@media (width < 54rem) {
+  .hsub {
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+  .hsub-bar {
+    display: none;
+  }
+}
