@@ -257,7 +257,7 @@ export function makePick({ cast, w, floor, reduced, art, ink }: Stage, picture: 
       }
     },
     hover: (x, y) => (placed && who?.hit(x, y, floor) ? who : null),
-    linger() {
+    over() {
       if (!reduced && placed && who) perform(who, [who]);
     },
     tap(x, y) {

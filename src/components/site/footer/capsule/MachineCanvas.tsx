@@ -12,8 +12,6 @@ export const PX = 2;
 
 /** the longest a frame may count for, so a hidden tab doesn't jump on return */
 const MAX_DT = 40;
-/** how long (ms) the mouse rests on one before they play their move */
-const DWELL = 130;
 
 /**
  * The machine and whoever's out of it, on one canvas laid over the footer's
@@ -158,7 +156,6 @@ export default function MachineCanvas({
       return [((e.clientX - r.left) / r.width) * cv.width, ((e.clientY - r.top) / r.height) * cv.height] as const;
     };
     let over: object | null = null;
-    let dwell = 0;
     const move = (e: PointerEvent) => {
       if (e.pointerType !== "mouse") return;
       const p = at(e);
@@ -166,12 +163,10 @@ export default function MachineCanvas({
       strip.style.cursor = now ? "pointer" : "";
       if (now === over) return;
       over = now;
-      window.clearTimeout(dwell);
-      if (now) dwell = window.setTimeout(() => over === now && scene.current?.tap(...p), DWELL);
+      if (now) scene.current?.tap(...p);
     };
     const leave = () => {
       over = null;
-      window.clearTimeout(dwell);
     };
     const click = (e: MouseEvent) => scene.current?.tap(...at(e));
     strip.addEventListener("pointermove", move);
@@ -182,7 +177,6 @@ export default function MachineCanvas({
       gone = true;
       cancelAnimationFrame(raf);
       window.clearTimeout(settle);
-      window.clearTimeout(dwell);
       near.disconnect();
       view.disconnect();
       sized.disconnect();

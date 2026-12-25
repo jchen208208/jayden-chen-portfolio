@@ -18,7 +18,7 @@ export const GLOBE = { x: MID, y: 50, r: 31 } as const;
 export const KNOB = { x: MID, y: DECK + 24, r: 13 } as const;
 export const COUNTER = { x: MID + 21, y: DECK + 4, w: 15, h: 9 } as const;
 /** the row of lamps on its collar */
-export const LAMPS = { x: MID - 26, y: 83, gap: 5 } as const;
+export const LAMPS = { x: MID - 24, y: 83, gap: 5 } as const;
 /** the plate the way back up is on, from its left and the floor up */
 export const PLATE = { x: MID - 34, w: 68, h: 24, up: 38 } as const;
 /** a capsule, `R` across from its middle */

@@ -31,7 +31,6 @@ export const nextOn = cast.next;
  *  to just under the eyes */
 export const PEEK: Record<Name, number> = {
   wick: 33,
-  drizzle: 32,
   tock: 36,
   crumb: 37,
   fathom: 36,

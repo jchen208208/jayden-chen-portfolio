@@ -127,7 +127,7 @@ export function makeLights({ cast, floor, reduced, art, ink }: Stage, onLight: (
       drawSprite(ctx, s, frameAt(s, h > 4 && s.anims.fall ? "fall" : "idle", pulling.t), who.x, floor - h);
     },
     hover: (x, y) => (!pulling && !leaving && who.hit(x, y, floor) ? who : null),
-    linger: () => {
+    over() {
       if (!reduced) move();
     },
     tap(x, y) {

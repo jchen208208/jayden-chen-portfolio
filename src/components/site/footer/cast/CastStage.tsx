@@ -29,16 +29,13 @@ export interface Scene {
   near?(on: boolean): void;
   /** who's at a point, if anyone */
   hover(x: number, y: number): object | null;
-  /** the mouse has rested on them */
-  linger?(): void;
+  /** the mouse has come onto them */
+  over?(): void;
   tap(x: number, y: number, touch: boolean): void;
 }
 
 /** the longest a frame may count for, so a hidden tab doesn't jump on return */
 const MAX_DT = 40;
-/** how long (ms) the mouse rests on one before it counts, so crossing them
- *  doesn't set them off */
-const DWELL = 130;
 
 /**
  * Where a footer design's cast is: a canvas with one pixel to an art pixel,
@@ -173,20 +170,17 @@ export default function CastStage({
     };
     const own = (e: Event) => (e.target as Element).closest("a, button") !== null;
     let over: object | null = null;
-    let dwell = 0;
     const move = (e: PointerEvent) => {
       if (e.pointerType !== "mouse") return;
       const now = own(e) ? null : (scene?.hover(...at(e)) ?? null);
       el.style.cursor = now ? "pointer" : "";
       if (now === over) return;
       over = now;
-      window.clearTimeout(dwell);
-      if (now) dwell = window.setTimeout(() => over === now && scene?.linger?.(), DWELL);
+      if (now) scene?.over?.();
     };
     const enter = (e: PointerEvent) => e.pointerType === "mouse" && scene?.near?.(true);
     const leave = (e: PointerEvent) => {
       over = null;
-      window.clearTimeout(dwell);
       if (e.pointerType === "mouse") scene?.near?.(false);
     };
     const click = (e: MouseEvent) => {
@@ -201,7 +195,6 @@ export default function CastStage({
       gone = true;
       cancelAnimationFrame(raf);
       window.clearTimeout(settle);
-      window.clearTimeout(dwell);
       near.disconnect();
       view.disconnect();
       sized.disconnect();

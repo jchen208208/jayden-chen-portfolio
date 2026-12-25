@@ -1,7 +1,7 @@
 /**
- * The footer's cast: eleven sprites, each a sheet of drawings
- * (`scripts/cast/pack.py`) painted in the theme's light. Six are the site's
- * own; five are Jayden's, used in the drawings they came with.
+ * The footer's cast: ten sprites, each a sheet of drawings
+ * (`scripts/cast/pack.py`) painted in the theme's light. Five are the site's
+ * own; five are Jayden's, with new arms in their moves (`moves.py`).
  */
 
 import type { StaticImageData } from "next/image";
@@ -9,7 +9,6 @@ import { css, readColours, SHEET_LETTERS, SHEET_STEP, type Colours } from "./col
 import FRAMES from "./frames.json";
 import cinder from "./sheets/cinder.png";
 import crumb from "./sheets/crumb.png";
-import drizzle from "./sheets/drizzle.png";
 import edward from "./sheets/edward.png";
 import eren from "./sheets/eren.png";
 import fathom from "./sheets/fathom.png";
@@ -19,7 +18,7 @@ import naruto from "./sheets/naruto.png";
 import tock from "./sheets/tock.png";
 import wick from "./sheets/wick.png";
 
-const SHEETS = { wick, drizzle, tock, crumb, fathom, cinder, naruto, edward, mob, kaneki, eren } satisfies Record<string, StaticImageData>;
+const SHEETS = { wick, tock, crumb, fathom, cinder, naruto, edward, mob, kaneki, eren } satisfies Record<string, StaticImageData>;
 
 export type Name = keyof typeof SHEETS;
 export const NAMES = Object.keys(SHEETS) as Name[];

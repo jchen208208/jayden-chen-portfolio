@@ -16,8 +16,6 @@ const SINK = 320;
 const DUCK = 130;
 /** how long nobody's there, between two of them */
 const EMPTY = 260;
-/** from all the way up to their move */
-const BEAT = 160;
 /** how long they stay up once the mouse has gone, or a finger's tapped them */
 const STAY = 700;
 const STAY_TAPPED = 3600;
@@ -39,7 +37,6 @@ export function makePeeking({ cast, floor, reduced }: Stage): Scene {
   let empty = 0;
   let up = false;
   let stay = 0;
-  let beat = 0;
   let wander = between(MOVE_ON);
 
   const rise = () => {
@@ -49,11 +46,10 @@ export function makePeeking({ cast, floor, reduced }: Stage): Scene {
       depth.at = 0;
       return;
     }
-    depth.go(0, UP, () => (beat = BEAT));
+    depth.go(0, UP, () => perform(who, [who]));
   };
   const sink = () => {
     up = false;
-    beat = 0;
     if (reduced) depth.at = low();
     else depth.go(low(), SINK);
   };
@@ -64,7 +60,6 @@ export function makePeeking({ cast, floor, reduced }: Stage): Scene {
   const come = (x: number) => {
     who = new Actor(cast[onNow()], x, 0);
     up = going = false;
-    beat = 0;
     if (reduced) {
       depth.at = near || stay > 0 ? 0 : low();
       up = depth.at === 0;
@@ -96,7 +91,7 @@ export function makePeeking({ cast, floor, reduced }: Stage): Scene {
     },
     away() {
       here = near = up = going = false;
-      stay = empty = beat = 0;
+      stay = empty = 0;
       nextOn();
       who = new Actor(cast[onNow()], STAND, 0);
       depth.go(reduced ? low() : all(), 0);
@@ -116,7 +111,6 @@ export function makePeeking({ cast, floor, reduced }: Stage): Scene {
       }
       depth.step(dt);
       if (empty > 0 && (empty -= dt) <= 0) come(near ? STAND : strayed());
-      if (beat > 0 && (beat -= dt) <= 0 && up && !going) perform(who, [who]);
       if (up && !near && !going && !who.moving && (stay -= dt) <= 0) sink();
       if (!here || up || going || !depth.still) return;
       wander -= dt;

@@ -15,7 +15,6 @@ import { useUp } from "./useUp";
 /** what's on each one's sign, a line at a time. TODO — user: check the words */
 const WORDS: Record<Name, readonly string[]> = {
   wick: ["bright guy"],
-  drizzle: ["hire him.", "achoo"],
   tock: ["Summer 2027?"],
   crumb: ["will work for", "pineapple buns"],
   fathom: ["he's into", "deep learning"],
