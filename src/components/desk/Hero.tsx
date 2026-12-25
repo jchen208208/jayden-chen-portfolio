@@ -60,7 +60,7 @@ export default function Hero() {
       {/* where he studies and what he works on */}
       <HeroTagline />
 
-      <div className="mt-3 flex items-center gap-4">
+      <div className="mt-7 flex items-center gap-4">
         <a
           href={PROFILE.github}
           target="_blank"
