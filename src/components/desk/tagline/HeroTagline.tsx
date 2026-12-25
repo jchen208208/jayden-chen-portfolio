@@ -8,7 +8,7 @@ import "./tagline.css";
 
 /**
  * The line under the hero name: where Jayden studies, then, smaller, what he
- * works on. As the name's last letters land, a tennis ball bounces in along it
+ * works on. As the name's "Jayden" settles, a tennis ball bounces in along it
  * (`ball.ts`): each word of the first half shows as it's hit, then the line
  * after them springs the ball back into its place among them, standing in for
  * their "@", and the second half comes out from behind the line.
@@ -19,8 +19,9 @@ import "./tagline.css";
  * own CSS shows it (`tagline.css`).
  */
 
-/** when the ball sets off, ms after the first paint */
-const START_MS = 1450;
+/** when the ball sets off, ms after the first paint: it hits the first word
+ *  330ms later, as the "n" of "Jayden" settles (`TIMING` in NameArt.tsx) */
+const START_MS = 1145;
 /** the second half's words: how long after the ball turns back the first one
  *  shows, and each one after it, ms */
 const PUSH_MS = 70;
