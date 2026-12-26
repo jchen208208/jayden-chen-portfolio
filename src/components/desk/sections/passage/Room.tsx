@@ -41,7 +41,9 @@ export function Room({ kind }: { kind: string }) {
     const redraw = () => {
       const boards = [...home.querySelectorAll<HTMLElement>(".shelf-board")].map((board) => placeIn(home, board));
       const labels = [...home.querySelectorAll<HTMLElement>(".award-label")].map((label) => placeIn(home, label));
-      if (!boards.length || !home.clientWidth) return;
+      if (!labels.length || !home.clientWidth) return;
+      // (on a court they stand on no boards)
+      if (!boards.length) boards.push(...labels);
       const row = boards.filter((board) => board.y === boards[0].y);
       const left = Math.min(...row.map((board) => board.x));
       // a little up and left of the corner, so an art pixel starts where the shelf does
@@ -66,7 +68,7 @@ export function Room({ kind }: { kind: string }) {
     // (it's called once as it starts to watch)
     const ro = new ResizeObserver(redraw);
     ro.observe(home);
-    const shelf = home.querySelector(".shelf");
+    const shelf = home.querySelector("[data-beyond]");
     if (shelf) ro.observe(shelf);
     const stop = onRelight(redraw);
     return () => {

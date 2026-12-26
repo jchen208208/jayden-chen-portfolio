@@ -1,0 +1,339 @@
+/* About's awards, round their story (`AwardsWall.tsx`), on the desk's own
+   pixel (`--px`). The shelves and labels are the trophy shelf's
+   (globals.css). Narrow, the story's first and the awards stand three to a
+   shelf under it; wide, each layout puts them where it wants on a grid of 120
+   columns. */
+.wall {
+  --px: 3px;
+  --cols: 7;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  row-gap: 2.5rem;
+}
+
+.wall-award {
+  --lit: 0;
+  --start: 0;
+  --end: 0;
+  --award-pad: 0.25rem;
+  position: relative;
+  display: flex;
+  grid-column: span 2;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  padding-inline: var(--award-pad);
+}
+
+.wall-award[data-lit] {
+  --lit: 1;
+  z-index: 1;
+}
+
+/* its move goes on past its own edges */
+.wall .award-art {
+  overflow: visible;
+}
+
+.wall .award-rank {
+  color: color-mix(in srgb, var(--glow-pale) calc(var(--lit) * 100%), var(--glow));
+}
+
+/* (standing on one of the court's own lines, which is under it) */
+.wall-court .award-label {
+  margin-top: 1.1rem;
+}
+
+.wall-story {
+  position: relative;
+  grid-column: 1 / -1;
+  justify-self: center;
+}
+
+/* words kept inside a shape (`ShapedText.tsx`) */
+.shaped-side {
+  width: 50%;
+  height: 100%;
+}
+
+.shaped p {
+  font-family: var(--font-jetbrains), monospace;
+  font-size: 15px;
+  line-height: 24px;
+  text-align: center;
+}
+
+/* ── the ball ── */
+
+.wall .small-ball {
+  width: calc(13 * var(--px));
+  height: calc(11 * var(--px));
+}
+
+.wall-flyer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 3;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.serve {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+}
+
+/* (the film's own hint goes as the film does: `passage.css`) */
+.passage .serve .film-hint {
+  opacity: 1;
+}
+
+.serve:hover .film-hint,
+.serve:focus-visible .film-hint {
+  color: var(--glow-pale);
+}
+
+.serve-ball {
+  display: block;
+}
+
+/* ── the giant ball ── */
+
+.story-ball {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+.story-ball .shaped {
+  color: var(--screen-deep);
+  font-weight: 600;
+}
+
+/* it gives, and springs back */
+@keyframes story-ball-hit {
+  0%,
+  100% {
+    transform: none;
+  }
+  25% {
+    transform: scale(1.03, 0.95);
+  }
+  60% {
+    transform: scale(0.985, 1.02);
+  }
+}
+
+.story-ball-hit {
+  transform-origin: 50% 100%;
+  animation: story-ball-hit 260ms ease-out;
+}
+
+/* ── the racket ── */
+
+.story-racket .shaped {
+  color: rgb(255 255 255 / 0.9);
+}
+
+.story-racket .shaped p {
+  font-size: 16px;
+  line-height: 26px;
+}
+
+/* the shelf's twelfth place, where the ball waits */
+.wall-spare {
+  --start: 0;
+  --end: 1;
+  --award-pad: 0.25rem;
+  display: flex;
+  grid-column: span 2;
+  flex-direction: column;
+  align-items: center;
+  order: 1;
+  padding-inline: var(--award-pad);
+}
+
+.wall-spare-room {
+  display: flex;
+  align-items: flex-end;
+  height: calc(66 * var(--px));
+}
+
+.wall-spare .serve {
+  flex-direction: column-reverse;
+}
+
+/* ── the court ── */
+
+.story-court {
+  width: calc(480 * var(--px));
+  max-width: none;
+  height: calc(140 * var(--px));
+  margin-inline: -50rem;
+}
+
+.story-court-art {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.story-court .shaped {
+  color: rgb(255 255 255 / 0.92);
+}
+
+.story-court .shaped p {
+  font-size: 17px;
+  line-height: 28px;
+  text-align: left;
+}
+
+.story-court-serve {
+  position: absolute;
+  top: calc(12 * var(--px));
+  left: 50%;
+  flex-direction: row;
+  translate: -50%;
+}
+
+/* ── its path ── */
+
+.wall-trail {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.wall-trail path {
+  fill: color-mix(in srgb, var(--glow-deep) 62%, #000);
+}
+
+.story-part {
+  position: relative;
+  display: flex;
+  grid-column: span 2;
+  flex-direction: column;
+  align-items: center;
+  padding-inline: 0.75rem;
+  text-align: center;
+}
+
+.story-part-room {
+  display: flex;
+  align-items: flex-end;
+  height: calc(66 * var(--px));
+}
+
+.story-part-room .serve {
+  flex-direction: column-reverse;
+}
+
+/* the mark it leaves where it comes down */
+.story-part-ground {
+  width: calc(17 * var(--px));
+  height: calc(2 * var(--px));
+  background: var(--glow-deep);
+}
+
+.story-part p {
+  margin-top: 1.4rem;
+  font-family: var(--font-jetbrains), monospace;
+  font-size: 15px;
+  line-height: 23px;
+  color: rgb(255 255 255 / 0.9);
+  text-wrap: balance;
+}
+
+/* ── narrow: three to a shelf ── */
+
+@container (width < 72rem) {
+  .wall-award:nth-child(3n + 1) {
+    --start: 1;
+  }
+  .wall-award:is(:nth-child(3n), :last-child) {
+    --end: 1;
+  }
+  .wall-racket .wall-award:last-child {
+    --end: 0;
+  }
+  .wall-trail {
+    display: none;
+  }
+  /* just its far side, down to the net */
+  .wall-court .story-court {
+    height: calc(138 * var(--px));
+    overflow: hidden;
+  }
+  /* the story's parts in twos, over the awards */
+  .story-part {
+    grid-column: span 3;
+  }
+  .story-part-room {
+    height: calc(24 * var(--px));
+  }
+}
+
+/* ── wide: each where its layout says ── */
+
+@container (min-width: 72rem) {
+  .wall {
+    grid-template-columns: repeat(120, minmax(0, 1fr));
+  }
+
+  .wall-award {
+    --start: var(--s);
+    --end: var(--e);
+  }
+
+  .wall-award,
+  .story-part {
+    grid-row: var(--row);
+    grid-column: var(--from) / span var(--span);
+  }
+
+  .story-ball {
+    grid-row: 1 / span 2;
+    align-self: center;
+  }
+
+  .story-racket {
+    grid-row: 1 / span 3;
+    align-self: start;
+  }
+
+  .wall-spare {
+    grid-row: 3;
+    grid-column: 102 / span 19;
+  }
+
+  .wall-court {
+    /* so the awards stand on its near lines (`courtArt.ts`) */
+    grid-template-rows: calc(143 * var(--px)) calc(118 * var(--px)) auto;
+    row-gap: 0;
+  }
+
+  .story-court {
+    grid-row: 1;
+    align-self: start;
+  }
+
+  .wall-path {
+    row-gap: 4.5rem;
+    padding-top: 3rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .story-ball-hit {
+    animation: none;
+  }
+}

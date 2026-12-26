@@ -1001,14 +1001,19 @@ export const AWARDS: Award[] = [
   },
 ];
 
-/** the shelf under that one, and what's said over it */
-// TODO — user: the story in your own words, and the year of the Stanley Park Open
-export const TENNIS: { story: string; awards: Award[] } = {
-  story:
-    "I only picked up tennis when COVID shut basketball down, so everyone I played had years on me. Just practising more wasn't going to close that gap, so I worked out exactly what was costing me matches, fixed it, and went looking for the next thing, all while keeping up with school. A few years later I was top 3 in the province, and it's still how I learn everything.",
+/** tennis's awards, and how that came about, in four parts that also read as
+ *  one */
+// TODO — user: the story in your own words
+export const TENNIS: { story: readonly [string, string, string, string]; awards: Award[] } = {
+  story: [
+    "I only picked up tennis when COVID shut basketball down, so everyone I played had years on me.",
+    "Just practising more wasn't going to close that gap.",
+    "So I worked out exactly what was costing me matches, fixed it, and went looking for the next thing, all while keeping up with school.",
+    "A few years later I was top 3 in the province, and it's still how I learn everything.",
+  ],
   awards: [
     { rank: "Champion", title: "BC Junior Provincials", org: "U16 & U18", date: "2025", object: "cups" },
-    { rank: "Champion", title: "Junior Stanley Park Open", org: "Doubles", object: "glass" },
+    { rank: "Champion", title: "Junior Stanley Park Open", org: "Doubles", date: "2025", object: "glass" },
     { rank: "Runner-up", title: "BC Junior Provincials", org: "Doubles", date: "2025", object: "plate" },
     { rank: "Top 3", title: "Provincial ranking", date: "2024", summary: "And top 30 in Canada.", object: "podium" },
     { rank: "World-ranked", title: "ITF Juniors", summary: "Competed internationally.", object: "globe" },

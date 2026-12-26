@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { ContactSheet, type FilmControls } from "../contactSheet";
-import { TrophyShelf } from "../trophyShelf";
+import { AwardsWall } from "../awards/AwardsWall";
 import { burn } from "./burn";
 import { cup } from "./cup";
 import { curtain } from "./curtain";
@@ -71,7 +71,7 @@ function whenIdle(work: IdleRequestCallback) {
 
 export function Passage({ active }: { active: boolean }) {
   const reduced = usePrefersReducedMotion();
-  const { way, room } = useChoice();
+  const { way, room, awards: layout } = useChoice();
   const rootRef = useRef<HTMLDivElement>(null);
   const reelRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -179,6 +179,7 @@ export function Passage({ active }: { active: boolean }) {
       hall.style.willChange = awardsOn && p < 1 ? "transform" : "";
       hall.style.transform = moved ?? (over && past > runway ? `translateY(${-Math.min(over, past - runway)}px)` : "");
       arrived.current = p >= 1;
+      root.toggleAttribute("data-arrived", p >= 1);
     };
 
     const measure = () => {
@@ -257,6 +258,7 @@ export function Passage({ active }: { active: boolean }) {
       mo.disconnect();
       player.remove();
       delete root.dataset.pinned;
+      delete root.dataset.arrived;
       film.inert = false;
       root.style.height = root.style.marginTop = "";
       for (const name of ["--hint", "--room"]) root.style.removeProperty(name);
@@ -276,7 +278,7 @@ export function Passage({ active }: { active: boolean }) {
         <div ref={awardsRef} className="passage-awards">
           <div ref={hallRef} className="passage-hall">
             <Room kind={room} />
-            <TrophyShelf firstIndex={3} />
+            <AwardsWall key={layout} layout={layout} active={active} firstIndex={3} />
             <PassageLab />
           </div>
         </div>

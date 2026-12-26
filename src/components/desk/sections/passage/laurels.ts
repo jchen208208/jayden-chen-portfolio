@@ -64,7 +64,7 @@ export const laurels: Way = {
       play(p) {
         const on = p < 1 ? ready : null;
         art.canvas.style.visibility = on ? "visible" : "hidden";
-        if (!on || !title || !beyond || !later) {
+        if (!on || !title || !beyond) {
           settle();
           return { film: p < 1, awards: p >= 1 };
         }
@@ -86,7 +86,7 @@ export const laurels: Way = {
         beyond.style.transformOrigin = `50% ${box.h / 2 - top}px`;
         beyond.style.transform = `translateY(${((y - h / 2) * box.px).toFixed(1)}px) scale(${(BEYOND / (BEYOND + off)).toFixed(4)})`;
         beyond.style.opacity = String(notches(share(p, ...LIGHT)));
-        later.style.opacity = String(notches(share(p, ...LATER)));
+        if (later) later.style.opacity = String(notches(share(p, ...LATER)));
         return { film: gone < box.reel.bottom, awards: true, room: notches(share(p, ...ROOM), 5) };
       },
       remove() {

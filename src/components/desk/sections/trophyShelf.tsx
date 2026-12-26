@@ -17,7 +17,7 @@ import { AwardFigure, useAwardHover } from "./awardFigure";
  * globals.css): a narrow page hangs a second one.
  */
 
-function Label({ award }: { award: Award }) {
+export function Label({ award }: { award: Award }) {
   return (
     <div className="award-label">
       <span className="award-rank font-screen uppercase leading-none">{award.rank}</span>
@@ -86,7 +86,7 @@ export function TrophyShelf({
             <h4 id="tennis-title" className="skills-heading text-center text-xl md:text-2xl">
               TENNIS
             </h4>
-            <p className="font-mono text-base leading-relaxed text-white/85 md:text-lg">{TENNIS.story}</p>
+            <p className="font-mono text-base leading-relaxed text-white/85 md:text-lg">{TENNIS.story.join(" ")}</p>
           </div>
           <Shelf awards={TENNIS.awards} six />
         </section>
