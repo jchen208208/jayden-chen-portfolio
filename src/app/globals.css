@@ -2124,24 +2124,62 @@ body {
   color: rgb(255 255 255 / 0.35);
 }
 
-/* About's trophy shelf (`sections/trophyShelf.tsx`): a wall shelf of boards
-   that meet end to end, one per award, two brackets under it; each award's
-   object stands on its board, its label hangs below. Hovering one lights it
-   (`--lit`): the object hops and swings — the Projects/Experience hover's
-   cousin — and turns solid amber, its faint details gone; its rank lands
-   amber. */
+/* About's trophy shelf (`sections/trophyShelf.tsx`): pixel art like the desk,
+   on the desk's own pixel (`--px`) and in its greys (`pixel/palette.ts`). A
+   wall shelf of boards that meet end to end, one per award, a bracket under
+   each end of it; each award's object stands on its board, its label hangs
+   below. Five stand on a shelf, or three where it's narrow, the rest on
+   another under it. Hovering one lights it (`--lit`): the object hops and
+   swings — the Projects/Experience hover's cousin — and turns from grey to
+   the light's shades; its rank lands amber. */
 .shelf {
-  --award-pad: clamp(0.5rem, 2cqw, 1.5rem);
-  display: grid;
-  margin-inline: auto;
+  --px: 3px;
+  --cols: 5;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  row-gap: 3rem;
 }
 
 .award {
   --lit: 0;
+  /* 1 on the award at the shelf's left end, and its right */
+  --start: 0;
+  --end: 0;
+  --award-pad: 0.5rem;
   display: flex;
+  flex: 0 0 calc(100% / var(--cols));
   flex-direction: column;
   align-items: center;
+  min-width: 0;
   padding-inline: var(--award-pad);
+}
+
+@container (min-width: 60rem) {
+  .award:nth-child(5n + 1) {
+    --start: 1;
+  }
+  .award:is(:nth-child(5n), :last-child) {
+    --end: 1;
+  }
+}
+
+@container (width < 60rem) {
+  .shelf {
+    --cols: 3;
+  }
+  .award:nth-child(3n + 1) {
+    --start: 1;
+  }
+  .award:is(:nth-child(3n), :last-child) {
+    --end: 1;
+  }
+}
+
+@container (width < 32rem) {
+  .shelf {
+    --px: 2px;
+  }
 }
 
 @media (hover: hover) {
@@ -2152,98 +2190,56 @@ body {
 
 .award-art {
   display: block;
-  width: min(100%, 8.5rem);
-  aspect-ratio: 120 / 150;
-  overflow: visible;
+  flex: none;
+  width: calc(var(--w) * var(--px));
+  height: calc(var(--h) * var(--px));
   transform-origin: 50% 100%;
   transition:
     translate 220ms cubic-bezier(0.25, 1, 0.5, 1),
     rotate 220ms cubic-bezier(0.25, 1, 0.5, 1);
 }
 
+.award-art path {
+  transition: fill 300ms ease-out;
+}
+
 @media (hover: hover) {
   .award:hover .award-art {
-    translate: 0 -7%;
+    translate: 0 calc(-4 * var(--px));
     rotate: -3deg;
+    /* turned as a finished picture, so its pixels' edges stay smooth */
+    will-change: translate, rotate;
     transition:
       translate 200ms cubic-bezier(0.25, 1, 0.5, 1),
       rotate 1s var(--ease-elastic);
   }
 }
 
-.award-art * {
-  vector-effect: non-scaling-stroke;
-  stroke-width: 2px;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.award-body,
-.award-line {
-  stroke: color-mix(in srgb, var(--glow) calc(var(--lit) * 100%), var(--ink));
-  transition:
-    fill 300ms ease-out,
-    stroke 300ms ease-out;
-}
-
-.award-body {
-  fill: color-mix(in srgb, var(--glow) calc(var(--lit) * 100%), var(--paper));
-}
-
-.award-line,
-.award-detail {
-  fill: none;
-}
-
-.award-detail {
-  stroke: var(--ink);
-  opacity: calc((1 - var(--lit)) * 0.45);
-  transition: opacity 200ms ease-out;
-}
-
-/* the board under each object, drawn over the foot of its outline; boards
-   meet end to end, and the shelf's two ends are rounded off */
+/* the board under each object: lit along its top, dim along its bottom, and
+   rimmed at the shelf's two ends. Between them each runs a hair under the
+   next, so no seam shows where a column's edge falls mid-pixel. */
 .shelf-board {
-  position: relative;
-  z-index: 1;
   align-self: stretch;
-  height: 0.85rem;
-  margin: -1px calc(-1 * var(--award-pad)) 0;
-  border-block: 2px solid var(--ink);
-  background: var(--paper);
+  height: calc(7 * var(--px));
+  margin-inline: calc(-1 * var(--award-pad)) calc(-1 * var(--award-pad) - (1 - var(--end)) * 1px);
+  background:
+    linear-gradient(#9c9ca2 0 0) top / 100% var(--px) no-repeat,
+    linear-gradient(#9c9ca2 0 0) left / calc(var(--start) * var(--px)) 100% no-repeat,
+    linear-gradient(#5a5a60 0 0) right / calc(var(--end) * var(--px)) 100% no-repeat,
+    linear-gradient(#5a5a60 0 0) bottom / 100% var(--px) no-repeat,
+    #26262b;
 }
 
-.award:first-child .shelf-board {
-  border-left: 2px solid var(--ink);
-  border-radius: 3px 0 0 3px;
-}
-
-.award:last-child .shelf-board {
-  border-right: 2px solid var(--ink);
-  border-radius: 0 3px 3px 0;
-}
-
-/* a bracket under each end of the shelf — the tool wall's hanging frustum.
-   The others keep its room, so every label starts level. */
-.shelf-bracket {
-  visibility: hidden;
-  width: 0.95rem;
-  height: 1.6rem;
-  margin-top: -2px;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 28'%3E%3Cpath d='M1 1H15L12 27H4Z' fill='black' stroke='%23f4f6f8' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E")
-    center / 100% 100% no-repeat;
-}
-
-.award:first-child .shelf-bracket {
-  visibility: visible;
-  align-self: flex-start;
-  margin-left: 18%;
-}
-
-.award:last-child .shelf-bracket {
-  visibility: visible;
-  align-self: flex-end;
-  margin-right: 18%;
+/* a bracket under each end of the shelf — the tool wall's hanging frustum,
+   in the board's shadow at its top. Every award keeps the room for one, so
+   the labels start level. */
+.shelf-brackets {
+  --bracket: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 11' shape-rendering='crispEdges'%3E%3Cpath fill='%2317171b' d='M0 0h9v1h-9z'/%3E%3Cpath fill='%239c9ca2' d='M0 1h1v1h-1zM0 2h1v1h-1zM1 3h1v1h-1zM1 4h1v1h-1zM1 5h1v1h-1zM1 6h1v1h-1zM1 7h1v1h-1zM2 8h1v1h-1zM2 9h1v1h-1zM2 10h1v1h-1z'/%3E%3Cpath fill='%2326262b' d='M1 1h7v1h-7zM1 2h7v1h-7zM2 3h5v1h-5zM2 4h5v1h-5zM2 5h5v1h-5zM2 6h5v1h-5zM2 7h5v1h-5zM3 8h3v1h-3zM3 9h3v1h-3z'/%3E%3Cpath fill='%235a5a60' d='M8 1h1v1h-1zM8 2h1v1h-1zM7 3h1v1h-1zM7 4h1v1h-1zM7 5h1v1h-1zM7 6h1v1h-1zM7 7h1v1h-1zM6 8h1v1h-1zM6 9h1v1h-1zM3 10h4v1h-4z'/%3E%3C/svg%3E");
+  align-self: stretch;
+  height: calc(11 * var(--px));
+  background:
+    var(--bracket) 20% 0 / calc(var(--start) * 9 * var(--px)) 100% no-repeat,
+    var(--bracket) 80% 0 / calc(var(--end) * 9 * var(--px)) 100% no-repeat;
 }
 
 .award-label {
@@ -2253,6 +2249,7 @@ body {
   gap: 0.4rem;
   margin-top: 0.6rem;
   text-align: center;
+  text-wrap: balance;
 }
 
 .award-rank {

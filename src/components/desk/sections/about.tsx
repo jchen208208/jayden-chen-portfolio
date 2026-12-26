@@ -21,7 +21,7 @@ import { TrophyShelf } from "./trophyShelf";
 
 const MAX_WIDTH = "72rem";
 
-function About({ layout, active }: CardOptions) {
+function About({ active }: CardOptions) {
   return (
     <div className="flex flex-col gap-14 px-[3%] pb-6">
       <div className="relative">
@@ -52,7 +52,7 @@ function About({ layout, active }: CardOptions) {
         </div>
       </div>
       <ContactSheet active={active} firstIndex={2} />
-      <TrophyShelf perShelf={layout === "row" ? 5 : 3} firstIndex={3} />
+      <TrophyShelf firstIndex={3} />
     </div>
   );
 }

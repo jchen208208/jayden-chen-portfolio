@@ -1,3 +1,6 @@
+/** each grey a tone darker, as the desk's shadows fall */
+const DARKER: Record<string, string> = { a: "b", m: "b", b: "c", d: "e", c: "e", e: "k" };
+
 /**
  * Drawing the bigger props: a letter grid filled by shapes, each with the
  * desk's lighting — a pale rim along its top and left, a dimmer one along
@@ -42,6 +45,26 @@ export class Grid {
   }
   disc(cx: number, cy: number, r: number, fill: string, lit = "a", dim = "b") {
     return this.shape((x, y) => (x - cx) ** 2 + (y - cy) ** 2 <= r * r, fill, lit, dim);
+  }
+  /** a shape that stands in front of what's drawn already: it casts a shadow on
+   *  that, just right of itself and just below */
+  over(inside: (x: number, y: number) => boolean, fill: string, lit = "a", dim = "b") {
+    for (let y = 0; y < this.h; y++)
+      for (let x = 0; x < this.w; x++)
+        if (!inside(x, y) && (inside(x - 1, y) || inside(x, y - 1))) this.set(x, y, DARKER[this.cells[y][x]] ?? this.cells[y][x]);
+    return this.shape(inside, fill, lit, dim);
+  }
+  /** a shape's inside, off its rims, in other letters: `letter` gives each
+   *  pixel's, or nothing to leave it */
+  tint(inside: (x: number, y: number) => boolean, letter: (x: number, y: number) => string | undefined) {
+    const on = (x: number, y: number) => x >= 0 && y >= 0 && x < this.w && y < this.h && inside(x, y);
+    for (let y = 0; y < this.h; y++)
+      for (let x = 0; x < this.w; x++) {
+        if (!on(x, y) || !on(x, y - 1) || !on(x - 1, y) || !on(x, y + 1) || !on(x + 1, y)) continue;
+        const l = letter(x, y);
+        if (l) this.set(x, y, l);
+      }
+    return this;
   }
   /** rows of letters, as they are; `.` leaves what's there */
   put(x: number, y: number, rows: readonly string[]) {
