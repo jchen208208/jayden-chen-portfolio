@@ -218,12 +218,56 @@ export const RIBBON: Rows = ["yyyy", "wxxy", "wxxy", "wxxy", "wxxy", "wxxy", "wx
 /* ── the big one, facing out ───────────────────────────────────────────────── */
 
 /** how far down the cover the paper strip round it is, and how deep */
-export const OBI = { y: 49, h: 25 } as const;
+export const OBI = { y: 57, h: 17 } as const;
 /** how far the bands across its back stand out past its front */
 const LEDGE = 2;
 /** how wide its front is: past that there's the edge of its pages, and the
  *  back board, as it's stood a little turned */
-export const FRONT = 68;
+export const FRONT = 72;
+/** the cloth of it, past the hinge: what's on it is centred on this */
+export const PANEL = { x: 12, w: 60 } as const;
+
+/**
+ * What's stamped round his name, in the light like gold leaf: the flourishes
+ * an old book's cover would have, but they're a circuit's. They run out of a
+ * chip, down both sides of the name and on under the strip. Drawn on the left,
+ * and the same again on the right.
+ */
+function foil(g: Grid) {
+  const both = (x: number, y: number, l: string) => g.set(x, y, l).set(PANEL.x * 2 + PANEL.w - 1 - x, y, l);
+  /** along a track, from corner to corner of it: straight, or on the slant */
+  const track = (...at: (readonly [number, number])[]) =>
+    at.slice(1).forEach(([x1, y1], i) => {
+      const [x0, y0] = at[i];
+      const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
+      for (let j = 0; j <= n; j++) both(x0 + Math.round(((x1 - x0) * j) / n), y0 + Math.round(((y1 - y0) * j) / n), "y");
+    });
+  /** where one ends: a ring, with the hole it's drilled through */
+  const via = (x: number, y: number) => [".vx.", "vkkx", "xkkx", ".xx."].forEach((row, j) => [...row].forEach((l, i) => l !== "." && both(x + i, y + j, l)));
+
+  // the outside one goes all the way round
+  track([34, 6], [26, 6], [24, 4], [18, 4], [13, 9], [13, 82], [18, 87], [41, 87]);
+  track([34, 9], [25, 9], [23, 11], [21, 11]);
+  via(17, 9);
+  track([34, 12], [31, 12], [28, 15], [27, 15]);
+  via(23, 14);
+  // in to either side of the second word
+  track([13, 42], [15, 44]);
+  via(15, 43);
+  // under the strip
+  track([37, 81], [29, 81], [27, 79], [25, 79]);
+  via(21, 78);
+  for (const [x, y] of [[41, 78], [40, 79], [39, 80], [38, 81], [39, 82], [40, 83], [41, 84]]) both(x, y, y < 81 ? "v" : "x");
+  both(41, 81, "x");
+
+  // the chip: its legs, its body, the dot that says which way up it goes
+  for (const y of [6, 9, 12]) for (const x of [33, 34]) both(x, y, "v");
+  g.box(35, 3, 14, 13, "k", { cut: 1, lit: "x", dim: "y" });
+  g.set(37, 5, "x");
+  for (const [y, n] of [[6, 2], [7, 2], [8, 4], [9, 8], [10, 4], [11, 2], [12, 2]]) g.rect(42 - n / 2, y, n, 1, y < 8 ? "v" : "x");
+  g.rect(41, 8, 2, 3, "n");
+}
+
 export const COVER = (() => {
   const [w, h] = [LEDGE + FRONT + 9, 92];
   const g = new Grid(w, h);
@@ -248,16 +292,7 @@ export const COVER = (() => {
     if (near < 1) g.rect(5, y, 4, 1, "b");
   }
   for (const b of bands) g.rect(1, b, 8, 1, "a").rect(1, b + 4, 8, 1, "k");
-  // metal on its corners
-  for (const down of [true, false])
-    for (let i = 0; i < 14; i++)
-      for (let j = 0; j < 14 - i; j++) {
-        if (i + j < 4) continue;
-        const l_ = i + j > 11 ? (down ? "b" : "a") : i + j === 4 || i === 0 || j === 0 ? (down && j === 0 ? "a" : "b") : "m";
-        g.set(r - 1 - i, down ? j : h - 1 - j, l_);
-        if (i + j === 13 && down) g.set(r - 1 - i, j + 1, "k");
-      }
-  for (const y of [5, h - 6]) g.rect(r - 6, y, 2, 1, "k").set(r - 5, y, "e");
+  foil(g);
   // the strip of paper, on round over the pages, out of the light: it's torn
   // along its foot
   const [t, b] = [OBI.y, OBI.y + OBI.h];
@@ -272,24 +307,68 @@ export const COVER = (() => {
   return g.rows();
 })();
 
-/** the letters of his name, two pixels thick, from the top of the capitals to
- *  the foot of the y */
-const LETTERS: Record<string, Rows> = {
-  J: [...Array<string>(10).fill(".....##"), "##...##", "#######", ".#####."],
-  C: [".#####.", "#######", "##...##", ...Array<string>(7).fill("##....."), "##...##", "#######", ".#####."],
-  a: ["", "", "", "", ".#####.", "##...##", ".....##", ".######", "#######", "##...##", "##..###", "#######", ".###.##"],
-  d: [...Array<string>(4).fill(".....##"), ".###.##", "#######", "##..###", "##...##", "##...##", "##...##", "##..###", "#######", ".###.##"],
-  e: ["", "", "", "", ".#####.", "##...##", "##...##", "#######", "#######", "##.....", "##...##", "#######", ".#####."],
-  h: [...Array<string>(4).fill("##....."), "##.###.", "#######", "###..##", ...Array<string>(6).fill("##...##")],
-  n: ["", "", "", "", "##.###.", "#######", "###..##", ...Array<string>(6).fill("##...##")],
-  y: ["", "", "", "", ...Array<string>(6).fill("##...##"), "##..###", "#######", ".###.##", ".....##", "##...##", "#######", ".#####."],
+/** letters drawn a pixel at a time, from the top of the capitals down. `tuck` is
+ *  how far the next one comes in under or over the end of one */
+type Face = { letters: Record<string, Rows>; tuck: Record<string, number> };
+const down = (n: number, row: string) => Array<string>(n).fill(row);
+
+/** what his name's stamped in: an old printer's roman, after the Fell types, with
+ *  thick and thin strokes, and feet on them */
+const TITLE: Face = {
+  letters: {
+    J: [".######", ...down(13, "..###.."), "#.##...", "####...", ".##...."],
+    C: ["...#####.#", ".####..###", ".###....##", "###......#", ...down(5, "###......."), "###......#", ".###....##", ".####..##.", "...#####.."],
+    a: [...down(5, ""), ".#####..", "##..###.", "....###.", ".######.", "###.###.", "###.###.", "#######.", ".###.###"],
+    d: ["....####.", ...down(4, ".....###."), "..######.", ".##..###.", ...down(4, "###..###."), ".##..###.", "..#######"],
+    e: [...down(5, ""), "..####.", ".##..##", "###..##", "#######", "###....", "###....", ".###..#", "..####."],
+    h: ["####......", ...down(4, ".###......"), ".###.###..", ".####.###.", ...down(5, ".###..###."), "#####.####"],
+    n: [...down(5, ""), "####.###..", ".####.###.", ...down(5, ".###..###."), "#####.####"],
+    y: [...down(5, ""), "####.###", ".###..#.", ".###..#.", "..###.#.", "..###.#.", "...###..", "...###..", "....#...", "....#...", "...#....", "####....", "###....."],
+  },
+  tuck: { J: 1, a: 1 },
 };
-/** a word of it stamped on the cover, with the shadow it casts there. `#` is
- *  white: it's words, not part of the room */
+/** …and what the strip's printed in: the same, but small */
+const PRINT: Face = {
+  letters: {
+    C: ["..###.#", ".##.###", "##...##", "##....#", ...down(4, "##....."), "##....#", "##...##", ".##.##.", "..###.."],
+    E: ["#######", ".##..##", ".##...#", ".##....", ".##.#..", ".####..", ".##.#..", ".##....", ".##....", ".##...#", ".##..##", "#######"],
+    "@": ["", "...####...", ".##....##.", ".#......#.", "#...##.#.#", "#..#.##..#", "#.##.##..#", "#.##.##..#", "#.##.##.#.", ".#.##.##..", ".##.......", "...#####.."],
+    W: ["###..###.###", ".##...##..#.", ".##...##..#.", ".##..###..#.", ...down(4, "..##.#.##.#."), "...###..###.", "...##...##..", "...##...##..", "...#....#..."],
+    a: [...down(4, ""), ".####..", "##..##.", "....##.", ".#####.", "##..##.", "##..##.", "##.###.", ".##.###"],
+    t: ["", "", "..#..", ".##..", "#####", ...down(5, ".##.."), ".##.#", "..##."],
+    e: [...down(4, ""), ".####.", "##..##", "##..##", "######", "##....", "##....", "##...#", ".####."],
+    r: [...down(4, ""), "###.##", ".#####", ".##..#", ...down(4, ".##..."), "####.."],
+    l: ["###.", ...down(10, ".##."), "####"],
+    o: [...down(4, ""), ".####.", ...down(6, "##..##"), ".####."],
+    " ": ["."],
+  },
+  tuck: { W: 1, a: 1, r: 1 },
+};
+
+/** some words in one of those, and how wide they come to */
+function setIn({ letters, tuck }: Face, words: string, put: (x: number, y: number) => void) {
+  let [x, end] = [0, 0];
+  for (const ch of words) {
+    const rows = letters[ch] ?? [];
+    rows.forEach((row, y) => [...row].forEach((on, i) => on === "#" && put(x + i, y)));
+    end = x + Math.max(0, ...rows.map((r) => r.length));
+    x = end + 1 - (tuck[ch] ?? 0);
+  }
+  return end;
+}
+/** a word of his name stamped on the cover, with the shadow it casts there. `#`
+ *  is white: it's words, not part of the room */
 export function stamped(word: string): Rows {
-  const g = new Grid(word.length * 9, 18);
-  for (const [dx, l] of [[1, "k"], [0, "#"]] as const)
-    [...word].forEach((ch, n) => LETTERS[ch]?.forEach((row, y) => [...row].forEach((on, x) => on === "#" && g.set(n * 9 + x + dx, y + dx, l))));
+  // (a pixel in, so that with its shadow it's still in the middle)
+  const g = new Grid(setIn(TITLE, word, () => {}) + 2, 18);
+  setIn(TITLE, word, (x, y) => g.set(x + 2, y + 1, "k"));
+  setIn(TITLE, word, (x, y) => g.set(x + 1, y, "#"));
+  return g.rows();
+}
+/** what's printed on the strip */
+export function printed(words: string): Rows {
+  const g = new Grid(setIn(PRINT, words, () => {}), 12);
+  setIn(PRINT, words, (x, y) => g.set(x, y, "k"));
   return g.rows();
 }
 
@@ -304,6 +383,19 @@ export const HOLDER = (() => {
   const g = new Grid(w, h).box(0, 1, w, h - 2, "b", { cut: 2, lit: "a", dim: "k" }).box(5, 0, w - 10, h, "a", { cut: 1, lit: "a", dim: "m" });
   for (const x of [2, w - 4]) g.rect(x, 5, 2, 2, "k");
   return g.rows();
+})();
+
+/** one of the two beams the shelf's held up on. They come out of the wall, so
+ *  what's seen of one is its sawn end, close up under the board, and behind that
+ *  the plate it's fixed to, nailed to the wall */
+export const BEAM = (() => {
+  const g = new Grid(26, 17).box(0, 0, 26, 17, "e", { cut: 1 });
+  for (const x of [3, 21]) for (const y of [4, 11]) g.rect(x, y, 3, 3, "k").rect(x, y, 2, 2, "a");
+  // the shadow of the beam on it, and of the board on them both
+  g.rect(8, 0, 12, 15, "k");
+  // the end of the beam, and the rings in the wood
+  g.box(7, -1, 12, 15, "c").rect(9, 3, 8, 9, "b").rect(10, 4, 6, 7, "c").rect(12, 6, 2, 3, "b");
+  return g.rect(1, 0, 24, 1, "k").rows();
 })();
 
 /** what a figurine's stood on, `w` across */

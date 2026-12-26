@@ -3,6 +3,11 @@
 .bk {
   /* how deep the shelf's front is: room for the names on it */
   --edge: 39px;
+  /* how far it goes on past the words at either side: a little past what's on
+     the wall there, and never to the window's edge */
+  --over: 18px;
+  --right: min(200px, 50vw - 50% - 20px);
+  --left: var(--right);
   padding-top: 100px;
   /* the sign-off's face, and the desk's screens' */
   font-family: var(--font-screen), monospace;
@@ -27,65 +32,49 @@
   background: #26262b;
 }
 .bk-shelf {
-  /* from one edge of the window to the other */
-  margin-inline: calc(50% - 50vw);
+  margin-inline: calc(-1 * var(--left)) calc(-1 * var(--right));
+  /* its ends, their corners a pixel in like everything's */
+  border-right: 3px solid #5a5a60;
+  border-left: 3px solid #9c9ca2;
+  clip-path: polygon(3px 0, calc(100% - 3px) 0, calc(100% - 3px) 3px, 100% 3px, 100% calc(100% - 3px), calc(100% - 3px) calc(100% - 3px), calc(100% - 3px) 100%, 3px 100%, 3px calc(100% - 3px), 0 calc(100% - 3px), 0 3px, 3px 3px);
 }
 
-/* ── its two ends (`Ends.tsx`): from the words to the window's edge ── */
+/* the beams it's held up on, out of the wall: in from its two ends, and clear of what's in the window's
+   corners under it (the ©, and the theme bar) */
+.bk-beams {
+  --in: 96px;
+  --clear: calc(200px - (50vw - 50%));
+  position: relative;
+  height: 0;
+}
+.bk-beams .bk-art {
+  position: absolute;
+  top: 0;
+  left: max(var(--in) - var(--left), var(--clear));
+}
+.bk-beams .bk-art + .bk-art {
+  right: max(var(--in) - var(--right), var(--clear));
+  left: auto;
+}
+
+/* ── on the wall at its two ends (`Ends.tsx`) ── */
 
 .bk-end {
-  /* how wide that is */
-  --side: calc(50vw - 50%);
   position: absolute;
-  bottom: 0;
-  width: calc(50vw - 50%);
-  height: 0;
-  /* some of it's up over the words, so only what answers is in the way */
+  /* it's up over some of the words, so only what answers is in the way */
   pointer-events: none;
 }
-.bk-end :is([data-figure], button) {
+.bk-end [data-figure] {
   pointer-events: auto;
 }
-.bk-end[data-at="left"] {
-  right: 100%;
+.bk-hung {
+  right: calc(100% + 26px);
+  bottom: 40px;
 }
-.bk-end[data-at="right"] {
-  left: 100%;
-}
-.bk-end > * {
-  position: absolute;
-}
-/* the books at the far ends, on out of the window */
-.bk-run {
-  bottom: 0;
-  overflow: hidden;
-}
-.bk-run .bk-art {
-  max-width: none;
-}
-.bk-end[data-at="left"] .bk-run {
-  right: calc(var(--gap) + var(--w) + 42px);
-  left: 0;
-  transform: scaleX(-1);
-}
-.bk-end[data-at="right"] .bk-run {
-  right: 0;
-  left: calc(var(--gap) + var(--w) + 42px);
-}
-/* what's at the left: a little further off the wider it is */
-.bk-end[data-at="left"] {
-  --gap: max(22px, 14%);
-}
-.bk-piece {
-  right: var(--gap);
-}
-/* the hexagons: clear of the words where there's room to be, or up over the
-   last of them */
-.bk-end[data-at="right"] {
-  --gap: min(14%, 100% - var(--w) - 24px);
-}
+/* in over the end of the last of the words, down beside its notebook */
 .bk-hexes {
-  left: var(--gap);
+  right: calc(var(--over) - var(--right));
+  bottom: 72px;
 }
 .bk-holder {
   position: absolute;
@@ -160,8 +149,7 @@ li.bk-book:has(:focus-visible),
   color: #fff;
 }
 .bk-spine:focus-visible,
-.bk-tome a:focus-visible,
-.bk-up:focus-visible {
+.bk-tome a:focus-visible {
   outline: 2px solid var(--glow);
   outline-offset: 2px;
 }
@@ -179,21 +167,18 @@ li.bk-book:has(:focus-visible),
 }
 .bk-name {
   position: absolute;
-  top: 27px;
-  left: 42px;
-}
-.bk-name .bk-art + .bk-art {
-  margin-top: 3px;
+  top: 60px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
 }
 .bk-obi {
   position: absolute;
-  left: 0;
-  padding: 0 0 6px 42px;
+  /* between its lit edge and its torn one */
+  padding-top: 10px;
   display: flex;
-  align-items: center;
-  color: #17171b;
-  font-size: 20px;
-  line-height: 20px;
+  justify-content: center;
 }
 
 /* ── the thick one ── */
@@ -235,25 +220,16 @@ li.bk-book:has(:focus-visible),
   z-index: 2;
 }
 
-.bk-up {
-  border-radius: 2px;
-  cursor: pointer;
-  transition: color 0.15s;
-}
-.bk-up:hover {
-  color: var(--glow);
-}
-
-/* no room under the hexagons without being over the last of the words, or for
-   anything at the left */
-@media (max-width: 1499px) {
-  .bk-pile {
+/* no room for the one at the left; and the hexagons are over the notebook */
+@media (max-width: 1519px) {
+  .bk {
+    --left: min(40px, 50vw - 50% - 20px);
+  }
+  .bk-hung {
     display: none;
   }
-}
-@media (max-width: 1479px) {
-  .bk-piece {
-    display: none;
+  .bk-hexes {
+    bottom: 108px;
   }
 }
 
@@ -276,7 +252,8 @@ li.bk-book:has(:focus-visible),
     right: -20px;
     left: -20px;
   }
-  .bk-shelf {
+  .bk-shelf,
+  .bk-beams {
     display: none;
   }
 }

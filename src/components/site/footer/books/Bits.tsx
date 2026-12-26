@@ -9,16 +9,16 @@ import { base } from "./art";
 
 /** screen px per art pixel: what the desk's come to (2.87) when this is in view */
 export const PX = 3;
-/** …and per pixel of a figurine, which are drawn much finer than the room is */
-const FIG = 2;
+/** …and per pixel of what's drawn finer than the room is: the figurines, and small print */
+export const FIG = 2;
 
 /** the desk's colours, and white for what's to be read */
 const FILL = { ...DESK_FILL, "#": "#fff" } as Record<string, string>;
 
-export function Art({ rows, className, style }: { rows: readonly string[]; className?: string; style?: CSSProperties }) {
+export function Art({ rows, px = PX, className, style }: { rows: readonly string[]; px?: number; className?: string; style?: CSSProperties }) {
   const [w, h] = [rows[0].length, rows.length];
   return (
-    <svg aria-hidden viewBox={`0 0 ${w} ${h}`} width={w * PX} height={h * PX} shapeRendering="crispEdges" className={`bk-art ${className ?? ""}`} style={style}>
+    <svg aria-hidden viewBox={`0 0 ${w} ${h}`} width={w * px} height={h * px} shapeRendering="crispEdges" className={`bk-art ${className ?? ""}`} style={style}>
       {toPaths(rows, FILL).map(({ letter, d }) => (
         <path key={letter} d={d} fill={FILL[letter]} />
       ))}

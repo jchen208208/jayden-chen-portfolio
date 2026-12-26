@@ -6,11 +6,13 @@ import { PROFILE, SECTION_ORDER, SECTIONS } from "@/lib/site";
 import type { FigureHandle } from "../cast/Figure";
 import { shuffled } from "../cast/shuffled";
 import { NAMES, type Name } from "../cast/sprites";
-import { useUp } from "../useUp";
-import { AWAY, COVER, FRONT, HOLDER, OBI, OPEN, RIBBON, stamped, VOLUMES } from "./art";
-import { Art, PX, Stood } from "./Bits";
-import { Hexagons, LeftEnd } from "./Ends";
+import { AWAY, BEAM, COVER, HOLDER, OBI, OPEN, PANEL, printed, RIBBON, stamped, VOLUMES } from "./art";
+import { Art, FIG, PX, Stood } from "./Bits";
+import { Hanging, Hexagons } from "./Ends";
 import "./books.css";
+
+/** what the strip round the one with his name on says */
+const STRIP = "CE @ Waterloo";
 
 type VolumeId = keyof typeof VOLUMES;
 
@@ -125,30 +127,25 @@ function CopyBook() {
  * desk's width; past them there's something else at each end (`Ends`), and
  * three of the cast stand about.
  */
-export default function Books({
-  copyright,
-}: {
-  /** the © line, which knows the year from the server */
-  copyright: ReactNode;
-}) {
-  const up = useUp();
+export default function Books() {
   const who = useOut();
   const [onGithub, inHexagon] = [useRef<FigureHandle>(null), useRef<FigureHandle>(null)];
   return (
     <div className="bk">
       <div className="bk-row">
-        <LeftEnd who={who?.[0]} />
+        <Hanging who={who?.[0]} />
 
         <div className="bk-cover" style={{ width: COVER[0].length * PX, height: COVER.length * PX }}>
           <Art rows={COVER} />
-          <p className="bk-name">
+          <p className="bk-name" style={{ left: PANEL.x * PX, width: PANEL.w * PX }}>
             <span className="sr-only">{PROFILE.name}</span>
             {PROFILE.name.split(" ").map((word) => (
               <Art key={word} rows={stamped(word)} />
             ))}
           </p>
-          <p className="bk-obi" style={{ top: OBI.y * PX, height: OBI.h * PX, width: (FRONT + 2) * PX }}>
-            {PROFILE.program} at the University of Waterloo
+          <p className="bk-obi" style={{ top: OBI.y * PX, height: OBI.h * PX, left: PANEL.x * PX, width: PANEL.w * PX }}>
+            <span className="sr-only">{STRIP}</span>
+            <Art rows={printed(STRIP)} px={FIG} />
           </p>
         </div>
 
@@ -194,11 +191,9 @@ export default function Books({
       </div>
 
       <div aria-hidden className="bk-shelf" />
-      <div className="flex h-[63px] items-center gap-7 text-[1.25rem] leading-none">
-        <p>{copyright}</p>
-        <button type="button" onClick={up} className="bk-up">
-          Back to top <span aria-hidden>↑</span>
-        </button>
+      <div aria-hidden className="bk-beams">
+        <Art rows={BEAM} />
+        <Art rows={BEAM} />
       </div>
     </div>
   );
