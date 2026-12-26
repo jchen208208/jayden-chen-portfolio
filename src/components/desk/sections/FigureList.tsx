@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { ZoomButton } from "@/components/focus/ZoomButton";
 import type { Figure, Gallery } from "@/lib/site";
 import { CardLink, ShotPlaceholder } from "./shared";
 
@@ -22,8 +23,9 @@ export function GallerySection({ gallery }: { gallery: Gallery }) {
 /**
  * Pictures down a page, each numbered in the theme's light beside its
  * caption: a project's build (`ProjectPage`) and a paper's own figures
- * (`research/ResearchSections`). A picture still to come shows the file it's
- * waiting for (`ShotPlaceholder`).
+ * (`research/ResearchSections`). A click opens one over the page
+ * (`ZoomButton`). A picture still to come shows the file it's waiting for
+ * (`ShotPlaceholder`).
  */
 export function FigureList({ figures, sizes = "(min-width: 768px) 46rem, 100vw" }: { figures: Figure[]; sizes?: string }) {
   return (
@@ -31,15 +33,17 @@ export function FigureList({ figures, sizes = "(min-width: 768px) 46rem, 100vw" 
       {figures.map((fig, i) => (
         <li key={fig.caption}>
           <figure className="flex flex-col gap-3">
-            <div className="proj-figure">
-              {fig.image ? (
-                <Image src={fig.image} alt={fig.caption} sizes={sizes} className="h-auto w-full" />
-              ) : (
+            {fig.image ? (
+              <ZoomButton image={fig.image} alt={fig.caption} caption={fig.caption} className="proj-figure">
+                <Image src={fig.image} alt="" sizes={sizes} className="h-auto w-full" />
+              </ZoomButton>
+            ) : (
+              <div className="proj-figure">
                 <div className="aspect-[16/10]">
                   <ShotPlaceholder slug={fig.pending} />
                 </div>
-              )}
-            </div>
+              </div>
+            )}
             <figcaption className="flex items-baseline gap-3 text-sm text-white/75">
               <span className="font-screen text-xl leading-none text-[var(--glow)]">
                 {String(i + 1).padStart(2, "0")}

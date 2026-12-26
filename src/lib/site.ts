@@ -228,6 +228,9 @@ export type Project = {
   /** the picture on its own page, when it isn't the card's (for RotomShell,
    *  what fits the Dex's screen is just the app's screen) */
   pageImage?: StaticImageData;
+  /** what a click on that picture opens, when it doesn't work on its own
+   *  (RotomShell's is cut to go under the Dex's art) */
+  openImage?: StaticImageData;
   /** the demo video, under the abstract on the project's own page */
   video?: Video;
   /** the pictures on the project's own page (`/projects/{slug}`), a section
@@ -604,6 +607,7 @@ export const PROJECTS: Project[] = [
     // out by its layout.js.
     image: rotomshellCardShot,
     pageImage: rotomshellScreen,
+    openImage: rotomshellWindowShot,
     period: "June – Sept 2026",
     tags: ["C", "CMake", "POSIX", "termios", "Valgrind", "Electron", "xterm.js", "node-pty", "Ollama"],
     repo: "https://github.com/jchen208208/Rotom_Shell",

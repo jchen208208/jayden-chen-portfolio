@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import FocusFrame from "@/components/focus/FocusFrame";
+import { ZoomButton } from "@/components/focus/ZoomButton";
 import { EXPERIENCE } from "@/lib/site";
 import { takeFromList } from "@/lib/experienceNav";
 import { RoleShot } from "./experience";
@@ -24,7 +25,8 @@ const COLOUR_ON_DELAY_MS = 320;
  * `/experience` otherwise.
  *
  * The picture comes up into colour as the page opens — the hover from the
- * list carried through. Then the title, where and when, the one-line lead,
+ * list carried through — and a click opens it over the page, as with every
+ * picture here (`ZoomButton`). Then the title, where and when, the one-line lead,
  * the story if there is one, what was done (and, for a research role, what
  * comes next), its sets of pictures if it has any, the paper for a research
  * role (`research/ResearchSections`),
@@ -72,7 +74,10 @@ export function RolePage({ slug }: { slug: string }) {
       <article className="xp-role flex flex-col gap-7 pb-6 font-mono text-white">
         {/* room above for the creature, which is all the way up here */}
         <div className={`pt-10 ${lit ? "xp-lit" : ""}`}>
-          <RoleShot role={role} index={index} sizes="(min-width: 768px) 46rem, 100vw" eager />
+          <div className="relative">
+            <RoleShot role={role} index={index} sizes="(min-width: 768px) 46rem, 100vw" eager />
+            {role.image && <ZoomButton image={role.image} alt={role.project ?? role.role} />}
+          </div>
         </div>
 
         <header className="flex flex-col gap-3">

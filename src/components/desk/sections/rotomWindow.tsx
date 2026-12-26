@@ -1,5 +1,6 @@
 import Image from "next/image";
 import type { CSSProperties } from "react";
+import { ZoomButton } from "@/components/focus/ZoomButton";
 import type { Project } from "@/lib/site";
 import { INK, toPaths } from "./pixelArt";
 import { ROTOM_DEX, ROTOM_SCREEN } from "./rotomDexArt";
@@ -17,7 +18,8 @@ const share = (v: number, of: number) => `${(v / of) * 100}%`;
  * place of the program window the other projects use (`ProjectWindow`; its
  * card in the Projects grid keeps that). The Dex is pixel art in the theme's
  * light (`rotomDexArt.ts`). The picture (`pageImage`, the app's own screen)
- * sits in the Dex's screen, under the art, which rounds its corners. Dim
+ * sits in the Dex's screen, under the art, which rounds its corners; a click
+ * opens the app's whole window over the page (`openImage`). Dim
  * until the page lights it (`.proj-lit`), like the program window.
  */
 export function RotomWindow({
@@ -30,6 +32,7 @@ export function RotomWindow({
   eager?: boolean;
 }) {
   const s = ROTOM_SCREEN;
+  const opens = p.openImage ?? p.pageImage;
   const screen: CSSProperties = {
     left: share(s.x, W),
     top: share(s.y, H),
@@ -59,6 +62,7 @@ export function RotomWindow({
           <path key={stroke.letter} d={stroke.d} fill={INK[stroke.letter]} />
         ))}
       </svg>
+      {opens && <ZoomButton image={opens} alt={p.name} />}
     </div>
   );
 }

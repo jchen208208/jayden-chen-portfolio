@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import FocusFrame from "@/components/focus/FocusFrame";
+import { ZoomButton } from "@/components/focus/ZoomButton";
 import { PROJECTS } from "@/lib/site";
 import { takeFromList } from "@/lib/experienceNav";
 import { GallerySection } from "./FigureList";
@@ -24,7 +25,9 @@ const LIGHT_ON_DELAY_MS = 320;
  * `/projects` otherwise.
  *
  * The project's window comes up lit as the page opens — the card's hover
- * carried through. (RotomShell's is its app's own window, the Rotom Dex.) Then the name and dates, the demo video if there is one,
+ * carried through — and a click opens its picture over the page, as with every
+ * picture here (`ZoomButton`). (RotomShell's is its app's own window, the
+ * Rotom Dex.) Then the name and dates, the demo video if there is one,
  * what was done, its sets of pictures, the tools, and links out if there are
  * any.
  */
@@ -43,6 +46,8 @@ export function ProjectPage({ slug }: { slug: string }) {
     return () => window.clearTimeout(t);
   }, []);
 
+  const picture = project.pageImage ?? project.image;
+
   return (
     <FocusFrame
       id="projects"
@@ -59,16 +64,19 @@ export function ProjectPage({ slug }: { slug: string }) {
       }
     >
       <article className="flex flex-col gap-7 pb-6 font-mono text-white">
-        <div className={`proj-card${lit ? " proj-lit" : ""}`}>
+        <div className={`proj-card relative${lit ? " proj-lit" : ""}`}>
           {project.frame === "rotom" ? (
             <RotomWindow project={project} sizes="(min-width: 768px) 17rem, 45vw" eager />
           ) : (
-            <ProjectWindow
-              project={{ ...project, image: project.pageImage ?? project.image }}
-              sizes="(min-width: 768px) 46rem, 100vw"
-              eager
-              file={false}
-            />
+            <>
+              <ProjectWindow
+                project={{ ...project, image: picture }}
+                sizes="(min-width: 768px) 46rem, 100vw"
+                eager
+                file={false}
+              />
+              {picture && <ZoomButton image={picture} alt={project.name} />}
+            </>
           )}
         </div>
 
