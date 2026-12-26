@@ -1,19 +1,19 @@
 "use client";
 
-import { choose, DESIGNS, DEV, useDesign } from "./choice";
+import { choose, DEV, LEFTS, useLeft } from "./choice";
 
-/** the dev-only panel that swaps the footer's design (`choice.ts`) */
+/** the dev-only panel that swaps the left end of the shelf (`choice.ts`) */
 export default function FooterSwitch() {
-  const on = useDesign();
+  const on = useLeft();
   if (!DEV) return null;
   return (
     <div
       role="group"
-      aria-label="Footer design"
+      aria-label="Left end of the footer's shelf"
       data-footer-switch=""
       className="fixed top-3 left-3 z-[80] flex gap-1.5 rounded-lg border border-line bg-card/90 p-2 text-xs"
     >
-      {DESIGNS.map((d) => (
+      {LEFTS.map((d) => (
         <button
           key={d.id}
           type="button"

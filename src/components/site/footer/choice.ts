@@ -3,39 +3,38 @@
 import { useSyncExternalStore } from "react";
 
 /**
- * Which of the footer's designs is on. In development the switch
- * (`FooterSwitch`) or `/?footer=lamp` picks it; a build always gets `LIVE`.
+ * What's at the left end of the footer's shelf. In development the switch
+ * (`FooterSwitch`) or `/?left=dome` picks it; a build always gets `LIVE`.
  * Temporary: goes once one's picked, along with the rest of them.
  */
-export const DESIGNS = [
-  { id: "books", label: "Bookshelf" },
-  { id: "drawer", label: "Type drawer" },
-  { id: "lamp", label: "Lamplight" },
+export const LEFTS = [
+  { id: "hung", label: "Hanging shelf" },
+  { id: "dome", label: "Glass dome" },
 ] as const;
 
-export type DesignId = (typeof DESIGNS)[number]["id"];
+export type LeftId = (typeof LEFTS)[number]["id"];
 
-const LIVE: DesignId = "books";
+const LIVE: LeftId = "dome";
 export const DEV = process.env.NODE_ENV === "development";
 
-const KEY = "footer-design";
+const KEY = "footer-left";
 const listeners = new Set<() => void>();
-let now: DesignId | null = null;
+let now: LeftId | null = null;
 
-const known = (id: string | null) => DESIGNS.find((d) => d.id === id)?.id;
+const known = (id: string | null) => LEFTS.find((d) => d.id === id)?.id;
 
-function read(): DesignId {
+function read(): LeftId {
   if (!DEV) return LIVE;
   if (now) return now;
   let saved: string | null = null;
   try {
     saved = localStorage.getItem(KEY);
   } catch {}
-  now = known(new URLSearchParams(location.search).get("footer")) ?? known(saved) ?? LIVE;
+  now = known(new URLSearchParams(location.search).get("left")) ?? known(saved) ?? LIVE;
   return now;
 }
 
-export function choose(id: DesignId) {
+export function choose(id: LeftId) {
   now = id;
   try {
     localStorage.setItem(KEY, id);
@@ -48,4 +47,4 @@ const subscribe = (fn: () => void) => {
   return () => void listeners.delete(fn);
 };
 
-export const useDesign = () => useSyncExternalStore(subscribe, read, () => LIVE);
+export const useLeft = () => useSyncExternalStore(subscribe, read, () => LIVE);

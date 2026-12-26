@@ -10,7 +10,7 @@ import { DESK_FILL } from "@/components/desk/pixel/palette";
 import { toPaths, type Stroke } from "@/components/desk/sections/pixelArt";
 
 /** screen px per art pixel: the footer, just under it, is drawn at this too
- *  (`footer/designs`) */
+ *  (`footer/books`) */
 export const PX = 2;
 
 /** something drawn, in art pixels */
