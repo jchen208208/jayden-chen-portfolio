@@ -1,9 +1,8 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { BEAM, WALL_GREYS, drawStage, drawTrophyRoom, type Plan } from "./rooms";
-import { mix, onRelight, painter, parse, readInks, type Inks } from "./stage";
-import type { Paint } from "./people";
+import { BEAM, drawStage, type Plan } from "./rooms";
+import { DARK_GREYS, mix, onRelight, painter, placeIn, readInks, type Inks, type Paint } from "./stage";
 
 /**
  * The room the awards are in, behind them (`rooms.ts`): drawn to fit, from
@@ -12,7 +11,6 @@ import type { Paint } from "./people";
  */
 
 export const ROOMS: Record<string, { name: string; draw?: (paint: Paint, plan: Plan) => void }> = {
-  trophy: { name: "Trophy room", draw: drawTrophyRoom },
   stage: { name: "Stage", draw: drawStage },
   black: { name: "Black" },
 };
@@ -23,25 +21,11 @@ const PX = 3;
  *  the furthest off the awards are ever seen (`throughFrame.ts`) */
 const SPARE = 0.045;
 
-/** where something is in `home`, whatever's moving or scaling the two of them */
-function placeIn(home: HTMLElement, el: HTMLElement) {
-  let [x, y] = [0, 0];
-  for (let at: HTMLElement | null = el; at && at !== home; at = at.offsetParent as HTMLElement | null) {
-    x += at.offsetLeft;
-    y += at.offsetTop;
-  }
-  return { x, y, w: el.offsetWidth, h: el.offsetHeight };
-}
-
 function inksOf(): Inks {
   const inks = readInks();
-  const walls = Object.entries(WALL_GREYS).map(([ink, hex]) => [ink, parse(hex)] as const);
-  return {
-    ...inks,
-    ...Object.fromEntries(walls),
-    // and each with the light on it, one beam of it or two
-    ...Object.fromEntries(walls.flatMap(([ink, rgb]) => [1, 2].map((beams) => [`${ink}+${beams}`, mix(rgb, inks.x, BEAM[beams])]))),
-  };
+  // the walls' greys again with the light on them, one beam of it or two
+  const lit = Object.keys(DARK_GREYS).flatMap((ink) => [1, 2].map((beams) => [`${ink}+${beams}`, mix(inks[ink], inks.x, BEAM[beams])]));
+  return { ...inks, ...Object.fromEntries(lit) };
 }
 
 export function Room({ kind }: { kind: string }) {
@@ -70,8 +54,6 @@ export function Room({ kind }: { kind: string }) {
         spare,
         left: art(left, offX),
         right: art(Math.max(...row.map((board) => board.x + board.w)), offX),
-        cols: row.length,
-        board: art(boards[0].y, offY),
         foot: art(Math.max(...labels.map((label) => label.y + label.h)), offY),
       };
       canvas.width = plan.w + spare * 2;

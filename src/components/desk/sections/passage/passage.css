@@ -9,6 +9,7 @@
   margin-inline: calc(50% - 50vw);
 }
 
+.passage-reel,
 .passage-stage {
   display: contents;
 }
@@ -31,6 +32,7 @@
 
 .passage-room {
   position: absolute;
+  opacity: var(--room, 1);
   image-rendering: pixelated;
 }
 
@@ -38,27 +40,31 @@
   position: relative;
 }
 
-/* pinned: a stage the size of the window, the film and the awards laid over
-   each other on it, and whatever's between or in front of them (`stage.ts`
-   has the order) */
+/* pinned: a stage the size of the window, with whatever a way in draws on it
+   and the awards (`stage.ts` has the order). The film's under it, in a holder
+   the same size, which either sticks to the window with it or goes on up the
+   page */
 .passage[data-pinned] {
   display: block;
 }
 
-.passage[data-pinned] .passage-stage {
+.passage[data-pinned] :is(.passage-reel, .passage-stage) {
   display: block;
   position: sticky;
   top: 0;
   isolation: isolate;
   overflow: clip;
-  /* it lies over the intro */
+  /* they lie over the intro */
   pointer-events: none;
+}
+
+.passage[data-pinned="passing"] .passage-reel {
+  position: relative;
 }
 
 .passage[data-pinned] .passage-film {
   position: absolute;
   inset-inline: 0;
-  z-index: 1;
   transform-origin: 0 0;
   pointer-events: auto;
 }
@@ -71,6 +77,11 @@
 
 .passage[data-pinned] .passage-hall {
   min-height: 100%;
+}
+
+/* a film that goes on up the page is seen past the awards till it's gone */
+.passage[data-pinned="passing"] .passage-awards {
+  background: none;
 }
 
 .passage-layer {
@@ -99,4 +110,5 @@
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
+  opacity: var(--room, 1);
 }

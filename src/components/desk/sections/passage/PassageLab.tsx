@@ -9,11 +9,12 @@ import { ROOMS } from "./Room";
  * picked, once one of each is.
  */
 
-export const WAY_NAMES = { frame: "Through the frame", crowd: "The crowd", burn: "Film burn" } as const;
-export type Choice = { way: keyof typeof WAY_NAMES; room: string };
+export const WAY_NAMES = { cup: "The cup", laurels: "The laurels", curtain: "The curtain", frame: "Through the frame", burn: "Film burn" } as const;
+export type WayId = keyof typeof WAY_NAMES;
+export type Choice = { way: WayId; room: string };
 
-const KEY = "passage-lab";
-const FIRST: Choice = { way: "frame", room: "trophy" };
+const KEY = "passage-lab-2";
+const FIRST: Choice = { way: "cup", room: "black" };
 let choice: Choice | null = null;
 const listeners = new Set<() => void>();
 
@@ -70,7 +71,7 @@ export function PassageLab() {
   const { way, room } = useChoice();
   return (
     <div className="passage-lab">
-      <Row label="Way in" options={Object.entries(WAY_NAMES)} on={way} onPick={(id) => pick({ way: id as Choice["way"] })} />
+      <Row label="Way in" options={Object.entries(WAY_NAMES)} on={way} onPick={(id) => pick({ way: id as WayId })} />
       <Row label="Room" options={Object.entries(ROOMS).map(([id, { name }]) => [id, name])} on={room} onPick={(id) => pick({ room: id })} />
     </div>
   );

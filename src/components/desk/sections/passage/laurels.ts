@@ -1,0 +1,94 @@
+import { AWAY, REACH, drawWreath, greensOf, type Greens } from "./laurelArt";
+import { IN_FRONT, addArt, clamp, drift, easeInOut, notches, placeIn, share, type Box, type Raster, type Way } from "./stage";
+
+/**
+ * Through a laurel wreath (`laurelArt.ts`). It stands under the film with the
+ * awards' title in the middle, like a film festival's, and comes up the page
+ * with it; the camera flies in through it, its leaves going by on every side,
+ * to the shelf, which comes up out of the dark beyond.
+ *
+ * The title's the section's own, carried in the wreath from the start: it
+ * goes up at the page's own speed and stops where it belongs, over the shelf.
+ */
+
+/** the wreath's radius, as a share of the window's height or its width */
+const SIZE = 0.37;
+/** how far beyond the wreath the shelf is, in the wreath's units */
+const BEYOND = 300;
+
+/** the stretch of the way (0 to 1) each part takes */
+const FLY = [0.04, 1] as const;
+const SHELF = [0.28, 0.76] as const;
+const ROOM = [0.6, 0.9] as const;
+
+/** where it all stands in this window: the wreath in art px, the title in px */
+function standing({ w, h }: Raster, { px, reel }: Box, hall: HTMLElement, title: HTMLElement) {
+  const unit = (Math.min(w, h) * SIZE) / 100;
+  const under = reel.bottom / px;
+  const room = h - under;
+  // where there's room for all of it, it's in the middle of that
+  const gap = Math.max(h * 0.02, (room - (REACH.up + REACH.down) * unit) / 2);
+  const middle = under + gap + REACH.up * unit;
+  // the title's in its middle, or as far down as can be seen
+  const word = Math.min(middle, under + room * 0.71);
+  const across = 2 * Math.sqrt(Math.max(0, (REACH.in * unit) ** 2 - (middle - word) ** 2)) * px;
+
+  const text = document.createRange();
+  text.selectNodeContents(title);
+  const { y, h: tall } = placeIn(hall, title);
+  return { unit, middle, word: word * px, big: clamp((across * 0.74) / text.getBoundingClientRect().width, 1, 2.6), home: y + tall / 2 };
+}
+
+export const laurels: Way = {
+  screens: 1.8,
+  film: "passing",
+  begin({ layers, hall }) {
+    const art = addArt(layers, IN_FRONT);
+    const title = hall.querySelector<HTMLElement>("h3");
+    const shelf = hall.querySelector<HTMLElement>(".shelf");
+    let ready: { box: Box; raster: Raster; greens: Greens; stands: ReturnType<typeof standing>; top: number } | null = null;
+    const settle = () => {
+      for (const el of [title, shelf]) if (el) el.style.transform = el.style.transformOrigin = el.style.opacity = el.style.willChange = "";
+    };
+
+    return {
+      *ready(box, inks) {
+        if (!title || !shelf) return;
+        settle();
+        const raster = art.fit(box);
+        ready = { box, raster, greens: greensOf(inks), stands: standing(raster, box, hall, title), top: placeIn(hall, shelf).y };
+      },
+      play(p) {
+        const on = p < 1 ? ready : null;
+        art.canvas.style.visibility = on ? "visible" : "hidden";
+        if (!on || !title || !shelf) {
+          settle();
+          return { film: p < 1, awards: p >= 1 };
+        }
+        const { box, raster, greens, stands, top } = on;
+        const { w, h } = raster;
+        const gone = p * box.runway;
+        const flown = share(p, ...FLY);
+        const off = AWAY * (1 - 0.35 * flown - 0.65 * easeInOut(flown));
+        const y = drift(gone / box.px, stands.middle, h / 2, h * 0.4);
+        drawWreath(raster, { x: w / 2, y, off, unit: stands.unit }, greens);
+        art.show();
+
+        const up = drift(gone, stands.word, stands.home, box.h * 0.4);
+        const settled = Math.abs(stands.word - stands.home) < 1 ? 1 : share(up, stands.word, stands.home);
+        title.style.transform = `translateY(${(up - stands.home).toFixed(1)}px) scale(${(stands.big + (1 - stands.big) * settled).toFixed(4)})`;
+
+        // the shelf's straight ahead of the camera all along
+        shelf.style.willChange = p > 0 ? "transform, opacity" : "";
+        shelf.style.transformOrigin = `50% ${box.h / 2 - top}px`;
+        shelf.style.transform = `translateY(${((y - h / 2) * box.px).toFixed(1)}px) scale(${(BEYOND / (BEYOND + off)).toFixed(4)})`;
+        shelf.style.opacity = String(notches(share(p, ...SHELF)));
+        return { film: gone < box.reel.bottom, awards: true, room: notches(share(p, ...ROOM), 5) };
+      },
+      remove() {
+        settle();
+        layers.replaceChildren();
+      },
+    };
+  },
+};

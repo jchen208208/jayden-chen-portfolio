@@ -1,5 +1,5 @@
 import { EDGE, SCORCH, edgeInk, heatMap, holeAt, inOrder, lastHeat, sparkAt, sparksOf, type Spark } from "./fire";
-import { IN_FRONT, addLayer, packed, share, type Box, type Way } from "./stage";
+import { IN_FRONT, addPixels, packed, share, type Box, type Raster, type Way } from "./stage";
 
 /**
  * The film jams in the projector and burns through (`fire.ts`): it stops with
@@ -19,14 +19,14 @@ const SPARKS = 1;
 
 export const burn: Way = {
   screens: 1.4,
+  film: "held",
   begin({ layers, film, awards, controls }) {
-    const canvas = addLayer(layers, IN_FRONT);
-    const ctx = canvas.getContext("2d");
+    const edge = addPixels(layers, IN_FRONT);
     let box: Box | null = null;
     let fills = new Uint32Array();
     /** what it burns by, and the stage that was worked out for */
     let fire: {
-      image: ImageData;
+      raster: Raster;
       map: Float32Array;
       going: ReturnType<typeof inOrder>;
       end: number;
@@ -37,21 +37,20 @@ export const burn: Way = {
     const play = (p: number) => {
       controls.hold(p > 0);
       const on = p > 0 && p < 1;
-      canvas.style.visibility = on ? "visible" : "hidden";
-      if (!box || !ctx || !fire || !on) {
+      edge.canvas.style.visibility = on ? "visible" : "hidden";
+      if (!box || !fire || !on) {
         film.style.transform = awards.style.clipPath = "";
         return { film: p <= 0, awards: p >= 1 };
       }
       const { px, reel } = box;
-      const { image, map, going, end, sparks } = fire;
-      const { width: w, height: h } = image;
+      const { map, going, end, sparks } = fire;
+      const { w, h, pixels } = fire.raster;
       const jolt = JOLTS[Math.min(JOLTS.length - 1, Math.floor(share(p, 0, JAMMED) * JOLTS.length))];
       film.style.transform = jolt ? `translateY(${(jolt * px) / 3}px)` : "";
 
       // it takes a moment to catch, then goes faster and faster
       const cold = SCORCH * 0.75;
       const heat = share(p, JAMMED / 2, 1) ** 1.2 * (end + cold) - cold;
-      const pixels = new Uint32Array(image.data.buffer);
       pixels.fill(0);
       const alight = going(heat, heat + SCORCH);
       for (let k = 0; k < alight.length; k++) {
@@ -63,7 +62,7 @@ export const burn: Way = {
         const at = sparkAt(spark, heat);
         if (at && at.x >= 0 && at.y >= 0 && at.x < w && at.y < h) pixels[at.y * w + at.x] = fills[at.ink];
       }
-      ctx.putImageData(image, 0, 0);
+      edge.show();
 
       const holes = holeAt(heat);
       const [cx, cy] = [box.w / 2, (reel.top + reel.bottom) / 2];
@@ -77,19 +76,16 @@ export const burn: Way = {
       *ready(to, inks) {
         box = to;
         fills = Uint32Array.from(EDGE, ([ink]) => packed(inks[ink]));
-        const [w, h] = [Math.ceil(to.w / to.px), Math.ceil(to.h / to.px)];
         const middle = (to.reel.top + to.reel.bottom) / 2 / to.px;
-        const fits = [w, h, middle].join();
+        const fits = [to.w, to.h, to.px, middle].join();
         if (fire?.fits === fits) return;
         fire = null;
-        canvas.width = w;
-        canvas.height = h;
-        canvas.style.width = `${w * to.px}px`;
-        canvas.style.height = `${h * to.px}px`;
+        const raster = edge.fit(to);
+        const { w, h } = raster;
         const map = yield* heatMap(w, h, w / 2, middle);
         const going = inOrder(map);
         const sparks = sparksOf(map, w, h, Math.round((w * h * SPARKS) / 1000));
-        fire = { image: new ImageData(w, h), map, going, end: lastHeat(map), sparks, fits };
+        fire = { raster, map, going, end: lastHeat(map), sparks, fits };
       },
       play,
       remove() {

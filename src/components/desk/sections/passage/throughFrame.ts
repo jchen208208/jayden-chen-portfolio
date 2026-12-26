@@ -42,6 +42,7 @@ type Block = { x: number; y: number; from: number; fill: string; lit: string; di
 
 export const throughFrame: Way = {
   screens: 1.6,
+  film: "held",
   begin({ layers, film, controls, again }) {
     const canvas = addLayer(layers, IN_FRONT);
     const ctx = canvas.getContext("2d");

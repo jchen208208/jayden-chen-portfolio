@@ -1,5 +1,5 @@
 import { Grid } from "../../pixel/grid";
-import type { Paint } from "./people";
+import type { Paint } from "./stage";
 
 /**
  * Where the awards are (`Room.tsx`): a wall behind their shelf and a floor
@@ -14,22 +14,10 @@ export type Plan = {
   h: number;
   /** how far past the window's edges the room's drawn, for when it moves */
   spare: number;
-  /** the shelf's ends, and how many stand along it */
+  /** the shelf's ends, and the bottom of the last label */
   left: number;
   right: number;
-  cols: number;
-  /** the shelf's board, and the bottom of the last label */
-  board: number;
   foot: number;
-};
-
-/** greys under the desk's darkest, for what's behind everything */
-export const WALL_GREYS: Record<string, string> = {
-  "0": "#060607",
-  "1": "#0e0e11",
-  "2": "#131317",
-  "3": "#1b1b20",
-  "4": "#2a2a31",
 };
 
 /** a picture given by each pixel's ink, painted a run at a time */
@@ -50,71 +38,6 @@ function each(paint: Paint, [left, top, right, bottom]: readonly number[], ink: 
 /** where the floor starts: clear of the last label, and never less than a
  *  strip of it */
 const floorAt = ({ h, foot }: Plan) => Math.max(Math.min(h - 26, Math.round(h * 0.9)), Math.min(h - 12, foot + 26));
-
-/** a panelled wall: a framed panel behind each award down to the shelf, and
- *  under that a plain one, for the words. A rail along its top, a skirting
- *  along the floor */
-export function drawTrophyRoom(paint: Paint, plan: Plan) {
-  const { w, h, spare, left, right, cols, board } = plan;
-  const floor = floorAt(plan);
-  /** a band right across the wall */
-  const band = (y: number, deep: number, ink: string) => paint(-spare, y, w + spare * 2, deep, ink);
-  band(0, floor, "1");
-
-  // the rail, a moulding in three steps
-  band(-spare, spare + 7, "3");
-  band(7, 1, "4");
-  band(8, 5, "k");
-  band(13, 1, "0");
-  band(14, 2, "3");
-  band(16, 1, "0");
-
-  /** a panel: its frame lit along the top and left, its face set back in it */
-  const panel = (x0: number, y0: number, x1: number, y1: number) => {
-    const [pw, ph] = [x1 - x0, y1 - y0];
-    paint(x0, y0, pw, ph, "3");
-    paint(x0, y0, pw, 1, "4");
-    paint(x0, y0, 1, ph, "4");
-    paint(x0 + 3, y0 + 3, pw - 6, ph - 6, "0");
-    paint(x0 + 4, y0 + 4, pw - 7, ph - 7, "4");
-    paint(x0 + 4, y0 + 4, pw - 8, ph - 8, "2");
-  };
-
-  // as wide as the shelf's places, and on past both its ends to the window's.
-  // Where the wall's far taller than the awards they're cut in two
-  const wide = (right - left) / cols;
-  const rail = board + 1;
-  const [top, bottom] = [25, rail - 7];
-  const split = bottom - top > 260 ? [[top, bottom - 150], [bottom - 142, bottom]] : [[top, bottom]];
-  for (let i = -Math.ceil((left + spare) / wide); left + i * wide < w + spare; i++) {
-    for (const [y0, y1] of split) panel(Math.round(left + i * wide) + 4, y0, Math.round(left + (i + 1) * wide) - 4, y1);
-  }
-
-  // the rail the shelf's on, and the wall under it
-  const skirting = floor - 13;
-  band(rail, 1, "4");
-  band(rail + 1, 3, "3");
-  band(rail + 4, 1, "0");
-  band(rail + 5, skirting - rail - 5, "2");
-
-  // the skirting
-  band(skirting - 1, 1, "0");
-  band(skirting, 1, "4");
-  band(skirting + 1, 2, "3");
-  band(skirting + 3, 1, "0");
-  band(skirting + 4, 9, "3");
-
-  // the floor: boards, wider the nearer they are
-  band(floor, h + spare - floor, "1");
-  band(floor, 1, "0");
-  let y = floor + 1;
-  for (let row = 0, deep = 5; y < h + spare; row++, deep += 3) {
-    band(y, 1, "3");
-    const long = 74 + row * 26;
-    for (let x = ((row * 47) % long) - long * Math.ceil(spare / long + 1); x < w + spare; x += long) paint(x, y + 1, 1, deep, "0");
-    y += deep + 1;
-  }
-}
 
 /** how much of the light falls on what's in one beam, and in two */
 export const BEAM = [0, 0.1, 0.17];
