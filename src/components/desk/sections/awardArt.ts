@@ -3,6 +3,9 @@
  * objects are: solid bodies in its greys, lit from the upper left, each part
  * casting a shadow on what it stands in front of (`pixel/palette`,
  * `pixel/grid`). Each one's bottom row stands on the shelf.
+ *
+ * One letter of its own: `g`, what's engraved on a plate. It's the grey `c`
+ * is, but goes darker than that in the light, to show on a gold plate.
  */
 
 import { Grid } from "../pixel/grid";
@@ -87,7 +90,7 @@ function cup() {
   g.over(turned(cx, 34, 14, (r) => (r < 2 ? 5 : r < 4 ? 2 : r < 8 ? 4 : r < 10 ? 2 : 2 + (r - 9) * 1.5)), "c");
   // the plinth, its plate engraved
   g.over(box(13, 48, 23, 4), "e").over(box(9, 52, 31, 14), "e");
-  g.over(box(16, 56, 17, 6), "m", "a", "b").rect(19, 58, 11, 1, "c").rect(21, 60, 7, 1, "c");
+  g.over(box(16, 56, 17, 6), "m", "a", "b").rect(19, 58, 11, 1, "g").rect(21, 60, 7, 1, "g");
   return g;
 }
 
@@ -126,15 +129,14 @@ function plaque() {
   LAUREL.forEach((row, y) => g.put(9, 15 + y, [row]).put(21, 15 + y, [[...row].reverse().join("")]));
   g.rect(18, 29, 3, 1, "m").shape(oval(cx, 21.5, 3.3), "m");
   // the plate, engraved
-  g.over(box(9, 40, 21, 11), "m").rect(12, 43, 15, 1, "c").rect(12, 45, 15, 1, "c").rect(14, 47, 11, 1, "c");
+  g.over(box(9, 40, 21, 11), "m").rect(12, 43, 15, 1, "g").rect(12, 45, 15, 1, "g").rect(14, 47, 11, 1, "g");
   return g;
 }
 
-/* ── the certificate, framed and leant on its easel leg ────────────────────── */
+/* ── the certificate, framed ───────────────────────────────────────────────── */
 
 function certificate() {
-  const g = new Grid(51, 54);
-  g.shape((i, j) => j >= 14 && Math.abs(i - 38 - Math.floor((j - 14) / 4)) < 2, "c");
+  const g = new Grid(41, 54);
   const [frame, sheet] = [box(0, 0, 41, 54), box(4, 4, 33, 46)];
   g.over(without(frame, sheet), "e").rect(4, 4, 33, 46, "k").rect(6, 6, 29, 42, "c");
   g.rect(13, 11, 15, 2, "a").rect(10, 16, 21, 1, "m");

@@ -1,0 +1,102 @@
+/* From About's film into its awards (`Passage.tsx`). Unpinned, as it is with
+   reduced motion, they're simply one after the other, each the window's full
+   width. */
+.passage {
+  display: flex;
+  flex-direction: column;
+  gap: 3.5rem;
+  width: 100vw;
+  margin-inline: calc(50% - 50vw);
+}
+
+.passage-stage {
+  display: contents;
+}
+
+.passage-awards {
+  /* their room's drawn a little bigger than it shows (`Room.tsx`) */
+  overflow: clip;
+  background: var(--paper);
+}
+
+/* what the awards are in: their room fills it, however much taller than them
+   the window is */
+.passage-hall {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding-block: 6rem 8rem;
+}
+
+.passage-room {
+  position: absolute;
+  image-rendering: pixelated;
+}
+
+.passage-hall > section {
+  position: relative;
+}
+
+/* pinned: a stage the size of the window, the film and the awards laid over
+   each other on it, and whatever's between or in front of them (`stage.ts`
+   has the order) */
+.passage[data-pinned] {
+  display: block;
+}
+
+.passage[data-pinned] .passage-stage {
+  display: block;
+  position: sticky;
+  top: 0;
+  isolation: isolate;
+  overflow: clip;
+  /* it lies over the intro */
+  pointer-events: none;
+}
+
+.passage[data-pinned] .passage-film {
+  position: absolute;
+  inset-inline: 0;
+  z-index: 1;
+  transform-origin: 0 0;
+  pointer-events: auto;
+}
+
+.passage[data-pinned] .passage-awards {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+}
+
+.passage[data-pinned] .passage-hall {
+  min-height: 100%;
+}
+
+.passage-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+.film-reel[data-held] .film-track {
+  animation-play-state: paused;
+}
+
+/* what the film says you can do with it, gone once you can't */
+.passage .film-hint {
+  opacity: var(--hint, 1);
+}
+
+/* development only (`PassageLab.tsx`) */
+.passage-lab {
+  position: absolute;
+  top: 4.5rem;
+  right: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}

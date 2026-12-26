@@ -3,12 +3,14 @@
 import Image from "next/image";
 import {
   useEffect,
+  useImperativeHandle,
   useRef,
   useState,
   type CSSProperties,
   type DragEvent as ReactDragEvent,
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
+  type Ref,
 } from "react";
 import { ROLL, type Shot } from "@/lib/site";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
@@ -49,6 +51,8 @@ const STOCK = "JC 400";
 /** frames in one pass of the loop, at least — the roll repeats until a pass
  *  runs past the edges of even a very wide screen */
 const MIN_PASS = 12;
+/** how many times over the roll is in a pass */
+const TURNS = Math.ceil(MIN_PASS / ROLL.length);
 
 /** seconds for one frame to slide its own width — a slow, steady drift
  *  (~40px a second on a wide screen) */
@@ -163,6 +167,16 @@ const FRICTION = 0.995;
 /** the fastest a fling sets off, px per ms — it coasts at most ~600px */
 const MAX_FLING = 3;
 
+/** what the page can do with the film, as it scrolls on past it (`passage`) */
+export type FilmControls = {
+  /** stops it where it is, or lets it drift on */
+  hold: (on: boolean) => void;
+  /** winds it `q` of the way (0 to 1) from where it was held to having frame
+   *  `index` of the roll in the middle, the shorter way round. Returns how far
+   *  that frame still has to come, px: over 0 if it's to the right */
+  windTo: (index: number, q: number) => number;
+};
+
 /**
  * Winding the film by hand. The slide is a CSS animation (`film-run`), so
  * dragging moves that animation's own clock: the film goes wherever the
@@ -172,8 +186,10 @@ const MAX_FLING = 3;
  * accord, and the click that ends a drag doesn't print the frame it ended
  * on. With reduced motion the film stands still and scrolls instead, so a
  * drag scrolls it, and doesn't coast.
+ *
+ * `controls` winds it the same way for the page.
  */
-function useWinding() {
+function useWinding(controls?: Ref<FilmControls>) {
   const reelRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLUListElement>(null);
   const reduced = usePrefersReducedMotion();
@@ -184,28 +200,58 @@ function useWinding() {
   // a drag just ended: the click that comes with letting go isn't a print
   const dragged = useRef(false);
   const fling = useRef(0);
+  // where in its slide the film was when the page took hold of it
+  const heldAt = useRef<number | null>(null);
 
   useEffect(() => () => cancelAnimationFrame(fling.current), []);
 
+  /** the slide's animation and how long it runs (ms), and the px it covers:
+   *  one pass, half the track — nothing with reduced motion */
+  function slide() {
+    const track = trackRef.current;
+    const run = track
+      ?.getAnimations()
+      .find((a): a is CSSAnimation => a instanceof CSSAnimation && a.animationName === "film-run");
+    const span = Number(run?.effect?.getComputedTiming().duration);
+    const pass = (track?.offsetWidth ?? 0) / 2;
+    return run && span && pass ? { run, span, pass } : null;
+  }
+
   /** moves the film `dx` px — to the right if positive */
   function wind(dx: number) {
-    const reel = reelRef.current;
-    const track = trackRef.current;
-    if (!reel || !track) return;
-    const run = track
-      .getAnimations()
-      .find((a): a is CSSAnimation => a instanceof CSSAnimation && a.animationName === "film-run");
-    if (!run) {
-      reel.scrollLeft -= dx;
+    const at = slide();
+    if (!at) {
+      if (reelRef.current) reelRef.current.scrollLeft -= dx;
       return;
     }
-    const span = Number(run.effect?.getComputedTiming().duration);
-    // one pass — half the track — is one run of the animation
-    const pass = track.offsetWidth / 2;
-    if (!span || !pass) return;
-    const t = Number(run.currentTime ?? 0) - (dx / pass) * span;
-    run.currentTime = ((t % span) + span) % span;
+    const t = Number(at.run.currentTime ?? 0) - (dx / at.pass) * at.span;
+    at.run.currentTime = ((t % at.span) + at.span) % at.span;
   }
+
+  useImperativeHandle(controls, () => ({
+    hold(on) {
+      const reel = reelRef.current;
+      if (!reel || reel.hasAttribute("data-held") === on) return;
+      cancelAnimationFrame(fling.current);
+      setWinding(false);
+      reel.toggleAttribute("data-held", on);
+    },
+    windTo(index, q) {
+      const at = slide();
+      const reel = reelRef.current;
+      if (!at || !reel) return 0;
+      const { run, span, pass } = at;
+      if (q <= 0 && heldAt.current === null) return 0;
+      heldAt.current ??= Number(run.currentTime ?? 0) % span;
+      const from = heldAt.current;
+      const middle = ((index + 0.5) * pass) / (ROLL.length * TURNS) - reel.clientWidth / 2;
+      let left = (middle / pass) * span - from;
+      left -= Math.round((left / span) * TURNS) * (span / TURNS);
+      run.currentTime = (((from + left * q) % span) + span) % span;
+      if (q <= 0) heldAt.current = null;
+      return ((left * (1 - q)) / span) * pass;
+    },
+  }));
 
   function coast(v0: number) {
     if (reduced || Math.abs(v0) < 0.05) {
@@ -282,16 +328,19 @@ function useWinding() {
 export function ContactSheet({
   active,
   firstIndex,
+  controls,
 }: {
   /** false while the desk view is closed — a print left out goes away, and
    *  the film stops */
   active: boolean;
   /** where the roll comes in the page's order of arrival (`--i`) */
   firstIndex: number;
+  /** for the page to hold it and wind it by */
+  controls?: Ref<FilmControls>;
 }) {
   const sheetRef = useRef<HTMLDivElement>(null);
   const [print, setPrint] = useState<PrintOut | null>(null);
-  const { reelRef, trackRef, winding, handlers } = useWinding();
+  const { reelRef, trackRef, winding, handlers } = useWinding(controls);
 
   // the desk view closing takes any print with it
   if (!active && print) setPrint(null);
@@ -316,7 +365,7 @@ export function ContactSheet({
 
   // one pass of the loop is the roll as many times over as it takes; the
   // track holds two passes, so sliding by one lands exactly where it began
-  const pass = Array.from({ length: Math.ceil(MIN_PASS / ROLL.length) }, () => ROLL).flat();
+  const pass = Array.from({ length: TURNS }, () => ROLL).flat();
 
   return (
     <div ref={sheetRef} className="flex flex-col gap-6">

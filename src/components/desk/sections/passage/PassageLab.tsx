@@ -1,0 +1,77 @@
+"use client";
+
+import { useSyncExternalStore } from "react";
+import { ROOMS } from "./Room";
+
+/**
+ * Development only: which way into the awards, and which room they're in,
+ * switched beside their title and remembered. It goes, with whatever isn't
+ * picked, once one of each is.
+ */
+
+export const WAY_NAMES = { frame: "Through the frame", crowd: "The crowd", burn: "Film burn" } as const;
+export type Choice = { way: keyof typeof WAY_NAMES; room: string };
+
+const KEY = "passage-lab";
+const FIRST: Choice = { way: "frame", room: "trophy" };
+let choice: Choice | null = null;
+const listeners = new Set<() => void>();
+
+function read(): Choice {
+  if (choice) return choice;
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY) ?? "{}");
+    choice = { way: saved.way in WAY_NAMES ? saved.way : FIRST.way, room: saved.room in ROOMS ? saved.room : FIRST.room };
+  } catch {
+    choice = FIRST;
+  }
+  return choice;
+}
+
+function pick(next: Partial<Choice>) {
+  choice = { ...read(), ...next };
+  try {
+    localStorage.setItem(KEY, JSON.stringify(choice));
+  } catch {}
+  listeners.forEach((heard) => heard());
+}
+
+export const useChoice = () =>
+  useSyncExternalStore(
+    (heard) => {
+      listeners.add(heard);
+      return () => void listeners.delete(heard);
+    },
+    read,
+    () => FIRST,
+  );
+
+function Row({ label, options, on, onPick }: { label: string; options: [id: string, name: string][]; on: string; onPick: (id: string) => void }) {
+  return (
+    <div role="group" aria-label={label} className="flex justify-end gap-1">
+      {options.map(([id, name]) => (
+        <button
+          key={id}
+          type="button"
+          aria-pressed={on === id}
+          onClick={() => onPick(id)}
+          className={`rounded bg-black/60 px-2 py-1 font-mono text-xs ring-1 ring-inset transition-colors ${
+            on === id ? "text-[var(--glow)] ring-[var(--glow)]" : "text-white/60 ring-white/20 hover:text-white"
+          }`}
+        >
+          {name}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function PassageLab() {
+  const { way, room } = useChoice();
+  return (
+    <div className="passage-lab">
+      <Row label="Way in" options={Object.entries(WAY_NAMES)} on={way} onPick={(id) => pick({ way: id as Choice["way"] })} />
+      <Row label="Room" options={Object.entries(ROOMS).map(([id, { name }]) => [id, name])} on={room} onPick={(id) => pick({ room: id })} />
+    </div>
+  );
+}

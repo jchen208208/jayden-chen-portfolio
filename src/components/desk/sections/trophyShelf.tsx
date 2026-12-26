@@ -1,11 +1,8 @@
 "use client";
 
-import { useState, type CSSProperties } from "react";
-import { AWARDS, type Award, type AwardObject } from "@/lib/site";
-import { useSlotReel, type ReelTiming } from "@/hooks/useSlotReel";
-import { DESK_FILL } from "../pixel/palette";
-import { AWARD_ART, TALLEST } from "./awardArt";
-import { toPaths } from "./pixelArt";
+import type { CSSProperties } from "react";
+import { AWARDS, type Award } from "@/lib/site";
+import { AwardFigure, useAwardHover } from "./awardFigure";
 
 /**
  * About's awards: a wall shelf under the contact sheet with one thing on it
@@ -13,92 +10,35 @@ import { toPaths } from "./pixelArt";
  * rosette — and a label under each, like a museum's. Pixel art, the desk's
  * own: its greys, its lighting, its pixel (`awardArt.ts`).
  *
- * Hovering one lights it: it hops and swings on the elastic overshoot the
- * Projects and Experience pictures use and turns from grey to the light's
- * shades, pewter to gold, and its rank spins on the slot reels and lands
- * amber. The labels read without any of that. All of it but the reel is CSS
- * (`.shelf-*` / `.award-*` in globals.css), and so is how many stand on a
- * shelf: a narrow page hangs a second one.
+ * Hovering one, it rises a little as a band of light crosses it, from grey to
+ * the light's shades, pewter to gold (`awardShine.ts`), and its rank with it.
+ * How many stand on a shelf is CSS's (`.shelf-*` / `.award-*` in
+ * globals.css): a narrow page hangs a second one.
  */
 
-/** the rank's spin on hover — Experience's dates' timing */
-const RANK_REEL: ReelTiming = {
-  firstLandMs: 110,
-  landWindowMs: 320,
-  jitterMs: 15,
-  fastMs: 40,
-  slowMs: 130,
-  decelMs: 200,
-};
-
-/** each grey once its award is lit: the light's shades, in the same order */
-const LIT: Record<string, string> = {
-  a: DESK_FILL.v,
-  m: DESK_FILL.w,
-  c: DESK_FILL.x,
-  e: DESK_FILL.y,
-  b: DESK_FILL.z,
-  k: "color-mix(in srgb, var(--glow-deep) 60%, #000)",
-};
-
-const STROKES = Object.fromEntries(
-  Object.entries(AWARD_ART).map(([object, art]) => [object, toPaths(art.rows(), LIT)]),
-) as Record<AwardObject, ReturnType<typeof toPaths>>;
-
-/** an award's object, in a box as tall as the tallest, so they all stand on
- *  its bottom edge */
-function AwardObjectArt({ object }: { object: AwardObject }) {
-  const { w, h } = AWARD_ART[object];
+function Label({ award }: { award: Award }) {
   return (
-    <svg
-      viewBox={`0 ${h - TALLEST} ${w} ${TALLEST}`}
-      shapeRendering="crispEdges"
-      aria-hidden
-      className="award-art"
-      style={{ "--w": w, "--h": TALLEST } as CSSProperties}
-    >
-      {STROKES[object].map(({ letter, d }) => (
-        <path
-          key={letter}
-          d={d}
-          style={{ fill: `color-mix(in srgb, ${LIT[letter]} calc(var(--lit) * 100%), ${DESK_FILL[letter]})` }}
-        />
-      ))}
-    </svg>
+    <div className="award-label">
+      <span className="award-rank font-screen uppercase leading-none">{award.rank}</span>
+      <span className="font-title text-sm uppercase leading-tight tracking-wide text-white md:text-base">
+        {award.title}
+      </span>
+      <span className="font-mono text-[11px] uppercase tracking-wide text-white/50">
+        {award.org} · {award.date.slice(0, 4)}
+      </span>
+      {award.summary && <span className="font-mono text-xs leading-snug text-white/60">{award.summary}</span>}
+    </div>
   );
 }
 
 function AwardItem({ award }: { award: Award }) {
-  // bumped on each hover — every bump spins the rank
-  const [spins, setSpins] = useState(0);
-  const rank = useSlotReel(award.rank.toUpperCase(), { play: spins, timing: RANK_REEL });
-
+  const { lit, figure, hover } = useAwardHover(award.object);
   return (
-    <li
-      className="award"
-      onPointerEnter={(e) => {
-        if (e.pointerType === "mouse") setSpins((n) => n + 1);
-      }}
-    >
-      <AwardObjectArt object={award.object} />
+    <li className="award" data-lit={lit || undefined} {...hover}>
+      <AwardFigure {...figure} />
       <span aria-hidden className="shelf-board" />
       <span aria-hidden className="shelf-brackets" />
-      <div className="award-label">
-        {/* the reel's text is decoration while it spins */}
-        <span className="award-rank font-screen uppercase leading-none">
-          <span aria-hidden>{rank}</span>
-          <span className="sr-only">{award.rank}</span>
-        </span>
-        <span className="font-title text-sm uppercase leading-tight tracking-wide text-white md:text-base">
-          {award.title}
-        </span>
-        <span className="font-mono text-[11px] uppercase tracking-wide text-white/50">
-          {award.org} · {award.date.slice(0, 4)}
-        </span>
-        {award.summary && (
-          <span className="font-mono text-xs leading-snug text-white/60">{award.summary}</span>
-        )}
-      </div>
+      <Label award={award} />
     </li>
   );
 }

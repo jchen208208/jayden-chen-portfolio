@@ -2129,9 +2129,8 @@ body {
    wall shelf of boards that meet end to end, one per award, a bracket under
    each end of it; each award's object stands on its board, its label hangs
    below. Five stand on a shelf, or three where it's narrow, the rest on
-   another under it. Hovering one lights it (`--lit`): the object hops and
-   swings — the Projects/Experience hover's cousin — and turns from grey to
-   the light's shades; its rank lands amber. */
+   another under it. Hovered (`--lit`), a band of light crosses one and leaves
+   it gold (`awardShine.ts`), and its rank with it. */
 .shelf {
   --px: 3px;
   --cols: 5;
@@ -2143,7 +2142,7 @@ body {
 
 .award {
   --lit: 0;
-  /* 1 on the award at the shelf's left end, and its right */
+  /* 1 on the award at a row's left end, and its right */
   --start: 0;
   --end: 0;
   --award-pad: 0.5rem;
@@ -2153,6 +2152,10 @@ body {
   align-items: center;
   min-width: 0;
   padding-inline: var(--award-pad);
+}
+
+.award[data-lit] {
+  --lit: 1;
 }
 
 @container (min-width: 60rem) {
@@ -2182,37 +2185,18 @@ body {
   }
 }
 
-@media (hover: hover) {
-  .award:hover {
-    --lit: 1;
-  }
-}
-
+/* the object: its box has the room over it that it rises into (`--rise`), but
+   only takes the space it stands in */
 .award-art {
   display: block;
   flex: none;
   width: calc(var(--w) * var(--px));
-  height: calc(var(--h) * var(--px));
-  transform-origin: 50% 100%;
-  transition:
-    translate 220ms cubic-bezier(0.25, 1, 0.5, 1),
-    rotate 220ms cubic-bezier(0.25, 1, 0.5, 1);
+  height: calc((var(--h) + var(--rise)) * var(--px));
+  margin-top: calc(var(--rise) * -1 * var(--px));
 }
 
 .award-art path {
-  transition: fill 300ms ease-out;
-}
-
-@media (hover: hover) {
-  .award:hover .award-art {
-    translate: 0 calc(-4 * var(--px));
-    rotate: -3deg;
-    /* turned as a finished picture, so its pixels' edges stay smooth */
-    will-change: translate, rotate;
-    transition:
-      translate 200ms cubic-bezier(0.25, 1, 0.5, 1),
-      rotate 1s var(--ease-elastic);
-  }
+  transition: fill 200ms ease-out;
 }
 
 /* the board under each object: lit along its top, dim along its bottom, and
@@ -2256,7 +2240,7 @@ body {
   font-size: clamp(1.15rem, calc(100cqw / var(--cols, 5) * 0.16), 2rem);
   white-space: nowrap;
   color: color-mix(in srgb, var(--glow) calc(var(--lit) * 100%), rgb(255 255 255 / 0.85));
-  transition: color calc(200ms + var(--lit) * 200ms) ease-out calc(var(--lit) * 120ms);
+  transition: color 200ms ease-out;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2318,8 +2302,8 @@ body {
     rotate: none !important;
   }
   /* About: everything is simply there; the film stands still (and scrolls
-     by hand instead), a frame swaps to its print at once, and an award
-     lights where it stands */
+     by hand instead), and a frame swaps to its print at once. An award
+     just turns gold: that's `awardFigure.tsx`'s */
   [data-cards-revealed="true"] .about-in,
   .film-track {
     animation: none !important;
@@ -2331,10 +2315,6 @@ body {
   .film-pos,
   .film-edge {
     transition: none !important;
-  }
-  .award-art {
-    translate: none !important;
-    rotate: none !important;
   }
 }
 
