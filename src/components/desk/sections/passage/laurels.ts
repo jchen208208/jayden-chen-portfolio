@@ -1,5 +1,5 @@
-import { AWAY, REACH, drawWreath, greensOf, type Greens } from "./laurelArt";
-import { IN_FRONT, addArt, clamp, drift, easeInOut, notches, placeIn, share, type Box, type Raster, type Way } from "./stage";
+import { AWAY, REACH, drawWreath, greensOf } from "./laurelArt";
+import { clamp, cut, downIn, drift, easeInOut, notches, share, type Box, type Inks, type Raster } from "./stage";
 
 /**
  * Through a laurel wreath (`laurelArt.ts`). It stands under the film with the
@@ -11,6 +11,9 @@ import { IN_FRONT, addArt, clamp, drift, easeInOut, notches, placeIn, share, typ
  * goes up at the page's own speed and stops where it belongs, over the shelf.
  */
 
+/** how much scrolling it takes, in windows */
+export const SCREENS = 1.8;
+
 /** the wreath's radius, as a share of the window's height or its width */
 const SIZE = 0.37;
 /** how far beyond the wreath the shelf is, in the wreath's units */
@@ -19,12 +22,11 @@ const BEYOND = 300;
 /** the stretch of the way (0 to 1) each part takes */
 const FLY = [0.04, 1] as const;
 const SHELF = [0.28, 0.76] as const;
-const ROOM = [0.6, 0.9] as const;
 
 /** where it all stands in this window: the wreath in art px, the title in px */
-function standing({ w, h }: Raster, { px, reel }: Box, hall: HTMLElement, title: HTMLElement) {
+function standing({ w, h }: Raster, { px, edge }: Box, awards: HTMLElement, title: HTMLElement) {
   const unit = (Math.min(w, h) * SIZE) / 100;
-  const under = reel.bottom / px;
+  const under = edge / px;
   const room = h - under;
   // where there's room for all of it, it's in the middle of that
   const gap = Math.max(h * 0.02, (room - (REACH.up + REACH.down) * unit) / 2);
@@ -35,60 +37,62 @@ function standing({ w, h }: Raster, { px, reel }: Box, hall: HTMLElement, title:
 
   const text = document.createRange();
   text.selectNodeContents(title);
-  const { y, h: tall } = placeIn(hall, title);
-  return { unit, middle, word: word * px, big: clamp((across * 0.74) / text.getBoundingClientRect().width, 1, 2.6), home: y + tall / 2 };
+  const big = clamp((across * 0.74) / text.getBoundingClientRect().width, 1, 2.6);
+  return { unit, middle, word: word * px, big, home: downIn(awards, title) + title.offsetHeight / 2 };
 }
 
-export const laurels: Way = {
-  screens: 1.8,
-  film: "passing",
-  begin({ layers, hall }) {
-    const art = addArt(layers, IN_FRONT);
-    const title = hall.querySelector<HTMLElement>("h3");
-    const shelf = hall.querySelector<HTMLElement>(".shelf");
-    let ready: { box: Box; raster: Raster; greens: Greens; stands: ReturnType<typeof standing>; top: number } | null = null;
-    const settle = () => {
-      for (const el of [title, shelf]) if (el) el.style.transform = el.style.transformOrigin = el.style.opacity = el.style.willChange = "";
-    };
+/** the flight in, drawn on `canvas` and with the title and shelf in `awards` */
+export function laurels(canvas: HTMLCanvasElement, awards: HTMLElement) {
+  const title = awards.querySelector<HTMLElement>("h3");
+  const shelf = awards.querySelector<HTMLElement>(".shelf");
+  let fly: ((p: number) => void) | null = null;
+  /** leaves the two of them as they are without any of this */
+  const settle = () => {
+    for (const el of [title, shelf]) if (el) el.style.transform = el.style.transformOrigin = el.style.opacity = el.style.willChange = "";
+  };
 
-    return {
-      *ready(box, inks) {
-        if (!title || !shelf) return;
-        settle();
-        const raster = art.fit(box);
-        ready = { box, raster, greens: greensOf(inks), stands: standing(raster, box, hall, title), top: placeIn(hall, shelf).y };
-      },
-      play(p) {
-        const on = p < 1 ? ready : null;
-        art.canvas.style.visibility = on ? "visible" : "hidden";
-        if (!on || !title || !shelf) {
-          settle();
-          return { film: p < 1, awards: p >= 1 };
-        }
-        const { box, raster, greens, stands, top } = on;
-        const { w, h } = raster;
+  return {
+    /** gets it ready for a stage that measures `box`, in this light */
+    ready(box: Box, inks: Inks) {
+      if (!title || !shelf) return;
+      settle();
+      const { raster, show } = cut(canvas, box);
+      const { w, h } = raster;
+      const greens = greensOf(inks);
+      const { unit, middle, word, big, home } = standing(raster, box, awards, title);
+      const top = downIn(awards, shelf);
+
+      fly = (p) => {
         const gone = p * box.runway;
         const flown = share(p, ...FLY);
         const off = AWAY * (1 - 0.35 * flown - 0.65 * easeInOut(flown));
-        const y = drift(gone / box.px, stands.middle, h / 2, h * 0.4);
-        drawWreath(raster, { x: w / 2, y, off, unit: stands.unit }, greens);
-        art.show();
+        const y = drift(gone / box.px, middle, h / 2, h * 0.4);
+        drawWreath(raster, { x: w / 2, y, off, unit }, greens);
+        show();
 
-        const up = drift(gone, stands.word, stands.home, box.h * 0.4);
-        const settled = Math.abs(stands.word - stands.home) < 1 ? 1 : share(up, stands.word, stands.home);
-        title.style.transform = `translateY(${(up - stands.home).toFixed(1)}px) scale(${(stands.big + (1 - stands.big) * settled).toFixed(4)})`;
+        const up = drift(gone, word, home, box.h * 0.4);
+        const settled = Math.abs(word - home) < 1 ? 1 : share(up, word, home);
+        title.style.transform = `translateY(${(up - home).toFixed(1)}px) scale(${(big + (1 - big) * settled).toFixed(4)})`;
 
         // the shelf's straight ahead of the camera all along
         shelf.style.willChange = p > 0 ? "transform, opacity" : "";
         shelf.style.transformOrigin = `50% ${box.h / 2 - top}px`;
         shelf.style.transform = `translateY(${((y - h / 2) * box.px).toFixed(1)}px) scale(${(BEYOND / (BEYOND + off)).toFixed(4)})`;
         shelf.style.opacity = String(notches(share(p, ...SHELF)));
-        return { film: gone < box.reel.bottom, awards: true, room: notches(share(p, ...ROOM), 5) };
-      },
-      remove() {
-        settle();
-        layers.replaceChildren();
-      },
-    };
-  },
-};
+      };
+    },
+    /** shows it `p` of the way through, 0 to 1. Returns whether the awards can
+     *  be: not before it's ready, unless it's over */
+    play(p: number) {
+      const flying = p < 1 ? fly : null;
+      canvas.style.visibility = flying ? "visible" : "";
+      if (flying) flying(p);
+      else settle();
+      return p >= 1 || flying !== null;
+    },
+    remove() {
+      canvas.style.visibility = "";
+      settle();
+    },
+  };
+}

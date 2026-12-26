@@ -4,18 +4,18 @@ import Image from "next/image";
 import type { CSSProperties } from "react";
 import crest from "@/assets/waterloo-crest.png";
 import { PROFILE } from "@/lib/site";
-import { ContactSheet } from "./contactSheet";
 import { Passage } from "./passage/Passage";
 import { PhotoTrail } from "./photoTrail";
 import type { CardOptions, SectionCard } from "./shared";
-import { TrophyShelf } from "./trophyShelf";
 
 /**
  * About is a page in three parts, top to bottom: a few lines of intro, the
  * roll of film his life is on, sliding across the screen (`contactSheet.tsx`
  * — negatives that develop on hover and lift out as prints that come alive),
- * and a trophy shelf for the awards (`trophyShelf.tsx`). In the open space
- * above the film, the roll's photos trail the pointer (`photoTrail.tsx`).
+ * and a trophy shelf for the awards (`trophyShelf.tsx`), reached through a
+ * laurel wreath as the page scrolls on (`passage/Passage.tsx`). In the open
+ * space above the film, the roll's photos trail the pointer
+ * (`photoTrail.tsx`).
  * Each part drifts in one after another once the section's header has settled
  * (`data-cards-revealed`); on the stacked page they're simply there.
  */
@@ -52,16 +52,7 @@ function About({ active }: CardOptions) {
           </p>
         </div>
       </div>
-      {/* on trial, and only in development: the ways from the film into the
-          awards as the page scrolls */}
-      {process.env.NODE_ENV === "development" ? (
-        <Passage active={active} />
-      ) : (
-        <>
-          <ContactSheet active={active} firstIndex={2} />
-          <TrophyShelf firstIndex={3} />
-        </>
-      )}
+      <Passage active={active} />
     </div>
   );
 }

@@ -14,101 +14,67 @@
   display: contents;
 }
 
-.passage-awards {
-  /* their room's drawn a little bigger than it shows (`Room.tsx`) */
-  overflow: clip;
-  background: var(--paper);
+.passage-wreath {
+  display: none;
 }
 
-/* what the awards are in: their room fills it, however much taller than them
-   the window is */
-.passage-hall {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  padding-block: 6rem 8rem;
+/* a page that's about to be pinned holds the awards back till it is: they'd
+   show under the film for a moment, then go. (If it's long in coming, or never
+   does, there they are) */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .passage:not([data-pinned]) .passage-awards {
+    animation: passage-wait 3s step-end;
+  }
 }
 
-.passage-room {
-  position: absolute;
-  opacity: var(--room, 1);
-  image-rendering: pixelated;
+@keyframes passage-wait {
+  from {
+    opacity: 0;
+  }
 }
 
-.passage-hall > section {
-  position: relative;
-}
-
-/* pinned: a stage the size of the window, with whatever a way in draws on it
-   and the awards (`stage.ts` has the order). The film's under it, in a holder
-   the same size, which either sticks to the window with it or goes on up the
-   page */
+/* pinned: a stage the size of the window, with the awards on it and the wreath
+   in front of them. The film's under it, in a holder the same size that goes
+   on up the page */
 .passage[data-pinned] {
   display: block;
 }
 
 .passage[data-pinned] :is(.passage-reel, .passage-stage) {
   display: block;
-  position: sticky;
-  top: 0;
+  position: relative;
   isolation: isolate;
   overflow: clip;
   /* they lie over the intro */
   pointer-events: none;
 }
 
-.passage[data-pinned="passing"] .passage-reel {
-  position: relative;
+.passage[data-pinned] .passage-stage {
+  position: sticky;
+  top: 0;
 }
 
 .passage[data-pinned] .passage-film {
   position: absolute;
   inset-inline: 0;
-  transform-origin: 0 0;
   pointer-events: auto;
 }
 
 .passage[data-pinned] .passage-awards {
   position: absolute;
-  inset: 0;
-  z-index: 3;
-}
-
-.passage[data-pinned] .passage-hall {
+  inset: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
   min-height: 100%;
+  padding-block: 6rem 8rem;
 }
 
-/* a film that goes on up the page is seen past the awards till it's gone */
-.passage[data-pinned="passing"] .passage-awards {
-  background: none;
-}
-
-.passage-layer {
+.passage[data-pinned] .passage-wreath {
   position: absolute;
   top: 0;
   left: 0;
+  display: block;
   visibility: hidden;
   image-rendering: pixelated;
-  pointer-events: none;
-}
-
-.film-reel[data-held] .film-track {
-  animation-play-state: paused;
-}
-
-/* what the film says you can do with it, gone once you can't */
-.passage .film-hint {
-  opacity: var(--hint, 1);
-}
-
-/* development only (`PassageLab.tsx`) */
-.passage-lab {
-  position: absolute;
-  top: 4.5rem;
-  right: 1.5rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-  opacity: var(--room, 1);
 }
