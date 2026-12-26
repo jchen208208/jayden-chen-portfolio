@@ -1,5 +1,5 @@
 /**
- * What stands on About's trophy shelf (`trophyShelf.tsx`), drawn as the desk's
+ * What stands on About's trophy shelves (`trophyShelf.tsx`), drawn as the desk's
  * objects are: solid bodies in its greys, lit from the upper left, each part
  * casting a shadow on what it stands in front of (`pixel/palette`,
  * `pixel/grid`). Each one's bottom row stands on the shelf.
@@ -10,38 +10,8 @@
 
 import { Grid } from "../pixel/grid";
 import type { AwardObject } from "@/lib/site";
-
-type Inside = (x: number, y: number) => boolean;
-
-const box =
-  (x: number, y: number, w: number, h: number): Inside =>
-  (i, j) =>
-    i >= x && i < x + w && j >= y && j < y + h;
-
-/** round (`cx`, `cy`), measured to the middle of each pixel */
-const oval =
-  (cx: number, cy: number, rx: number, ry = rx): Inside =>
-  (i, j) =>
-    ((i + 0.5 - cx) / rx) ** 2 + ((j + 0.5 - cy) / ry) ** 2 <= 1;
-
-/** something turned on a lathe: how far it reaches either side of `cx`, row by
- *  row from `y` */
-const turned =
-  (cx: number, y: number, h: number, half: (row: number) => number): Inside =>
-  (i, j) =>
-    j >= y && j < y + h && Math.abs(i + 0.5 - cx) < half(j - y);
-
-const without =
-  (a: Inside, b: Inside): Inside =>
-  (i, j) =>
-    a(i, j) && !b(i, j);
-
-/** polished metal round `cx`, `half` wide either side: a bright streak in a
- *  pale band on the side toward the light, the far side in shadow */
-const metal = (cx: number, half: (y: number) => number) => (x: number, y: number) => {
-  const t = (x + 0.5 - cx) / half(y);
-  return t < -0.72 ? "c" : t < -0.42 ? "m" : t < 0.08 ? "c" : t > 0.62 ? "k" : "e";
-};
+import { box, metal, oval, turned, without, type Inside } from "./awardShapes";
+import { TENNIS_ART } from "./tennisArt";
 
 /** a five-pointed star */
 const STAR = [
@@ -178,6 +148,7 @@ export const AWARD_ART: Record<AwardObject, Grid> = {
   plaque: plaque(),
   certificate: certificate(),
   rosette: rosette(),
+  ...TENNIS_ART,
 };
 
 /** the tallest of them, art pixels */

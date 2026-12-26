@@ -2128,9 +2128,10 @@ body {
    on the desk's own pixel (`--px`) and in its greys (`pixel/palette.ts`). A
    wall shelf of boards that meet end to end, one per award, a bracket under
    each end of it; each award's object stands on its board, its label hangs
-   below. Five stand on a shelf, or three where it's narrow, the rest on
-   another under it. Hovered (`--lit`), a band of light crosses one and leaves
-   it gold (`awardShine.ts`), and its rank with it. */
+   below. Five stand on a shelf, or six (`.shelf-six`), or three where it's too
+   narrow for that, the rest on another under it. Hovered (`--lit`), a band of
+   light crosses one and leaves it gold (`awardShine.ts`), and its rank with
+   it. */
 .shelf {
   --px: 3px;
   --cols: 5;
@@ -2158,11 +2159,39 @@ body {
   --lit: 1;
 }
 
+.award:last-child {
+  --end: 1;
+}
+
 @container (min-width: 60rem) {
-  .award:nth-child(5n + 1) {
+  .shelf:not(.shelf-six) .award:nth-child(5n + 1) {
     --start: 1;
   }
-  .award:is(:nth-child(5n), :last-child) {
+  .shelf:not(.shelf-six) .award:nth-child(5n) {
+    --end: 1;
+  }
+}
+
+@container (min-width: 72rem) {
+  .shelf-six {
+    --cols: 6;
+  }
+  .shelf-six .award:nth-child(6n + 1) {
+    --start: 1;
+  }
+  .shelf-six .award:nth-child(6n) {
+    --end: 1;
+  }
+}
+
+@container (width < 72rem) {
+  .shelf-six {
+    --cols: 3;
+  }
+  .shelf-six .award:nth-child(3n + 1) {
+    --start: 1;
+  }
+  .shelf-six .award:nth-child(3n) {
     --end: 1;
   }
 }
@@ -2174,7 +2203,7 @@ body {
   .award:nth-child(3n + 1) {
     --start: 1;
   }
-  .award:is(:nth-child(3n), :last-child) {
+  .award:nth-child(3n) {
     --end: 1;
   }
 }
@@ -2186,9 +2215,12 @@ body {
 }
 
 /* the object: its box has the room over it that it rises into (`--rise`), but
-   only takes the space it stands in */
+   only takes the space it stands in. It's redrawn as it shines, and a pointer
+   on a piece that's gone is never said to have left, so the award itself is
+   what's hovered */
 .award-art {
   display: block;
+  pointer-events: none;
   flex: none;
   width: calc(var(--w) * var(--px));
   height: calc((var(--h) + var(--rise)) * var(--px));

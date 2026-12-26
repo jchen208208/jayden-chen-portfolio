@@ -5,7 +5,8 @@ import { IN_FRONT, addArt, clamp, drift, easeInOut, notches, placeIn, share, typ
  * Through a laurel wreath (`laurelArt.ts`). It stands under the film with the
  * awards' title in the middle, like a film festival's, and comes up the page
  * with it; the camera flies in through it, its leaves going by on every side,
- * to the shelf, which comes up out of the dark beyond.
+ * to the shelf, which comes up out of the dark beyond, and what's under that
+ * once the wreath's out of the way.
  *
  * The title's the section's own, carried in the wreath from the start: it
  * goes up at the page's own speed and stops where it belongs, over the shelf.
@@ -18,7 +19,8 @@ const BEYOND = 300;
 
 /** the stretch of the way (0 to 1) each part takes */
 const FLY = [0.04, 1] as const;
-const SHELF = [0.28, 0.76] as const;
+const LIGHT = [0.28, 0.76] as const;
+const LATER = [0.6, 0.88] as const;
 const ROOM = [0.6, 0.9] as const;
 
 /** where it all stands in this window: the wreath in art px, the title in px */
@@ -45,23 +47,24 @@ export const laurels: Way = {
   begin({ layers, hall }) {
     const art = addArt(layers, IN_FRONT);
     const title = hall.querySelector<HTMLElement>("h3");
-    const shelf = hall.querySelector<HTMLElement>(".shelf");
+    const beyond = hall.querySelector<HTMLElement>("[data-beyond]");
+    const later = hall.querySelector<HTMLElement>("[data-later]");
     let ready: { box: Box; raster: Raster; greens: Greens; stands: ReturnType<typeof standing>; top: number } | null = null;
     const settle = () => {
-      for (const el of [title, shelf]) if (el) el.style.transform = el.style.transformOrigin = el.style.opacity = el.style.willChange = "";
+      for (const el of [title, beyond, later]) if (el) el.style.transform = el.style.transformOrigin = el.style.opacity = el.style.willChange = "";
     };
 
     return {
       *ready(box, inks) {
-        if (!title || !shelf) return;
+        if (!title || !beyond) return;
         settle();
         const raster = art.fit(box);
-        ready = { box, raster, greens: greensOf(inks), stands: standing(raster, box, hall, title), top: placeIn(hall, shelf).y };
+        ready = { box, raster, greens: greensOf(inks), stands: standing(raster, box, hall, title), top: placeIn(hall, beyond).y };
       },
       play(p) {
         const on = p < 1 ? ready : null;
         art.canvas.style.visibility = on ? "visible" : "hidden";
-        if (!on || !title || !shelf) {
+        if (!on || !title || !beyond || !later) {
           settle();
           return { film: p < 1, awards: p >= 1 };
         }
@@ -79,10 +82,11 @@ export const laurels: Way = {
         title.style.transform = `translateY(${(up - stands.home).toFixed(1)}px) scale(${(stands.big + (1 - stands.big) * settled).toFixed(4)})`;
 
         // the shelf's straight ahead of the camera all along
-        shelf.style.willChange = p > 0 ? "transform, opacity" : "";
-        shelf.style.transformOrigin = `50% ${box.h / 2 - top}px`;
-        shelf.style.transform = `translateY(${((y - h / 2) * box.px).toFixed(1)}px) scale(${(BEYOND / (BEYOND + off)).toFixed(4)})`;
-        shelf.style.opacity = String(notches(share(p, ...SHELF)));
+        beyond.style.willChange = p > 0 ? "transform, opacity" : "";
+        beyond.style.transformOrigin = `50% ${box.h / 2 - top}px`;
+        beyond.style.transform = `translateY(${((y - h / 2) * box.px).toFixed(1)}px) scale(${(BEYOND / (BEYOND + off)).toFixed(4)})`;
+        beyond.style.opacity = String(notches(share(p, ...LIGHT)));
+        later.style.opacity = String(notches(share(p, ...LATER)));
         return { film: gone < box.reel.bottom, awards: true, room: notches(share(p, ...ROOM), 5) };
       },
       remove() {

@@ -36,6 +36,8 @@ export const cup: Way = {
   film: "passing",
   begin({ layers, hall }) {
     const art = addArt(layers, BETWEEN);
+    // what's under the shelf would be cut off down there: it waits till they land
+    const later = hall.querySelector<HTMLElement>("[data-later]");
     let ready: { box: Box; raster: Raster; metal: Metal; stands: ReturnType<typeof standing>; clip: string } | null = null;
 
     return {
@@ -49,7 +51,10 @@ export const cup: Way = {
         const on = p < 1 ? ready : null;
         art.canvas.style.visibility = on ? "visible" : "hidden";
         hall.style.clipPath = on?.clip ?? "";
-        if (!on) return { film: p < 1, awards: p >= 1 };
+        if (!on) {
+          if (later) later.style.opacity = "";
+          return { film: p < 1, awards: p >= 1 };
+        }
         const { box, raster, metal, stands } = on;
         const { w, h } = raster;
         const gone = p * box.runway;
@@ -66,16 +71,19 @@ export const cup: Way = {
         const off = far + FLOOR.deep * Math.sin(tilt);
         const middle = y + (stands.lens * FLOOR.deep * Math.cos(tilt)) / off;
         const near = stands.near / off;
+        const landing = notches(share(near, 0.9, 1), 5);
+        if (later) later.style.opacity = String(landing);
         return {
           film: gone < box.reel.bottom,
           awards: p > LIGHT[0],
           moved: `translateY(${((middle - h / 2) * box.px).toFixed(1)}px) scale(${near.toFixed(4)})`,
           lit: notches(share(p, ...LIGHT)),
           // their room only comes up out of the dark as they get there
-          room: notches(share(near, 0.9, 1), 5),
+          room: landing,
         };
       },
       remove() {
+        if (later) later.style.opacity = "";
         layers.replaceChildren();
       },
     };
