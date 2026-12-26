@@ -4,20 +4,18 @@ import { useSyncExternalStore } from "react";
 
 /**
  * Which of the footer's designs is on. In development the switch
- * (`FooterSwitch`) or `/?footer=lights` picks it; a build always gets `LIVE`.
+ * (`FooterSwitch`) or `/?footer=lamp` picks it; a build always gets `LIVE`.
  * Temporary: goes once one's picked, along with the rest of them.
  */
 export const DESIGNS = [
-  { id: "capsule", label: "Now" },
-  { id: "lights", label: "Lights out" },
-  { id: "peek", label: "Peeking" },
-  { id: "sign", label: "Holding a sign" },
-  { id: "pick", label: "Random pick" },
+  { id: "books", label: "Bookshelf" },
+  { id: "drawer", label: "Type drawer" },
+  { id: "lamp", label: "Lamplight" },
 ] as const;
 
 export type DesignId = (typeof DESIGNS)[number]["id"];
 
-const LIVE: DesignId = "capsule";
+const LIVE: DesignId = "books";
 export const DEV = process.env.NODE_ENV === "development";
 
 const KEY = "footer-design";

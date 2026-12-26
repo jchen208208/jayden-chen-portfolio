@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type Ref, type RefObject, type SyntheticEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { DESK_FILL } from "@/components/desk/pixel/palette";
 import { toPaths } from "@/components/desk/sections/pixelArt";
 import { PROFILE, SECTION_ORDER, SECTIONS } from "@/lib/site";
@@ -92,13 +92,11 @@ function Peeking({ id, under, children }: { id: ThingId; under?: boolean; childr
   );
 }
 
-/** a column of the footer, the line along its top the one the cast walk on
- *  (`capsule/machineScene`) — which moves it, so it's handed out by `ref` */
-function Column({ title, onPoint, ref, children }: { title?: string; onPoint?: () => void; ref: Ref<HTMLDivElement>; children: ReactNode }) {
+/** a column of the footer */
+function Column({ title, children }: { title?: string; children: ReactNode }) {
   const id = `footer-${title?.toLowerCase()}`;
-  const linked = (e: SyntheticEvent) => (e.target as Element).closest("a") && onPoint?.();
   return (
-    <div ref={ref} className="pk-column" onPointerOver={linked} onFocus={linked}>
+    <div>
       {title ? (
         <nav aria-labelledby={id}>
           <h2 id={id} className="mb-3.5 text-[13px] leading-4 font-bold tracking-[0.2em] text-[var(--glow)] uppercase">
@@ -128,7 +126,7 @@ function External({ id, href, children }: { id: ThingId; href: string; children:
 }
 
 /** the address, copied — for anyone whose mail link goes nowhere */
-function Copy() {
+export function Copy() {
   const [said, setSaid] = useState("");
   const timer = useRef<number>(undefined);
   useEffect(() => () => window.clearTimeout(timer.current), []);
@@ -157,18 +155,11 @@ function Copy() {
   );
 }
 
-/** the footer's words, in columns, with something small behind every link.
- *  `onPoint` says which column's link is being pointed at */
-export default function Peek({ columns, onPoint }: { columns?: RefObject<(HTMLElement | null)[]>; onPoint?: (column: number) => void }) {
-  const nth = (i: number) => ({
-    ref: (el: HTMLDivElement | null) => {
-      if (columns) columns.current[i] = el;
-    },
-    onPoint: () => onPoint?.(i),
-  });
+/** the footer's words, in columns, with something small behind every link */
+export default function Peek() {
   return (
     <>
-      <Column {...nth(0)}>
+      <Column>
         <p className="font-title text-3xl leading-8 font-semibold text-ink">{PROFILE.name}</p>
         <p className="pk-study mt-2.5 text-base leading-7 whitespace-nowrap">
           <b>{PROFILE.program}</b> at the
@@ -177,7 +168,7 @@ export default function Peek({ columns, onPoint }: { columns?: RefObject<(HTMLEl
         </p>
       </Column>
 
-      <Column title="Explore" {...nth(1)}>
+      <Column title="Explore">
         <ul className="space-y-3">
           {SECTION_ORDER.map((id) => (
             <li key={id} className="h-7">
@@ -191,7 +182,7 @@ export default function Peek({ columns, onPoint }: { columns?: RefObject<(HTMLEl
         </ul>
       </Column>
 
-      <Column title="Elsewhere" {...nth(2)}>
+      <Column title="Elsewhere">
         <ul className="space-y-3">
           <li className="h-7">
             <External id="github" href={PROFILE.github}>
@@ -213,7 +204,7 @@ export default function Peek({ columns, onPoint }: { columns?: RefObject<(HTMLEl
         </ul>
       </Column>
 
-      <Column title="Contact" {...nth(3)}>
+      <Column title="Contact">
         <p className="text-[15px] leading-7">Got a role or a question?</p>
         <div className="mt-2">
           <Peeking id="email" under>

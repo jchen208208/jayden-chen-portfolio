@@ -58,7 +58,7 @@ const LEAST_GAP = 44;
 const SIGN_OFF_GAP = `var(--sign-off-gap, ${LEAST_GAP}px)`;
 /** the souvenirs beside it (`souvenir/wall`), whose foot is level with the
  *  sign-off's: px they keep from the desk's floor at the least, over them, and
- *  how much further down the footer goes, so its machine's clear of them */
+ *  how much further down the footer goes, so what's in it is clear of them */
 const SOUVENIRS = { clear: 36, below: 90 } as const;
 /** from the middle of the stage down to the parked desk's floor; the desk's
  *  as wide as its frame (`DeskScene`: 1180px at most, less its `px-4`), whose
@@ -74,7 +74,7 @@ const SIGN_OFF_TOP = `min(50cqh + ${parkedFloor("100cqw")} + ${GAP_OVER}, 100cqh
 /**
  * How far the footer tucks up over the bottom of the pinned stage: to just
  * under the sign-off, so the room between them is the same in every window
- * (it's the footer's own headroom, `--walk` in capsuleFooter.css), and a
+ * (it's the footer's own headroom, over what's in it), and a
  * bit lower for the souvenirs. It's the runway's negative bottom margin, so
  * the pin still releases exactly as the move finishes; the footer comes into
  * view over the last stretch of it, when the desk is long clear of the stage's

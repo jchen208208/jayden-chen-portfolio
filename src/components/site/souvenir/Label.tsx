@@ -5,7 +5,7 @@ import { whenOf } from "./when";
 
 /** px a label keeps from the window's top, and from what it's about */
 const CLEAR = 8;
-/** px under the stage a label can reach before the footer's machine is over it */
+/** px under the stage a label can reach before what's in the footer is over it */
 const UNDER = 60;
 
 /** where something is on the stage, px */

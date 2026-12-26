@@ -1,9 +1,11 @@
-/* the footer's designs on trial (`choice.ts`), over capsuleFooter.css */
+/* what the footer's designs share while they're on trial (`choice.ts`) */
 
-/* plain columns: nobody walks on them */
-.fd .pk-column {
-  padding-top: 0;
-  border-top: 0;
+/* the words alone, in columns, where there's no room for the rest */
+.fd-columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 28px 20px;
+  padding: 128px 0 14px;
 }
 
 .fd-up {
@@ -14,111 +16,7 @@
 .fd-up:hover {
   color: var(--glow);
 }
-.fd-press {
-  position: absolute;
-  border-radius: 3px;
-  cursor: pointer;
-}
-.fd-up:focus-visible,
-.fd-press:focus-visible {
+.fd-up:focus-visible {
   outline: 2px solid var(--glow);
   outline-offset: 3px;
-}
-
-/* ── Lights out ── */
-
-/* the light goes at once, like a light */
-.fd-lights[data-off] .cf-columns,
-.fd-lights[data-off] .fd-up {
-  opacity: 0.62;
-}
-.fd-lights[data-leaving] .cf-columns,
-.fd-lights[data-leaving] .fd-up {
-  opacity: 0.2;
-}
-/* with no light there's no lit lettering either */
-.fd-lights[data-off] h2 {
-  color: var(--ink-soft);
-}
-
-/* ── Holding a sign ── */
-
-/* cut off at the floor, which the sign goes down behind with them */
-.fd-held {
-  position: absolute;
-  inset: -40px 0 0;
-  overflow: hidden;
-  pointer-events: none;
-}
-.fd-sign {
-  position: absolute;
-  transform: translateY(calc(var(--down, 100) * var(--px)));
-}
-.fd-stick {
-  position: absolute;
-  top: 100%;
-  background: linear-gradient(90deg, #9c9ca2 50%, #5a5a60 50%);
-}
-.fd-board {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #fff;
-  font-family: var(--font-screen);
-  line-height: 0.92;
-  text-align: center;
-  pointer-events: auto;
-  transition: color 0.15s;
-}
-.fd-board:hover {
-  color: var(--glow);
-}
-.fd-board:focus-visible {
-  outline: 2px solid var(--glow);
-  outline-offset: 2px;
-}
-
-/* ── Random pick ── */
-
-/* on the line, behind whoever's carrying it */
-.fd-pick {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  transform-origin: 100% 100%;
-}
-.fd-pick-words {
-  position: absolute;
-  right: calc(100% + 20px);
-  bottom: 12px;
-  width: 250px;
-  text-align: right;
-  visibility: hidden;
-}
-[data-down] > .fd-pick-words {
-  visibility: visible;
-}
-.fd-pick-words > span {
-  display: block;
-}
-.fd-pick-kind {
-  color: var(--glow);
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.2em;
-  line-height: 16px;
-  text-transform: uppercase;
-}
-.fd-pick-name {
-  margin-top: 8px;
-  color: #fff;
-  font-family: var(--font-title);
-  font-size: 1.25rem;
-  font-weight: 600;
-  line-height: 1.2;
-}
-.fd-pick-go {
-  margin-top: 6px;
-  font-size: 0.875rem;
 }

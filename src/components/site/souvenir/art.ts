@@ -9,8 +9,8 @@ import { Grid } from "@/components/desk/pixel/grid";
 import { DESK_FILL } from "@/components/desk/pixel/palette";
 import { toPaths, type Stroke } from "@/components/desk/sections/pixelArt";
 
-/** screen px per art pixel: the footer's machine, just under it, is drawn at
- *  this too (`footer/capsule/MachineCanvas`) */
+/** screen px per art pixel: the footer, just under it, is drawn at this too
+ *  (`footer/designs`) */
 export const PX = 2;
 
 /** something drawn, in art pixels */

@@ -10,11 +10,9 @@ export type DesignProps = {
 };
 
 const DESIGN: Record<DesignId, ComponentType<DesignProps>> = {
-  capsule: dynamic(() => import("./designs/Now")),
-  lights: dynamic(() => import("./designs/LightsOut")),
-  peek: dynamic(() => import("./designs/Peeking")),
-  sign: dynamic(() => import("./designs/Sign")),
-  pick: dynamic(() => import("./designs/RandomPick")),
+  books: dynamic(() => import("./designs/books/Books")),
+  drawer: dynamic(() => import("./designs/drawer/Drawer")),
+  lamp: dynamic(() => import("./designs/lamp/Lamp")),
 };
 
 /** whichever of the footer's designs is on (`choice.ts`) */

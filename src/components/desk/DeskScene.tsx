@@ -437,7 +437,7 @@ export default function DeskScene({
   const toggleLamp = useCallback(() => pullChain(false), [pullChain]);
 
   // the footer's lamp has been put out on the way back up here: this one
-  // comes on (`footer/designs/LightsOut`)
+  // comes on (`footer/designs/lamp`)
   useEffect(() => {
     const comeOn = () => {
       if (!lampOn) pullChain(false);

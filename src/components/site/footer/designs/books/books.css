@@ -1,0 +1,225 @@
+/* the bookshelf (`Books.tsx`) */
+
+.bk {
+  /* how deep the shelf's front is: room for the names on it */
+  --edge: 40px;
+  padding-top: 100px;
+}
+.bk-row {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+}
+.bk-art {
+  display: block;
+}
+
+/* the front of the board, lit along its top like the souvenirs' */
+.bk-shelf,
+.bk-row > ::after {
+  height: var(--edge);
+  border-top: 4px solid #5a5a60;
+  border-bottom: 2px solid #17171b;
+  background: #26262b;
+  box-shadow: inset 0 2px #9c9ca2;
+}
+.bk-shelf {
+  /* its ends are out past what's on it */
+  margin-inline: -20px;
+}
+/* more room after the first stack, for who's stood at the end of it */
+.bk-row > nav:first-of-type {
+  margin-right: clamp(20px, 3.2vw, 46px);
+}
+.bk-holder {
+  position: absolute;
+  top: calc(100% + 5px);
+  left: calc(50% - 70px);
+  z-index: 1;
+}
+.bk-holder span {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding-bottom: 4px;
+  color: #17171b;
+  font-family: var(--font-title);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* ── a book ── */
+
+.bk-book {
+  position: relative;
+}
+.bk-spine {
+  position: absolute;
+  inset: 0;
+  cursor: pointer;
+}
+.bk-spine .bk-art,
+.bk-tome .bk-art {
+  position: absolute;
+  inset: 0;
+}
+.bk-lit {
+  opacity: 0;
+}
+.bk-title {
+  position: absolute;
+  inset-block: 0;
+  display: flex;
+  align-items: center;
+  color: rgb(255 255 255 / 0.82);
+  font-family: var(--font-title);
+  font-size: 19px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+}
+/* pulled out, a pixel at a time, and what's stamped on it catches the light */
+li.bk-book,
+.bk-copy {
+  transition: transform 0.16s steps(4);
+}
+li.bk-book:hover:has(.bk-spine:hover),
+li.bk-book:has(:focus-visible),
+.bk-copy:hover {
+  transform: translateX(-8px);
+}
+/* (its outline over the books either side of it) */
+.bk-book:has(:focus-visible) {
+  z-index: 2;
+}
+.bk-spine:hover .bk-lit,
+.bk-spine:focus-visible .bk-lit,
+.bk-copy[data-said] .bk-lit,
+.bk-tome:has(a:hover, a:focus-visible) .bk-lit {
+  opacity: 1;
+}
+.bk-spine:hover .bk-title,
+.bk-spine:focus-visible .bk-title {
+  color: #fff;
+}
+.bk-spine:focus-visible,
+.bk-tome a:focus-visible,
+.bk-up:focus-visible {
+  outline: 2px solid var(--glow);
+  outline-offset: 2px;
+}
+.bk-copy .bk-title {
+  font-size: 15px;
+}
+
+/* ── his own, facing out ── */
+
+.bk-cover {
+  position: relative;
+}
+.bk-name {
+  position: absolute;
+  top: 28px;
+  left: 36px;
+  width: min-content;
+  color: #fff;
+  font-family: var(--font-title);
+  font-size: 38px;
+  font-weight: 600;
+  line-height: 1.05;
+}
+.bk-obi {
+  position: absolute;
+  left: 0;
+  padding-left: 36px;
+  display: flex;
+  align-items: center;
+  color: #17171b;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 18px;
+}
+
+/* ── the thick one ── */
+
+.bk-tome {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+}
+.bk-tome p {
+  position: relative;
+  color: rgb(255 255 255 / 0.72);
+  font-size: 14px;
+  line-height: 20px;
+}
+.bk-tome a {
+  position: relative;
+  color: rgb(255 255 255 / 0.9);
+  font-family: var(--font-title);
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 28px;
+}
+.bk-tome a:hover {
+  color: #fff;
+}
+
+/* put down on top of the first stack, and it goes along with the top one */
+.bk-open {
+  position: absolute;
+  bottom: 100%;
+  left: 16px;
+  pointer-events: none;
+}
+.bk-ribbon {
+  position: absolute;
+  top: calc(100% - 4px);
+  left: 12px;
+  z-index: 2;
+}
+
+.bk-up {
+  border-radius: 2px;
+  cursor: pointer;
+  transition: color 0.15s;
+}
+.bk-up:hover {
+  color: var(--glow);
+}
+
+/* a narrow window: two to a shelf, each on a length of its own */
+@media (max-width: 1040px) {
+  .bk-row {
+    display: grid;
+    grid-template-columns: repeat(2, max-content);
+    justify-content: start;
+    gap: 180px 88px;
+    margin-bottom: var(--edge);
+  }
+  .bk-row > nav:first-of-type {
+    margin-right: 0;
+  }
+  .bk-row > ::after {
+    content: "";
+    position: absolute;
+    top: 100%;
+    right: -20px;
+    left: -20px;
+  }
+  .bk-shelf {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bk * {
+    transition: none !important;
+  }
+}

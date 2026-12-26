@@ -5,7 +5,7 @@
  */
 
 import type { StaticImageData } from "next/image";
-import { css, readColours, SHEET_LETTERS, SHEET_STEP, type Colours } from "./colours";
+import { readColours, SHEET_LETTERS, SHEET_STEP, type Colours } from "./colours";
 import FRAMES from "./frames.json";
 import cinder from "./sheets/cinder.png";
 import crumb from "./sheets/crumb.png";
@@ -43,6 +43,24 @@ export type Sprite = {
   h: number;
 };
 export type Cast = Record<Name, Sprite>;
+
+/** how one stands, and how far its move reaches from the point between its
+ *  feet, in art pixels — known before its sheet's loaded */
+export function sizeOf(name: Name) {
+  const { frames, anims } = FRAMES[name] as unknown as Pick<Sprite, "frames" | "anims">;
+  const used = [...anims.idle!, ...anims.move!].map(([i]) => frames[i]);
+  const [, , w, h, dx] = frames[anims.idle![0][0]];
+  return {
+    w,
+    h,
+    /** its left edge to the point between its feet */
+    foot: -dx,
+    left: Math.max(...used.map((f) => -f[4])),
+    right: Math.max(...used.map((f) => f[4] + f[2])),
+    up: Math.max(...used.map((f) => -f[5])),
+    down: Math.max(0, ...used.map((f) => f[5] + f[3])),
+  };
+}
 
 async function load(name: Name): Promise<Sprite> {
   const img = new Image();
@@ -129,31 +147,4 @@ export function drawSprite(ctx: CanvasRenderingContext2D, s: Sprite, frame: numb
   ctx.scale(scale, scale);
   ctx.drawImage(s.sheet, sx, sy, w, h, dx, dy + up, w, h);
   ctx.restore();
-}
-
-/** whether (px, py) is on one of its pixels, drawn as `drawSprite` would */
-export function hits(s: Sprite, frame: number, x: number, y: number, px: number, py: number, angle = 0) {
-  const [sx, sy, w, h, dx, dy] = s.frames[frame];
-  const up = s.h / 2;
-  const [ax, ay] = [px - x, py - (y - up)];
-  const [c, n] = [Math.cos(-angle), Math.sin(-angle)];
-  const u = Math.floor(ax * c - ay * n - dx);
-  const v = Math.floor(ax * n + ay * c - up - dy);
-  return u >= 0 && v >= 0 && u < w && v < h && s.letters[(sy + v) * s.width + sx + u] > 0;
-}
-
-/** a letter grid painted onto its own canvas, for a prop */
-export function paintGrid(rows: readonly string[], colours: Colours): HTMLCanvasElement {
-  const c = document.createElement("canvas");
-  c.width = Math.max(...rows.map((r) => r.length));
-  c.height = rows.length;
-  const ctx = c.getContext("2d")!;
-  rows.forEach((row, y) =>
-    [...row].forEach((l, x) => {
-      if (!(l in colours)) return;
-      ctx.fillStyle = css(colours[l]);
-      ctx.fillRect(x, y, 1, 1);
-    }),
-  );
-  return c;
 }
