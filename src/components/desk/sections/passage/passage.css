@@ -102,13 +102,27 @@
   opacity: var(--hint, 1);
 }
 
-/* development only (`PassageLab.tsx`) */
+/* development only (`PassageLab.tsx`): along the bottom of the window, once the
+   awards are there */
 .passage-lab {
-  position: absolute;
-  top: 4.5rem;
-  right: 1.5rem;
   display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-  opacity: var(--room, 1);
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem 1.25rem;
+}
+
+.passage[data-pinned] .passage-lab {
+  position: absolute;
+  /* (clear of what else is in its corners) */
+  inset: auto 9.5rem 0.4rem 4.5rem;
+  z-index: 5;
+  visibility: hidden;
+}
+
+.passage[data-arrived] .passage-lab {
+  visibility: visible;
+}
+
+.passage-lab button {
+  pointer-events: auto;
 }

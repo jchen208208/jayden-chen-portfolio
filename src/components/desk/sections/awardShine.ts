@@ -7,7 +7,7 @@
  */
 
 import type { AwardObject } from "@/lib/site";
-import { AWARD_ART } from "./awardArt";
+import { AWARD_ART, cup } from "./awardArt";
 
 /** each grey in the light: its shades, in the same order */
 export const GOLD: Record<string, string> = { a: "v", m: "w", c: "x", e: "y", g: "y", b: "z", k: "q" };
@@ -22,8 +22,9 @@ export const RISE = 3;
 const BAND = 9;
 
 const REST = Object.fromEntries(
-  Object.entries(AWARD_ART).map(([object, art]) => [object, art.rows()]),
-) as Record<AwardObject, readonly string[]>;
+  // (none of it coloured till then: `awardArt.ts`)
+  Object.entries({ ...AWARD_ART, cup: cup(null) }).map(([object, art]) => [object, art.rows().map((row) => row.toLowerCase())]),
+) as unknown as Record<AwardObject, readonly string[]>;
 
 /** an award `t` ms into it: its letters, and how far up it is */
 export function shineAt(object: AwardObject, t: number): { rows: readonly string[]; up: number } {

@@ -1,5 +1,6 @@
-/** each grey a tone darker, as the desk's shadows fall */
-const DARKER: Record<string, string> = { a: "b", m: "b", b: "c", d: "e", c: "e", e: "k" };
+/** each grey a tone darker, as the desk's shadows fall (and the same for the
+ *  parts of an award that can be coloured: `awardArt.ts`) */
+const DARKER: Record<string, string> = { a: "b", m: "b", b: "c", d: "e", c: "e", e: "k", A: "B", M: "B", B: "C", C: "E", E: "K" };
 
 /**
  * Drawing the bigger props: a letter grid filled by shapes, each with the

@@ -1,6 +1,6 @@
 /**
- * What each award does when it's hovered: a short sequence that plays to its
- * end, as frames to draw. An award moves by whole art pixels, some way past
+ * What each award does when it's hovered, and each piece of gear: a short
+ * sequence that plays to its end, as frames to draw. It moves by whole art pixels, some way past
  * its own edges (`TOP`, `SIDE`), and ends as it began. No React in here, so a
  * Node script can draw the frames out for a look.
  */
@@ -9,8 +9,9 @@ import { Grid } from "../../pixel/grid";
 import type { AwardObject } from "@/lib/site";
 import { AWARD_ART, certificate, cup, medal, plaque, rosette } from "../awardArt";
 import { cups, glass, globe, haul, plate, podium } from "../tennisArt";
+import { GEAR, ballCan, bottle, cap, looseBall, racket, shoes, type GearId } from "./kit/gear";
 
-/** the room there is to move in over an award, and past either side of it */
+/** the room there is to move in over one, and past either side of it */
 export const TOP = 20;
 export const SIDE = 6;
 /** how long a frame's up for, ms */
@@ -26,7 +27,10 @@ const hop = (t: number, from: number, to: number, high: number) => {
   return Math.round(4 * u * (1 - u) * high);
 };
 
-const MOVES: Record<AwardObject, Move> = {
+/** something that has a move */
+export type Mover = AwardObject | GearId;
+
+const MOVES: Record<Mover, Move> = {
   // the balls pop out, the big one first, and bounce once as they're back
   cups: {
     ms: 1500,
@@ -58,20 +62,35 @@ const MOVES: Record<AwardObject, Move> = {
   certificate: { ms: 1100, draw: (t, g) => certificate(t < 0.55 ? Math.round(15 * easeInOut(share(t, 0, 0.45))) : Math.round(15 * (1 - share(t, 0.55, 0.64))), t >= 0.64 && t < 0.84, g) },
   // the wreath grows back, a leaf at a time, and the boss lights up
   plaque: { ms: 1600, draw: (t, g) => plaque(Math.floor(share(t, 0.04, 0.76) * 15), t > 0.76, g) },
+
+  // it's hit, and that ripples out through its strings, twice
+  racket: { ms: 1100, draw: (t, g) => racket(1 + 40 * (t < 0.5 ? share(t, 0, 0.5) : share(t, 0.5, 1)), Math.round(3 * Math.sin(t * 22) * (1 - share(t, 0, 0.6))), g) },
+  // tipped, and tipped again
+  cap: { ms: 900, draw: (t, g) => cap(hop(t, 0, 0.55, 9) + hop(t, 0.55, 0.95, 4), g) },
+  // left, right, left, right
+  shoes: { ms: 1100, draw: (t, g) => shoes([hop(t, 0, 0.25, 6) + hop(t, 0.5, 0.75, 6), hop(t, 0.25, 0.5, 6) + hop(t, 0.75, 1, 6)], g) },
+  // the top ball's out and back in
+  ballCan: { ms: 1000, draw: (t, g) => ballCan(hop(t, 0.05, 0.8, 16) + hop(t, 0.8, 1, 3), g) },
+  // a squeeze
+  bottle: { ms: 1000, draw: (t, g) => bottle(t, g) },
+  // round and round, slowing
+  ball: { ms: 1500, draw: (t, g) => looseBall(0.5 + 2 * Math.PI * (1 - (1 - t) ** 2.2), g) },
 };
+
+const artOf = (it: Mover) => (it in GEAR ? GEAR[it as GearId] : AWARD_ART[it as AwardObject]);
 
 const drawn = new Map<string, readonly string[]>();
 
-/** an award's `frame`, or as it is at rest with none: its letters, with
- *  `TOP` rows over it and `SIDE` columns either side */
-export function frameOf(object: AwardObject, frame: number | null): readonly string[] {
-  const key = `${object} ${frame}`;
+/** its `frame`, or as it is at rest with none: its letters, with `TOP` rows
+ *  over it and `SIDE` columns either side */
+export function frameOf(it: Mover, frame: number | null): readonly string[] {
+  const key = `${it} ${frame}`;
   let rows = drawn.get(key);
   if (!rows) {
-    const { w, h } = AWARD_ART[object];
+    const { w, h } = artOf(it);
     const g = new Grid(w, h, TOP, SIDE);
-    if (frame === null) AWARD_ART[object].rows().forEach((row, y) => g.put(0, y, [row]));
-    else MOVES[object].draw((frame * FRAME) / MOVES[object].ms, g);
+    if (frame === null) artOf(it).rows().forEach((row, y) => g.put(0, y, [row]));
+    else MOVES[it].draw((frame * FRAME) / MOVES[it].ms, g);
     rows = g.rows();
     drawn.set(key, rows);
   }
@@ -79,4 +98,4 @@ export function frameOf(object: AwardObject, frame: number | null): readonly str
 }
 
 /** which frame it's on `ms` into it, or none once it's over */
-export const frameAt = (object: AwardObject, ms: number) => (ms < MOVES[object].ms ? Math.floor(ms / FRAME) : null);
+export const frameAt = (it: Mover, ms: number) => (ms < MOVES[it].ms ? Math.floor(ms / FRAME) : null);

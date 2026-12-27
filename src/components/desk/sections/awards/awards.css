@@ -1,339 +1,440 @@
-/* About's awards, round their story (`AwardsWall.tsx`), on the desk's own
-   pixel (`--px`). The shelves and labels are the trophy shelf's
-   (globals.css). Narrow, the story's first and the awards stand three to a
-   shelf under it; wide, each layout puts them where it wants on a grid of 120
-   columns. */
-.wall {
+/* About's awards (`Awards.tsx`), on the desk's own pixel (`--px`).
+   Everything's put where `layouts/` says, in art pixels from its view's top
+   left. A view's made as big as fits what it's in: `--across` and `--down`,
+   the room it has. It's only made so small to fit down it, and then goes on
+   past the bottom instead, or its words would be too small to read. */
+.scene {
   --px: 3px;
-  --cols: 7;
   position: relative;
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  row-gap: 2.5rem;
+  flex: none;
+  width: calc(var(--w) * var(--px));
+  height: calc(var(--h) * var(--px));
+  margin-inline: auto;
+  /* (a length over another, as a number) */
+  zoom: min(
+    1.3,
+    tan(atan2(var(--across, 100cqw - 3rem), calc(var(--w) * 3px))),
+    max(var(--least, 0.86), tan(atan2(var(--down), calc(var(--h) * 3px))))
+  );
 }
 
-.wall-award {
+.scene-thing {
+  position: absolute;
+  overflow: visible;
+}
+
+/* ── the awards ── */
+
+.scene-award {
   --lit: 0;
-  --start: 0;
-  --end: 0;
-  --award-pad: 0.25rem;
-  position: relative;
+  position: absolute;
+  top: calc(var(--y) * var(--px));
+  left: calc((var(--x) - var(--wide) / 2) * var(--px));
   display: flex;
-  grid-column: span 2;
   flex-direction: column;
   align-items: center;
-  min-width: 0;
-  padding-inline: var(--award-pad);
+  width: calc(var(--wide) * var(--px));
 }
 
-.wall-award[data-lit] {
+.scene-award[data-lit] {
   --lit: 1;
   z-index: 1;
 }
 
 /* its move goes on past its own edges */
-.wall .award-art {
+.scene .award-art {
   overflow: visible;
 }
 
-.wall .award-rank {
+.scene .award-label {
+  margin-top: calc(var(--under) * var(--px));
+}
+
+.scene .award-rank {
   color: color-mix(in srgb, var(--glow-pale) calc(var(--lit) * 100%), var(--glow));
 }
 
-/* (standing on one of the court's own lines, which is under it) */
-.wall-court .award-label {
-  margin-top: 1.1rem;
+/* (its small print's a little bigger than on the shelves, as all of it's
+   often shrunk) */
+.scene .award-label .font-mono {
+  font-size: 13.5px;
+  line-height: 1.25;
+  letter-spacing: 0;
+  color: rgb(255 255 255 / 0.66);
 }
 
-.wall-story {
-  position: relative;
-  grid-column: 1 / -1;
-  justify-self: center;
-}
+/* ── the gear, and what's further in ── */
 
-/* words kept inside a shape (`ShapedText.tsx`) */
-.shaped-side {
-  width: 50%;
-  height: 100%;
-}
-
-.shaped p {
-  font-family: var(--font-jetbrains), monospace;
-  font-size: 15px;
-  line-height: 24px;
-  text-align: center;
-}
-
-/* ── the ball ── */
-
-.wall .small-ball {
-  width: calc(13 * var(--px));
-  height: calc(11 * var(--px));
-}
-
-.wall-flyer {
+/* (its move goes on past its own edges) */
+.scene-gear {
   position: absolute;
-  top: 0;
-  left: 0;
-  z-index: 3;
-  visibility: hidden;
-  pointer-events: none;
+  overflow: visible;
 }
 
-.serve {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.5rem;
-  cursor: pointer;
+.scene-gear[data-lit] {
+  z-index: 1;
 }
 
-/* (the film's own hint goes as the film does: `passage.css`) */
-.passage .serve .film-hint {
-  opacity: 1;
+.scene-cast {
+  fill: rgb(0 0 0 / 0.45);
+  transform: translate(2px, 2px);
 }
 
-.serve:hover .film-hint,
-.serve:focus-visible .film-hint {
-  color: var(--glow-pale);
-}
-
-.serve-ball {
-  display: block;
-}
-
-/* ── the giant ball ── */
-
-.story-ball {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1.25rem;
-}
-
-.story-ball .shaped {
-  color: var(--screen-deep);
-  font-weight: 600;
-}
-
-/* it gives, and springs back */
-@keyframes story-ball-hit {
-  0%,
-  100% {
-    transform: none;
-  }
-  25% {
-    transform: scale(1.03, 0.95);
-  }
-  60% {
-    transform: scale(0.985, 1.02);
-  }
-}
-
-.story-ball-hit {
-  transform-origin: 50% 100%;
-  animation: story-ball-hit 260ms ease-out;
-}
-
-/* ── the racket ── */
-
-.story-racket .shaped {
-  color: rgb(255 255 255 / 0.9);
-}
-
-.story-racket .shaped p {
-  font-size: 16px;
-  line-height: 26px;
-}
-
-/* the shelf's twelfth place, where the ball waits */
-.wall-spare {
-  --start: 0;
-  --end: 1;
-  --award-pad: 0.25rem;
-  display: flex;
-  grid-column: span 2;
-  flex-direction: column;
-  align-items: center;
-  order: 1;
-  padding-inline: var(--award-pad);
-}
-
-.wall-spare-room {
-  display: flex;
-  align-items: flex-end;
-  height: calc(66 * var(--px));
-}
-
-.wall-spare .serve {
-  flex-direction: column-reverse;
-}
-
-/* ── the court ── */
-
-.story-court {
-  width: calc(480 * var(--px));
-  max-width: none;
-  height: calc(140 * var(--px));
-  margin-inline: -50rem;
-}
-
-.story-court-art {
+.story {
   position: absolute;
-  top: 0;
-  left: 0;
-}
-
-.story-court .shaped {
+  inset: 0;
+  /* (JetBrains Mono's letters are 0.6em wide) */
+  font: 500 calc(var(--letter) * var(--px) / 0.6) / calc(var(--leading) * var(--px)) var(--font-jetbrains), monospace;
+  font-variant-ligatures: none;
   color: rgb(255 255 255 / 0.92);
 }
 
-.story-court .shaped p {
-  font-size: 17px;
-  line-height: 28px;
-  text-align: left;
+.story-line {
+  position: absolute;
+  white-space: nowrap;
 }
 
-.story-court-serve {
-  position: absolute;
-  top: calc(12 * var(--px));
-  left: 50%;
-  flex-direction: row;
-  translate: -50%;
+/* gone over in highlighter */
+.story mark {
+  margin-inline: -0.15em;
+  padding: 0.12em 0.15em;
+  color: var(--neon-core);
+  background: color-mix(in srgb, var(--glow) 34%, transparent);
 }
 
-/* ── its path ── */
+/* ── my week ── */
 
-.wall-trail {
+.week {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
+  font-family: var(--font-vt323), monospace;
+  line-height: 1;
+}
+
+.week-title,
+.planner-title {
+  position: absolute;
+  left: 0;
+  font: 400 calc(11 * var(--px)) / 1 var(--font-vt323), monospace;
+  text-transform: uppercase;
+  color: var(--glow);
+}
+
+.week-title {
+  bottom: calc(100% + 4 * var(--px));
+}
+
+.week-day,
+.week-hour {
+  position: absolute;
+  color: rgb(255 255 255 / 0.66);
+}
+
+.week-day {
+  top: calc(2 * var(--px));
+  font-size: calc(7.4 * var(--px));
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.week-hour {
+  left: 0;
+  width: calc(10 * var(--px));
+  font-size: calc(6.6 * var(--px));
+  text-align: right;
+  translate: 0 -50%;
+}
+
+.week-slot {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.week-slot .scene-thing {
+  top: 0;
+  left: 0;
+}
+
+.week-what {
+  position: relative;
+  font-size: calc(7.4 * var(--px));
+  color: rgb(255 255 255 / 0.92);
+}
+
+.week-slot[data-tennis]:is([data-pen="marker"] *, :hover) .week-what {
+  color: #17171b;
+}
+
+/* hovered: gone over again, left to right, and when it is goes at the top */
+.week-over {
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 240ms steps(8);
+}
+
+.week-slot:hover .week-over {
+  clip-path: inset(0);
+}
+
+.week-when {
+  position: absolute;
+  top: calc(var(--back-y) - 14 * var(--px));
+  left: var(--back-x);
+  width: var(--full);
+  font-size: calc(9 * var(--px));
+  text-align: right;
+  color: var(--neon-core);
+  opacity: 0;
   pointer-events: none;
 }
 
-.wall-trail path {
-  fill: color-mix(in srgb, var(--glow-deep) 62%, #000);
+.week-slot:hover .week-when {
+  opacity: 1;
 }
 
-.story-part {
+/* ── further in, on a wall ── */
+
+.gear-wall {
+  isolation: isolate;
+}
+
+.gear-slats {
+  z-index: -1;
+}
+
+.gear-note {
+  position: absolute;
+  transition: translate 160ms steps(2);
+}
+
+.gear-note .scene-cast {
+  transition: transform 160ms steps(2);
+}
+
+/* lifted off it */
+.gear-note:hover {
+  translate: calc(-1 * var(--px)) calc(-2 * var(--px));
+}
+
+.gear-note:hover .scene-cast {
+  transform: translate(4px, 5px);
+}
+
+/* ── further in, a planner ── */
+
+.planner {
+  --px: 3px;
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-self: stretch;
+  width: 100%;
+  min-height: var(--window, 100svh);
+  /* its cover, past its pages all round */
+  padding: calc(5 * var(--px));
+  background: var(--k);
+  box-shadow: inset 0 0 0 var(--px) var(--b), inset 0 0 0 calc(2 * var(--px)) var(--e);
+}
+
+.planner-page {
+  --across: calc(50cqw - 15px - 5.5rem);
+  --down: calc(var(--window, 100svh) - 7.5rem);
   position: relative;
   display: flex;
-  grid-column: span 2;
-  flex-direction: column;
   align-items: center;
-  padding-inline: 0.75rem;
-  text-align: center;
+  overflow: clip;
+  background: var(--e);
+  /* the light along its edges */
+  box-shadow: inset 0 var(--px) 0 var(--b);
 }
 
-.story-part-room {
+.planner-page[data-side="left"] {
+  border-left: var(--px) solid var(--m);
+  /* the pages under it, and the fold */
+  outline: var(--px) solid var(--c);
+  padding-right: 3rem;
+}
+
+.planner-page[data-side="right"] {
+  border-right: var(--px) solid var(--b);
+  outline: var(--px) solid var(--c);
+  padding-left: 3rem;
+}
+
+.planner-page::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  width: calc(14 * var(--px));
+  background: linear-gradient(90deg, var(--k) 0 50%, rgb(23 23 27 / 0.5) 50%);
+}
+
+.planner-page[data-side="left"]::after {
+  right: 0;
+  scale: -1 1;
+}
+
+.planner-page[data-side="right"]::after {
+  left: 0;
+}
+
+.planner-rings {
+  position: absolute;
+  inset-block: calc(8 * var(--px));
+  left: calc(50% - var(--ring-w) / 2 * var(--px));
+  width: calc(var(--ring-w) * var(--px));
+  background: var(--rings) top / calc(var(--ring-w) * var(--px)) calc(var(--ring-h) * var(--px)) space;
+  background-repeat: no-repeat space;
+  pointer-events: none;
+}
+
+.planner-title {
+  top: calc(4 * var(--px));
+}
+
+/* ── the trophy case ── */
+
+.passage-hall:has(> .awards) {
+  padding-block: 0;
+}
+
+.awards > h3 {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+  /* on its plate */
+  line-height: 78px;
+  pointer-events: none;
+}
+
+.case {
+  --px: 3px;
+  /* how deep the case's edges are: its top, its sides, its foot */
+  --top: 78px;
+  --side: 24px;
+  --foot: 24px;
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  background: #0b0b0d;
+}
+
+.case-front {
+  position: relative;
   display: flex;
-  align-items: flex-end;
-  height: calc(66 * var(--px));
+  flex-direction: column;
+  justify-content: center;
+  min-height: var(--window, 100svh);
+  padding: calc(var(--top) + 0.75rem) 0 calc(var(--foot) + 0.25rem);
 }
 
-.story-part-room .serve {
-  flex-direction: column-reverse;
+.case-half {
+  --down: calc((var(--window, 100svh) - 78px - 24px - 1rem) / 2);
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  /* (in a window much taller than it needs, the shelves stay together) */
+  max-height: 35rem;
 }
 
-/* the mark it leaves where it comes down */
-.story-part-ground {
-  width: calc(17 * var(--px));
-  height: calc(2 * var(--px));
-  background: var(--glow-deep);
+.case-frame {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border: solid var(--e);
+  border-width: var(--top) var(--side) var(--foot);
+  /* an edge that catches the light, all round the glass */
+  outline: 3px solid var(--k);
+  outline-offset: -3px;
+  transform-origin: 50% calc(100% - var(--window, 100svh) / 2);
 }
 
-.story-part p {
-  margin-top: 1.4rem;
-  font-family: var(--font-jetbrains), monospace;
-  font-size: 15px;
-  line-height: 23px;
-  color: rgb(255 255 255 / 0.9);
-  text-wrap: balance;
+.case-frame::before,
+.case-frame::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border: 3px solid;
+  border-color: var(--b) var(--m) var(--m) var(--b);
 }
 
-/* ── narrow: three to a shelf ── */
-
-@container (width < 72rem) {
-  .wall-award:nth-child(3n + 1) {
-    --start: 1;
-  }
-  .wall-award:is(:nth-child(3n), :last-child) {
-    --end: 1;
-  }
-  .wall-racket .wall-award:last-child {
-    --end: 0;
-  }
-  .wall-trail {
-    display: none;
-  }
-  /* just its far side, down to the net */
-  .wall-court .story-court {
-    height: calc(138 * var(--px));
-    overflow: hidden;
-  }
-  /* the story's parts in twos, over the awards */
-  .story-part {
-    grid-column: span 3;
-  }
-  .story-part-room {
-    height: calc(24 * var(--px));
-  }
+/* and a strip of light along under its top */
+.case-frame::after {
+  inset: 0 0 auto;
+  height: 3px;
+  border: 0;
+  background: var(--glow);
 }
 
-/* ── wide: each where its layout says ── */
-
-@container (min-width: 72rem) {
-  .wall {
-    grid-template-columns: repeat(120, minmax(0, 1fr));
-  }
-
-  .wall-award {
-    --start: var(--s);
-    --end: var(--e);
-  }
-
-  .wall-award,
-  .story-part {
-    grid-row: var(--row);
-    grid-column: var(--from) / span var(--span);
-  }
-
-  .story-ball {
-    grid-row: 1 / span 2;
-    align-self: center;
-  }
-
-  .story-racket {
-    grid-row: 1 / span 3;
-    align-self: start;
-  }
-
-  .wall-spare {
-    grid-row: 3;
-    grid-column: 102 / span 19;
-  }
-
-  .wall-court {
-    /* so the awards stand on its near lines (`courtArt.ts`) */
-    grid-template-rows: calc(143 * var(--px)) calc(118 * var(--px)) auto;
-    row-gap: 0;
-  }
-
-  .story-court {
-    grid-row: 1;
-    align-self: start;
-  }
-
-  .wall-path {
-    row-gap: 4.5rem;
-    padding-top: 3rem;
-  }
+.case-plate {
+  position: absolute;
+  bottom: calc(100% + 12px);
+  left: 50%;
+  translate: -50%;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .story-ball-hit {
-    animation: none;
-  }
+.case-door {
+  position: absolute;
+  top: var(--top);
+  bottom: var(--foot);
+  width: calc(50% - var(--side));
+  overflow: clip;
+  border: solid var(--c);
+  border-width: 3px 0;
+  pointer-events: none;
+}
+
+.case-door[data-door="left"] {
+  left: var(--side);
+  border-right-width: 6px;
+}
+
+.case-door[data-door="right"] {
+  right: var(--side);
+  border-left-width: 6px;
+}
+
+.case-gleam {
+  position: absolute;
+  top: 0;
+  left: calc(66% - 210 * var(--px));
+  opacity: 0.07;
+}
+
+.case-handle {
+  position: absolute;
+  top: calc(50% - 39px);
+}
+
+.case-door[data-door="left"] .case-handle {
+  right: 6px;
+}
+
+.case-door[data-door="right"] .case-handle {
+  left: 6px;
+}
+
+/* what's further in is under it, or with the way in there (`inside.ts`),
+   behind it, where the window is by then */
+.case-inside {
+  --down: calc(var(--window, 100svh) - 7rem);
+  --least: 0.7;
+  display: flex;
+  align-items: center;
+  padding-block: 4rem;
+}
+
+.case-inside[data-kind="planner"] {
+  padding-block: 0;
+}
+
+.passage[data-pinned] .case-inside {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: -1;
+  height: var(--window);
+  padding-block: 0;
+  opacity: 0;
+  pointer-events: none;
 }

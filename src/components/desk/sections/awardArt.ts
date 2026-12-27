@@ -5,7 +5,9 @@
  * `pixel/grid`). Each one's bottom row stands on the shelf.
  *
  * One letter of its own: `g`, what's engraved on a plate. It's the grey `c`
- * is, but goes darker than that in the light, to show on a gold plate.
+ * is, but goes darker than that in the light, to show on a gold plate. And
+ * capitals are the parts that can be coloured (a ribbon, a star, a plate),
+ * each the same shade as its small letter (`awards/ink.ts`).
  */
 
 import { Grid } from "../pixel/grid";
@@ -13,8 +15,11 @@ import type { AwardObject } from "@/lib/site";
 import { box, metal, oval, turned, without, type Inside } from "./awardShapes";
 import { TENNIS_ART } from "./tennisArt";
 
+/** the same shapes in the letters that can be coloured */
+export const coloured = (rows: readonly string[]) => rows.map((row) => row.toUpperCase());
+
 /** a five-pointed star */
-const STAR = [
+const STAR = coloured([
   "....a....",
   "...aam...",
   "...amm...",
@@ -24,10 +29,10 @@ const STAR = [
   "..ammmb..",
   ".aammmmb.",
   ".ab...bb.",
-];
+]);
 
 /** half a laurel wreath: its left side, the other mirrored from it */
-const LAUREL = [
+const LAUREL = coloured([
   "....a....",
   "...am....",
   ".a.mm....",
@@ -43,14 +48,13 @@ const LAUREL = [
   "..aamm.am",
   "...mmmmmb",
   ".....bbmm",
-];
+]);
 
 /* ── the cup ───────────────────────────────────────────────────────────────── */
 
-/** `star`: how high a star's jumped out of it, from down in its bowl */
-export function cup(star = 0, g = new Grid(49, 66)) {
+/** `star`: how high the star's jumped off its front, or none for no star */
+export function cup(star: number | null = 0, g = new Grid(49, 66)) {
   const cx = 24.5;
-  if (star > 0) g.put(20, 7 - star, STAR);
   // its handles, behind it
   for (const x of [9, 40]) g.shape(without(oval(x, 16, 9, 10), oval(x, 16, 6, 7)), "c");
   // the bowl, its foot, and the lip round its top
@@ -61,8 +65,8 @@ export function cup(star = 0, g = new Grid(49, 66)) {
   g.over(turned(cx, 34, 14, (r) => (r < 2 ? 5 : r < 4 ? 2 : r < 8 ? 4 : r < 10 ? 2 : 2 + (r - 9) * 1.5)), "c");
   // the plinth, its plate engraved
   g.over(box(13, 48, 23, 4), "e").over(box(9, 52, 31, 14), "e");
-  g.over(box(16, 56, 17, 6), "m", "a", "b").rect(19, 58, 11, 1, "g").rect(21, 60, 7, 1, "g");
-  return g;
+  g.over(box(16, 56, 17, 6), "M", "A", "B").rect(19, 58, 11, 1, "G").rect(21, 60, 7, 1, "G");
+  return star === null ? g : g.put(20, 12 - star, STAR);
 }
 
 /* ── the medal, hung on its stand ──────────────────────────────────────────── */
@@ -82,7 +86,7 @@ export function medal(swing = 0, g = new Grid(37, 66)) {
     const u = (i + 0.5 - cx - off(j)) * side - 8.5 * (1 - (j - 6) / 26);
     return u >= inner && u < outer;
   };
-  for (const side of [1, -1] as const) g.over(strap(side, -4, 4), "e").tint(strap(side, -4, 4), (i, j) => (strap(side, -1, 1)(i, j) ? "m" : undefined));
+  for (const side of [1, -1] as const) g.over(strap(side, -4, 4), "E", "A", "B").tint(strap(side, -4, 4), (i, j) => (strap(side, -1, 1)(i, j) ? "M" : undefined));
   g.over(box(4, 3, 29, 4), "c");
   // the medal
   const at = Math.round(swing);
@@ -105,9 +109,9 @@ export function plaque(leaves = LAUREL.length, bright = false, g = new Grid(39, 
   LAUREL.forEach((row, y) => {
     if (y >= LAUREL.length - leaves) g.put(9, 15 + y, [row]).put(21, 15 + y, [[...row].reverse().join("")]);
   });
-  g.rect(18, 29, 3, 1, "m").shape(oval(cx, 21.5, 3.3), bright ? "a" : "m");
+  g.rect(18, 29, 3, 1, "M").shape(oval(cx, 21.5, 3.3), bright ? "A" : "M", "A", "B");
   // the plate, engraved
-  g.over(box(9, 40, 21, 11), "m").rect(12, 43, 15, 1, "g").rect(12, 45, 15, 1, "g").rect(14, 47, 11, 1, "g");
+  g.over(box(9, 40, 21, 11), "M", "A", "B").rect(12, 43, 15, 1, "G").rect(12, 45, 15, 1, "G").rect(14, 47, 11, 1, "G");
   return g;
 }
 
@@ -121,11 +125,11 @@ export function certificate(lift = 0, hit = false, g = new Grid(41, 54)) {
   for (const [y, w] of [[21, 23], [24, 23], [27, 15]]) g.rect(9, y, w, 1, "b");
   g.rect(9, 41, 11, 1, "b");
   // the seal, over its two ribbon ends
-  g.put(25, 40, ["ab.ab", "ab.ab", "ab.ab", "ab.ab", "b...b"]);
+  g.put(25, 40, ["AB.AB", "AB.AB", "AB.AB", "AB.AB", "B...B"]);
   // (nearer than the paper while it's held up, so bigger)
   const near = lift > 4 ? 2 : lift > 0 ? 1 : 0;
-  g.over(oval(27.5, 36.5 - lift, 4.6 + near), "m").rect(26 - near, 35 - lift - near, 3 + near * 2, 3 + near * 2, "c");
-  if (hit) for (const [x, y] of [[20, 30], [34, 30], [18, 36], [36, 36], [20, 42], [34, 42]]) g.rect(x, y, 2, 1, "a");
+  g.over(oval(27.5, 36.5 - lift, 4.6 + near), "M", "A", "B").rect(26 - near, 35 - lift - near, 3 + near * 2, 3 + near * 2, "C");
+  if (hit) for (const [x, y] of [[20, 30], [34, 30], [18, 36], [36, 36], [20, 42], [34, 42]]) g.rect(x, y, 2, 1, "A");
   return g;
 }
 
@@ -139,7 +143,7 @@ export function rosette(turn = 0, g = new Grid(41, 66)) {
     const u = (i + 0.5 - cx) * side - 2 - (j - 30) * 0.24;
     return j >= 30 && u > -5 && u < 5 && j < 66 - Math.max(0, 5 - Math.abs(u) * 1.2);
   };
-  for (const side of [1, -1] as const) g.over(tail(side), "e");
+  for (const side of [1, -1] as const) g.over(tail(side), "E", "A", "B");
   // the frill, in pleats, its edge scalloped by them
   const PLEATS = 14;
   const at = (k: number, r: number) => [cx + r * Math.sin((k / PLEATS) * 2 * Math.PI), cy - r * Math.cos((k / PLEATS) * 2 * Math.PI)] as const;
@@ -149,7 +153,7 @@ export function rosette(turn = 0, g = new Grid(41, 66)) {
   g.over(frill, "e").tint(frill, (i, j) => (across(i, j) < 0.16 ? "k" : across(i, j) < 0.55 ? "c" : "e"));
   // the button in its middle, a glint on it
   g.over(oval(cx, cy, 11.6), "c").shape(oval(cx, cy, 8.6), "e", "b", "m");
-  g.over(oval(cx, cy, 5.6), "c").rect(18, 17, 3, 1, "m").rect(17, 18, 1, 3, "m");
+  g.over(oval(cx, cy, 5.6), "C", "A", "B").rect(18, 17, 3, 1, "M").rect(17, 18, 1, 3, "M");
   return g;
 }
 

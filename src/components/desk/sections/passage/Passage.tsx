@@ -3,7 +3,8 @@
 import { useEffect, useRef } from "react";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { ContactSheet, type FilmControls } from "../contactSheet";
-import { AwardsWall } from "../awards/AwardsWall";
+import { Awards } from "../awards/Awards";
+import { further } from "../awards/inside";
 import { burn } from "./burn";
 import { cup } from "./cup";
 import { curtain } from "./curtain";
@@ -28,6 +29,9 @@ import "./passage.css";
  * starts out exactly where it'd be without any of this, and is either held
  * where it is once the stage is pinned, or goes on up the page and out.
  *
+ * Where there's something further in, behind the awards, it's pinned a while
+ * longer once they've been scrolled through, to get to it (`awards/inside.ts`).
+ *
  * With reduced motion nothing's pinned: the awards follow the film. Either way
  * their room's the last thing on the page, and goes right to its end.
  */
@@ -41,7 +45,11 @@ const UNDER = 0.75;
 /** once it's this far through, a film that's held can't be hovered, clicked or
  *  tabbed to */
 const LET_GO = 0.03;
-/** px short of its end that it's done: on a screen that's scaled, the page can
+/** and from how far through the awards can be used: by then they're all there to
+ *  see, if not quite still */
+const LIVE = 0.8;
+/** px short of its end that it's done (and past the awards that going further
+ *  in begins): on a screen that's scaled, the page can
  *  stop scrolling a fraction of one before that */
 const NEAR_ENOUGH = 2;
 /** how many frames it goes on looking for once the page has stopped scrolling */
@@ -71,7 +79,7 @@ function whenIdle(work: IdleRequestCallback) {
 
 export function Passage({ active }: { active: boolean }) {
   const reduced = usePrefersReducedMotion();
-  const { way, room, awards: layout } = useChoice();
+  const { way, room, inside } = useChoice();
   const rootRef = useRef<HTMLDivElement>(null);
   const reelRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -80,8 +88,9 @@ export function Passage({ active }: { active: boolean }) {
   const hallRef = useRef<HTMLDivElement>(null);
   const layersRef = useRef<HTMLDivElement>(null);
   const controlsRef = useRef<FilmControls>(null);
-  // whether the awards have been got to: another way in keeps them there
-  const arrived = useRef(false);
+  // how far down the awards it is, once they've been got to: another way in
+  // keeps its place
+  const place = useRef<number | null>(null);
 
   // over whatever its ancestors leave empty under it (the desk's section view
   // only settles how much as it opens)
@@ -126,6 +135,9 @@ export function Passage({ active }: { active: boolean }) {
     let runway = 1;
     // how much taller than the window the awards are, scrolled through after
     let over = 0;
+    // and how far it scrolls after that, to what's further in
+    const beyond = further(hall);
+    let inward = 0;
     // how far down the stage the film is
     let down = 0;
     let box: Box | null = null;
@@ -172,13 +184,14 @@ export function Passage({ active }: { active: boolean }) {
       film.style.visibility = filmOn ? "" : "hidden";
       // unseen, but still there for a screen reader
       awards.style.opacity = awardsOn ? "" : "0";
-      awards.style.pointerEvents = p >= 1 ? "auto" : "";
+      awards.style.pointerEvents = awardsOn && p >= LIVE ? "auto" : "";
       hall.style.opacity = lit < 1 ? String(lit) : "";
       root.style.setProperty("--room", String(room));
       // promoted only while it moves, so it's drawn afresh, and sharp, once it stops
       hall.style.willChange = awardsOn && p < 1 ? "transform" : "";
       hall.style.transform = moved ?? (over && past > runway ? `translateY(${-Math.min(over, past - runway)}px)` : "");
-      arrived.current = p >= 1;
+      beyond?.play(share(past - runway - over, NEAR_ENOUGH, inward - NEAR_ENOUGH));
+      place.current = awardsOn && p >= LIVE ? Math.max(0, past - runway) : null;
       root.toggleAttribute("data-arrived", p >= 1);
     };
 
@@ -187,6 +200,7 @@ export function Passage({ active }: { active: boolean }) {
       const track = film.querySelector<HTMLElement>(".film-track");
       if (!reel || !track?.childElementCount || !scroller.clientHeight) return;
       const [w, h] = [stage.clientWidth, scroller.clientHeight];
+      root.style.setProperty("--window", `${h}px`);
       const natural = root.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop + down;
       const top = held ? (h - reel.offsetHeight) / 2 : h * UNDER - reel.offsetHeight;
       down = Math.max(0, Math.round(Math.min(top - reel.offsetTop, natural)));
@@ -194,7 +208,8 @@ export function Passage({ active }: { active: boolean }) {
       holder.style.height = stage.style.height = `${h}px`;
       stage.style.marginTop = `${-h}px`;
       over = Math.max(0, hall.offsetHeight - h);
-      root.style.height = `${h + runway + over}px`;
+      inward = beyond ? Math.round(h * beyond.screens) : 0;
+      root.style.height = `${h + runway + over + inward}px`;
       root.style.marginTop = `${-down}px`;
       film.style.top = `${down}px`;
       hall.style.transformOrigin = `50% ${h / 2}px`;
@@ -218,9 +233,12 @@ export function Passage({ active }: { active: boolean }) {
       draw();
     };
 
-    const stayed = arrived.current;
+    const stayed = place.current;
     measure();
-    if (stayed) scroller.scrollTo(0, scroller.scrollHeight);
+    if (stayed !== null) {
+      const start = scroller.scrollTop + root.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+      scroller.scrollTo({ top: Math.ceil(start + runway + stayed), behavior: "instant" });
+    }
 
     // it's drawn in the same frame the page moves in, or it'd trail behind the
     // film: whatever scrolls the page smoothly does it at the start of one
@@ -257,11 +275,12 @@ export function Passage({ active }: { active: boolean }) {
       ro.disconnect();
       mo.disconnect();
       player.remove();
+      beyond?.remove();
       delete root.dataset.pinned;
       delete root.dataset.arrived;
       film.inert = false;
       root.style.height = root.style.marginTop = "";
-      for (const name of ["--hint", "--room"]) root.style.removeProperty(name);
+      for (const name of ["--hint", "--room", "--window"]) root.style.removeProperty(name);
       for (const el of [holder, stage, film, awards, hall]) el.style.cssText = "";
     };
   }, [reduced, way]);
@@ -275,11 +294,11 @@ export function Passage({ active }: { active: boolean }) {
       </div>
       <div ref={stageRef} className="passage-stage">
         <div ref={layersRef} aria-hidden />
+        <PassageLab />
         <div ref={awardsRef} className="passage-awards">
           <div ref={hallRef} className="passage-hall">
             <Room kind={room} />
-            <AwardsWall key={layout} layout={layout} active={active} firstIndex={3} />
-            <PassageLab />
+            <Awards inside={inside} firstIndex={3} />
           </div>
         </div>
       </div>

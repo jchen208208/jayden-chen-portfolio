@@ -1001,16 +1001,17 @@ export const AWARDS: Award[] = [
   },
 ];
 
-/** tennis's awards, and how that came about, in four parts that also read as
- *  one */
+/** tennis's awards, and how that came about, with the parts of it to stress
+ *  (word for word as they are in it) */
 // TODO — user: the story in your own words
-export const TENNIS: { story: readonly [string, string, string, string]; awards: Award[] } = {
+export const TENNIS: { story: readonly string[]; stressed: readonly string[]; awards: Award[] } = {
   story: [
     "I only picked up tennis when COVID shut basketball down, so everyone I played had years on me.",
     "Just practising more wasn't going to close that gap.",
     "So I worked out exactly what was costing me matches, fixed it, and went looking for the next thing, all while keeping up with school.",
     "A few years later I was top 3 in the province, and it's still how I learn everything.",
   ],
+  stressed: ["COVID shut basketball down", "top 3 in the province"],
   awards: [
     { rank: "Champion", title: "BC Junior Provincials", org: "U16 & U18", date: "2025", object: "cups" },
     { rank: "Champion", title: "Junior Stanley Park Open", org: "Doubles", date: "2025", object: "glass" },
@@ -1020,6 +1021,22 @@ export const TENNIS: { story: readonly [string, string, string, string]; awards:
     { rank: "30+", title: "Tournament wins", object: "haul" },
   ],
 };
+
+/** a stretch of my week: which day (Monday's 0), its hours, and what it is */
+export type Slot = { day: number; from: number; to: number; what: string; tennis?: boolean };
+
+// TODO — user: these are made up, to see how the week looks. The real days,
+// hours and what each one is are still to come
+export const SCHEDULE: readonly Slot[] = [
+  ...[0, 1, 2, 3, 4].flatMap((day): Slot[] => [{ day, from: 9, to: 12, what: "Class" }, { day, from: 13, to: 15.5, what: "Class" }]),
+  ...[0, 2, 4].map((day): Slot => ({ day, from: 17, to: 19.5, what: "Tennis", tennis: true })),
+  ...[1, 3].map((day): Slot => ({ day, from: 16.5, to: 18, what: "Gym" })),
+  ...[0, 1, 2, 3].map((day): Slot => ({ day, from: 20.5, to: 22, what: "Study" })),
+  { day: 5, from: 9, to: 13, what: "Tennis", tennis: true },
+  { day: 5, from: 15, to: 18, what: "Study" },
+  { day: 6, from: 10, to: 12.5, what: "Tennis", tennis: true },
+  { day: 6, from: 14, to: 19, what: "Study" },
+];
 
 export const SOCIALS = [
   { label: "GitHub", href: PROFILE.github },

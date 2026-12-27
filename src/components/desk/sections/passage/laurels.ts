@@ -9,7 +9,8 @@ import { IN_FRONT, addArt, clamp, drift, easeInOut, notches, placeIn, share, typ
  * once the wreath's out of the way.
  *
  * The title's the section's own, carried in the wreath from the start: it
- * goes up at the page's own speed and stops where it belongs, over the shelf.
+ * goes up at the page's own speed and into its place on the shelf while that's
+ * still far off, and comes the rest of the way with it.
  */
 
 /** the wreath's radius, as a share of the window's height or its width */
@@ -19,6 +20,7 @@ const BEYOND = 300;
 
 /** the stretch of the way (0 to 1) each part takes */
 const FLY = [0.04, 1] as const;
+const NAMED = [0, 0.45] as const;
 const LIGHT = [0.28, 0.76] as const;
 const LATER = [0.6, 0.88] as const;
 const ROOM = [0.6, 0.9] as const;
@@ -74,17 +76,20 @@ export const laurels: Way = {
         const flown = share(p, ...FLY);
         const off = AWAY * (1 - 0.35 * flown - 0.65 * easeInOut(flown));
         const y = drift(gone / box.px, stands.middle, h / 2, h * 0.4);
+        const size = BEYOND / (BEYOND + off);
         drawWreath(raster, { x: w / 2, y, off, unit: stands.unit }, greens);
         art.show();
 
-        const up = drift(gone, stands.word, stands.home, box.h * 0.4);
-        const settled = Math.abs(stands.word - stands.home) < 1 ? 1 : share(up, stands.word, stands.home);
-        title.style.transform = `translateY(${(up - stands.home).toFixed(1)}px) scale(${(stands.big + (1 - stands.big) * settled).toFixed(4)})`;
+        // where its place is, seen from here, and what's left of the way there
+        const place = (middle: number, near: number) => middle * box.px + (stands.home - box.h / 2) * near;
+        const left = 1 - easeInOut(share(p, ...NAMED));
+        const up = place(y, size) + (stands.word - place(stands.middle, BEYOND / (BEYOND + AWAY))) * left;
+        title.style.transform = `translateY(${(up - stands.home).toFixed(1)}px) scale(${(1 + (stands.big - 1) * left).toFixed(4)})`;
 
         // the shelf's straight ahead of the camera all along
         beyond.style.willChange = p > 0 ? "transform, opacity" : "";
         beyond.style.transformOrigin = `50% ${box.h / 2 - top}px`;
-        beyond.style.transform = `translateY(${((y - h / 2) * box.px).toFixed(1)}px) scale(${(BEYOND / (BEYOND + off)).toFixed(4)})`;
+        beyond.style.transform = `translateY(${((y - h / 2) * box.px).toFixed(1)}px) scale(${size.toFixed(4)})`;
         beyond.style.opacity = String(notches(share(p, ...LIGHT)));
         if (later) later.style.opacity = String(notches(share(p, ...LATER)));
         return { film: gone < box.reel.bottom, awards: true, room: notches(share(p, ...ROOM), 5) };

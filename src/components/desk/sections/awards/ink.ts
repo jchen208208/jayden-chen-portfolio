@@ -1,12 +1,12 @@
 /**
- * The awards' colours on the wall: the light's own shades all the time, deep
- * enough that eleven of them don't glare, and its brightest while one's
- * hovered or the ball's just hit it, which a slanted band of light brings in
- * (as `awardShine.ts` has it). No React in here, so Node can load it.
+ * The awards' colours on their shelves: silver, in the desk's greys, and what
+ * can be coloured on them (`awardArt.ts`'s capitals) in the light's. While
+ * one's hovered a slanted band of light crosses it, and what's coloured is
+ * brighter behind that (as `awardShine.ts` has it). No React in here, so Node
+ * can load it.
  */
 
 import { DESK_FILL } from "../../pixel/palette";
-import { GOLD } from "../awardShine";
 
 const deep = (much: number) => `color-mix(in srgb, var(--glow-deep) ${much}%, #000)`;
 
@@ -21,11 +21,12 @@ export const WALL_FILL: Record<string, string> = {
   r: deep(22),
 };
 
-/** each of the desk's greys as it is on the wall */
-const REST: Record<string, string> = { a: "x", m: "u", c: "y", b: "j", d: "j", e: "o", g: "p", k: "r" };
-/** and with the band of light right over it */
-const SHEEN: Record<string, string> = { a: "n", m: "n", c: "v", e: "w", g: "w", b: "w", d: "w", k: "x" };
-const LIT: Record<string, string> = { ...GOLD, d: "z" };
+/** what each letter is with no light on it (the rest are as they are) */
+const REST: Record<string, string> = { g: "c", A: "x", M: "u", C: "y", B: "j", E: "q", G: "p", K: "p" };
+/** with the band right over it: a shade up, for silver */
+const SHEEN: Record<string, string> = { a: "n", m: "a", b: "m", d: "b", c: "b", e: "c", k: "e", g: "b", A: "n", M: "n", C: "v", B: "w", E: "w", G: "z", K: "y" };
+/** and behind it */
+const LIT: Record<string, string> = { g: "c", A: "v", M: "w", C: "x", B: "y", E: "y", G: "q", K: "q" };
 
 /** how many steps the band takes to cross, and how wide it is, art pixels */
 export const STEPS = 14;
