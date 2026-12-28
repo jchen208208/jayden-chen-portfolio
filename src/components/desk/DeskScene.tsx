@@ -825,6 +825,10 @@ export default function DeskScene({
           <div
             ref={overlayRef}
             aria-hidden={!zoomed}
+            // Once it's closed it's still here, unseen, over the desk. No
+            // `pointer-events` of its own can keep the clicks off what's in
+            // it: parts of About turn theirs back on. `inert` does.
+            inert={!zoomed}
             role="dialog"
             aria-label={content ? SECTIONS[content].deskLabel : undefined}
             // the ground closes the view — unless the section has laid a
