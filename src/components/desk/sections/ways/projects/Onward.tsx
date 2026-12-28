@@ -1,16 +1,21 @@
 "use client";
 
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { PROJECTS, type Project } from "@/lib/site";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { Board, Row } from "../../scroll/Board";
 import { scrollerOf } from "../../scroll/scrolled";
-import { useArrival, useFullStop, useOnward } from "../onward";
+import { useArrival, useOnward } from "../onward";
 import { ONWARD, lab } from "./lab";
+import type { WayOn } from "./Stop";
+import { Across } from "./Across";
 import { FillUp } from "./FillUp";
-import { ZoomOut } from "./ZoomOut";
+import { Grows } from "./Grows";
+import { Under } from "./Under";
 import "../onward.css";
 import "./projects.css";
+
+const WAYS = { under: Under, grows: Grows, across: Across, fill: FillUp };
 
 /**
  * Development only: what's at the end of a project's page, that goes on into the
@@ -27,7 +32,7 @@ export function Onward({ slug }: { slug: string }) {
   if (!next) return <div ref={ref} />;
   return (
     <div ref={ref}>
-      {page !== "none" && <Going key={page} Way={page === "fill" ? FillUp : ZoomOut} now={PROJECTS[index - 1]} next={next} index={index} />}
+      {page !== "none" && <Going key={page} Way={WAYS[page]} now={PROJECTS[index - 1]} next={next} index={index} />}
       <Board>
         <Row label="The next project" options={ONWARD} on={page} onPick={(id) => lab.pick({ page: id as keyof typeof ONWARD })} />
       </Board>
@@ -48,12 +53,11 @@ function useNear(ref: RefObject<HTMLElement | null>) {
   return near;
 }
 
-function Going({ Way, now, next, index }: { Way: typeof ZoomOut; now: Project; next: Project; index: number }) {
+function Going({ Way, now, next, index }: { Way: (way: WayOn) => ReactNode; now: Project; next: Project; index: number }) {
   const reduced = usePrefersReducedMotion();
   const ref = useRef<HTMLDivElement>(null);
   const near = useNear(ref);
   const reach = useOnward(`/projects/${next.slug}`, ref);
-  useFullStop(ref);
   return (
     <div ref={ref}>
       <Way now={now} next={next} index={index} of={PROJECTS.length} near={near} reduced={reduced} reach={reach} />

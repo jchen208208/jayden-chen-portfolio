@@ -4,6 +4,16 @@
   margin-top: 6rem;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .onward {
+    min-height: 0 !important;
+  }
+
+  .onward-mark {
+    display: none !important;
+  }
+}
+
 /* ── what's there first, and doesn't move: which one's next ── */
 
 .onward-stop {
@@ -38,7 +48,8 @@
   outline: none;
 }
 
-.onward-name:hover {
+.onward-name:hover,
+a.onward-go-on:hover {
   color: var(--glow-pale);
 }
 
@@ -80,6 +91,26 @@
   gap: 1rem;
 }
 
+/* a phone, which has it all shrunk to a third */
+@media (max-aspect-ratio: 3/4) {
+  .onward-stop {
+    --px: 5px;
+  }
+
+  .onward-name {
+    font-size: 4.5rem;
+  }
+
+  .onward-where p,
+  .onward-go-on {
+    font-size: 3.25rem;
+  }
+
+  .onward-go-on {
+    bottom: 20vh;
+  }
+}
+
 /* ── the next page, just where it'll have everything ── */
 
 .onward-all {
@@ -95,12 +126,12 @@
 
 .onward-back,
 .onward-esc,
-.onward-page {
+.onward-top {
   position: absolute;
   z-index: 1;
 }
 
-.onward-page {
+.onward-top {
   display: flex;
   flex-direction: column;
   gap: 1.75rem;
@@ -108,56 +139,19 @@
   transform-origin: 0 0;
 }
 
-.onward-picture {
+.onward-picture,
+.onward-words {
   transform-origin: 0 0;
 }
 
-/* ── the grid, from further off ── */
-
-.onward-grid,
-.onward-mine,
-.onward-face {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 46rem;
-  transform-origin: 0 0;
-}
-
-.onward-grid-title {
-  position: absolute;
-  bottom: 100%;
-  left: 0;
-  width: 100%;
-  margin-bottom: 5.5rem;
-  font-size: 5.5rem;
-  line-height: 0.8;
-  text-align: center;
-  text-transform: uppercase;
-  opacity: var(--others);
-}
-
-.onward-grid li {
-  opacity: var(--others);
-}
-
-.onward-grid [data-card="mine"] {
-  opacity: var(--mine);
-}
-
-.onward-grid [data-card="next"] {
-  opacity: var(--next);
-}
-
-/* (these two are the bigger, sharper ones over it. And the next one's name is
-   its page's) */
-.onward-grid [data-card] .proj-link > .relative,
-.onward-grid [data-card="next"] .proj-title {
-  visibility: hidden;
+/* (each drawn just once, and moved about as it is. Not at the end, when the page
+   it's become has it drawn in the ordinary way) */
+[data-moving] :is(.onward-picture, .onward-words, .onward-mine, .onward-page, .onward-sheet, .onward-next, .onward-said) {
+  will-change: transform;
 }
 
 /* a window's light comes up and goes down */
-.onward :is(.onward-mine, .onward-page, .onward-face) .proj-window {
+.onward .onward-top .proj-window {
   background: linear-gradient(
     90deg,
     color-mix(in srgb, var(--proj-deep) var(--lit, 0%), var(--proj-frame)),
@@ -166,7 +160,7 @@
   );
 }
 
-.onward :is(.onward-mine, .onward-page, .onward-face) .proj-shade {
+.onward .onward-top .proj-shade {
   opacity: calc((1 - var(--light, 0)) * 0.25);
 }
 
@@ -174,25 +168,100 @@
   filter: none;
 }
 
-.onward :is(.onward-page, .onward-face) .proj-window {
-  translate: calc(var(--hop, 0) * -2%) calc(var(--hop, 0) * -2.5%);
-  rotate: calc(var(--hop, 0) * -5deg);
+.onward-top .proj-window {
   transition: none;
 }
 
-/* (its page has none) */
-.onward :is(.onward-page, .onward-face) .proj-file {
-  opacity: var(--file, 0);
+/* ── the page that's been read, lifted off the next one (`Under.tsx`) ── */
+
+.onward-dark {
+  position: absolute;
+  inset: 0;
+  background: #000;
 }
 
-/* its screen's as black as the page is till it's a window again */
-.onward-mine .proj-shot {
-  opacity: var(--shown);
+.onward-sheet {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: var(--paper);
+}
+
+/* its lower edge, that bends as it's lifted and catches the light */
+.onward-edge {
+  position: absolute;
+  top: calc(100% - 1px);
+  left: -4%;
+  width: 108%;
+  height: 11vh;
+  border-bottom: 2px solid #55555b;
+  border-radius: 0 0 50% 50% / 0 0 100% 100%;
+  background: linear-gradient(var(--paper), #1b1b1e);
+  transform: scaleY(0);
+  transform-origin: 50% 0;
+}
+
+.onward-shadow {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  width: 100%;
+  height: 30vh;
+  background: linear-gradient(rgb(0 0 0 / 0.9), rgb(0 0 0 / 0.55) 40%, transparent);
+}
+
+/* ── its picture small, with its name beside it (`Grows.tsx`), and the wall
+   they're all on (`Across.tsx`) ── */
+
+.onward-said {
+  position: absolute;
+  z-index: 2;
+  padding-bottom: 1.5rem;
+  font-size: clamp(3rem, min(6vw, 10vh), 5.25rem);
+  line-height: 0.8;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.onward-across .onward-said {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  margin-top: -4.25rem;
+  padding: 0;
+  font-size: 3.25rem;
+}
+
+.onward-across .onward-said .onward-go-on {
+  position: static;
+  rotate: -90deg;
+}
+
+/* all of it, to be clicked */
+.onward-spot {
+  position: absolute;
+  z-index: 3;
+  border-radius: 4px;
+  outline: none;
+}
+
+.onward-spot:focus-visible {
+  outline: 2px solid var(--glow);
+}
+
+.onward > .pinned-stage > .onward-go-on {
+  --px: 3px;
+  left: 50%;
+  translate: -50%;
+}
+
+.onward-said {
+  --px: 3px;
 }
 
 /* ── the name in empty letters, that fill up (`FillUp.tsx`) ── */
 
-.onward-fill .onward-page {
+:is(.onward-fill, .onward-under) .onward-page {
   --lit: 100%;
   --light: 1;
 }
@@ -267,4 +336,14 @@
 
 .onward-mark b {
   font-weight: 400;
+}
+
+@media (max-aspect-ratio: 3/4) {
+  .onward-fill .onward-heading {
+    font-size: 8rem;
+  }
+
+  .onward-mark {
+    font-size: 3.25rem;
+  }
 }

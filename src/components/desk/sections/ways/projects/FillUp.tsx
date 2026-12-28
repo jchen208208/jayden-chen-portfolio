@@ -4,6 +4,7 @@ import { useCallback, useMemo } from "react";
 import { easeInOut, share } from "../../passage/stage";
 import { Pinned, type Player } from "../../scroll/Pinned";
 import { scrollerOf } from "../../scroll/scrolled";
+import { goingOn, settle } from "../onward";
 import { NextPage, setOut } from "./NextPage";
 import { GoOn, NextLink, Place, type WayOn } from "./Stop";
 import { layOut, under } from "./filling";
@@ -73,39 +74,48 @@ export function FillUp({ next, index, of, near, reduced, reach }: WayOn) {
         many.textContent = `${Math.floor(f * 100)}%`;
       };
 
-      if (reduced || !near) return { size: lay, play: () => fill(reduced ? 1 : 0) };
+      if (reduced) return { size: lay, play: () => fill(1) };
+      const place = (w: number, h: number) => {
+        settle(stage, Math.round(h * (1 + SCREENS)));
+        lay(w, h);
+      };
+      if (!near) return { size: place, play: () => fill(0) };
       const [all, page] = [find(".onward-all"), find(".onward-next")];
 
+      const { again, ...going } = goingOn(stage, play);
       return {
+        ...going,
         size(w, h) {
-          lay(w, h);
+          place(w, h);
           page.style.transform = "";
           setOut(stage, scrollerOf(stage)!);
           page.style.transformOrigin = `50% ${h / 2}px`;
-        },
-        play(p) {
-          const gone = p * SCREENS;
-          fill(share(gone, FILL[0], FILL[1]));
-          const still = 1 - share(gone, SAID[0], SAID[1]);
-          for (const one of said) one.style.opacity = String(still);
-          // (not `inert`: the name may have the focus, and the arrow keys with it)
-          stop.style.pointerEvents = still < 1 ? "none" : "";
-
-          const open = easeInOut(share(gone, OPEN[0], OPEN[1]));
-          const apart = middle * open;
-          if (open > 0) {
-            left.style.clipPath = "inset(-20% 50% -20% -20%)";
-            right.style.clipPath = "inset(-20% -20% -20% 50%)";
-          }
-          left.style.transform = open > 0 ? `translateX(${(-apart).toFixed(1)}px)` : "";
-          right.style.transform = open > 0 ? `translateX(${apart.toFixed(1)}px)` : "";
-          left.style.visibility = right.style.visibility = open < 1 ? "" : "hidden";
-          all.style.visibility = open > 0 ? "visible" : "hidden";
-          all.style.clipPath = open < 1 ? `inset(0 ${(middle - Math.max(0, apart - GAP)).toFixed(1)}px)` : "";
-          page.style.transform = open < 1 ? `scale(${(FROM + (1 - FROM) * open).toFixed(5)})` : "";
-          reach(p);
+          again();
         },
       };
+
+      function play(p: number) {
+        const gone = p * SCREENS;
+        fill(share(gone, FILL[0], FILL[1]));
+        const still = 1 - share(gone, SAID[0], SAID[1]);
+        for (const one of said) one.style.opacity = String(still);
+        // (not `inert`: the name may have the focus, and the arrow keys with it)
+        stop.style.pointerEvents = still < 1 ? "none" : "";
+
+        const open = easeInOut(share(gone, OPEN[0], OPEN[1]));
+        const apart = middle * open;
+        if (open > 0) {
+          left.style.clipPath = "inset(-20% 50% -20% -20%)";
+          right.style.clipPath = "inset(-20% -20% -20% 50%)";
+        }
+        left.style.transform = open > 0 ? `translateX(${(-apart).toFixed(1)}px)` : "";
+        right.style.transform = open > 0 ? `translateX(${apart.toFixed(1)}px)` : "";
+        left.style.visibility = right.style.visibility = open < 1 ? "" : "hidden";
+        all.style.visibility = open > 0 ? "visible" : "hidden";
+        all.style.clipPath = open < 1 ? `inset(0 ${(middle - Math.max(0, apart - GAP)).toFixed(1)}px)` : "";
+        page.style.transform = open < 1 ? `scale(${(FROM + (1 - FROM) * open).toFixed(5)})` : "";
+        reach(p);
+      }
     },
     [reduced, near, words, reach],
   );
@@ -134,7 +144,7 @@ export function FillUp({ next, index, of, near, reduced, reach }: WayOn) {
           </span>
         </NextLink>
         <Place index={index} of={of} />
-        <GoOn reduced={reduced}>Keep scrolling to fill it up</GoOn>
+        <GoOn project={next} reduced={reduced}>Keep scrolling to fill it up</GoOn>
       </div>
     </Pinned>
   );

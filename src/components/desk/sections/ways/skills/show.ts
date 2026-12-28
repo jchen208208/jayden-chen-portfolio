@@ -18,11 +18,17 @@ export type Stage = {
   /** how big everything is: 1's a big window */
   scale: number;
   stickers: readonly Sticker[];
-  /** pictures of each */
+  /** the page's own, and pictures of each */
+  els: readonly HTMLElement[];
   cuts: readonly Cut[];
+  /** what they look like till they've been peeled off, if they've a choice */
+  look: Look;
   /** the groups' names' middles */
   names: readonly { x: number; y: number; w: number; h: number }[];
 };
+
+/** drawn in pixels, as the stickers round them are, or as they are on the page */
+export type Look = "pixels" | "logos";
 
 /** a corner that's come up and folded over: how much of the sticker has, 0 to 1,
  *  and which way that corner is from its middle, degrees round the sticker */
@@ -32,7 +38,23 @@ export type Curl = { by: number; corner: number };
  *  share of its own size, which of the others it's in front of (2's all of them),
  *  and how far off what's under it: 0's printed on it, 1 stuck to it and 2 as high
  *  up as they go */
-export type Spot = { x: number; y: number; turn: number; size: number; over: 0 | 1 | 2; lift: number; curl?: Curl };
+export type Spot = {
+  x: number;
+  y: number;
+  turn: number;
+  size: number;
+  over: 0 | 1 | 2;
+  lift: number;
+  curl?: Curl;
+  /** how much of it's still part of the picture of what they come on, 0 to 1,
+   *  and how much it still looks as it did there (`Show.there`) */
+  flat?: number;
+  before?: number;
+};
+
+/** what they look like where they start: one as it's stuck there, others lying
+ *  over its edges and all, and its middle on that, px; and by itself */
+export type There = { patch: HTMLCanvasElement; x: number; y: number; cut: Cut };
 
 export type Show = {
   /** ms, till what they come on has arrived: scrolling takes it on from there */
@@ -42,6 +64,8 @@ export type Show = {
   at(t: number): readonly (Spot | null)[];
   /** when each group's name comes up */
   named: readonly number[];
+  /** if they look any different there */
+  there?: readonly There[];
   /** what they come on, and how far that's moved, px */
   thing: { el: HTMLElement; at(t: number): { x: number; y: number } };
 };
@@ -79,8 +103,9 @@ export type Trip = { go: number; off: number; land: number; corner: number; high
 
 /** how much of it's folded over by the time it comes off */
 const FOLDED = 0.6;
-/** how much bigger it is at its nearest */
+/** how much bigger it is at its nearest, and nothing's ever bigger than this */
 const NEAREST = 1.2;
+export const BIGGEST = 1.5;
 
 /** as high as it can go from one height to another without going over the page's
  *  title, px */

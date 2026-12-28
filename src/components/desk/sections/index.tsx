@@ -48,7 +48,7 @@ export function SectionTitle({ id }: { id: SectionId }) {
  *  ground closing it as usual. */
 const BACKDROPS: Partial<Record<SectionId, { draw: () => ReactNode; coversGround: boolean }>> = {
   skills: { draw: () => <SkillsMat />, coversGround: true },
-  // (in development, one that follows the scroll can be tried)
+  // (in development, a role's own page can have a landscape)
   experience: { draw: () => (BackdropTrial ? <BackdropTrial /> : <Panorama />), coversGround: false },
 };
 

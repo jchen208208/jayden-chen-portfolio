@@ -3,7 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, type RefObject } from "react";
 import { goTo } from "../scroll/Pinned";
-import { onScrolled, scrollerOf } from "../scroll/scrolled";
+import { scrollerOf } from "../scroll/scrolled";
+import { glide } from "./glide";
 
 /** Development only: going on from one page to the next by scrolling past the
  *  end of it. */
@@ -103,55 +104,75 @@ export function useArrival(ref: RefObject<HTMLElement | null>) {
   }, [ref]);
 }
 
-/** how long it's stopped for, ms */
-const CATCH = 350;
+/** it's at rest once nothing's moved it for this long, ms, or it's been held for
+ *  as long as this */
+const [REST, LONGEST] = [90, 700];
+/** how much of the scroll it takes: it's as good as there before the very end */
+const TAKES = 0.94;
+/** how far back up the window it has to go before it's stopped at again */
+const AGAIN = 0.75;
 
-/** a full stop at the start of `.pinned` in `ref`: the first time the wheel
- *  carries the page there it's caught, for a moment, and so one hard flick can't
- *  go straight through. And the End key goes there, not past it */
-export function useFullStop(ref: RefObject<HTMLElement | null>) {
-  useEffect(() => {
-    const pinned = ref.current?.querySelector<HTMLElement>(".pinned");
-    const scroller = pinned && scrollerOf(pinned);
-    if (!pinned || !scroller) return;
-    let raf = 0;
-    let caught = false;
-    let wheeled = -Infinity;
-    /** how far past it the page is, px */
-    const past = () => scroller.getBoundingClientRect().top - pinned.getBoundingClientRect().top;
-    const onWheel = (e: WheelEvent) => {
-      if (e.deltaY > 0) wheeled = performance.now();
-    };
-    const keep = (until: number) => {
-      const over = past();
-      if (over > 0) scroller.scrollBy({ top: -over, behavior: "instant" });
-      raf = performance.now() < until ? requestAnimationFrame(() => keep(until)) : 0;
-    };
-    const stop = onScrolled(scroller, () => {
-      const over = past();
-      // (being put back can leave it a fraction of a px short)
-      if (over < -scroller.clientHeight / 4) caught = false;
-      if (over < 0 || caught) return;
-      caught = true;
-      // (nothing's moved yet that far in, so being put back isn't seen)
-      if (over < scroller.clientHeight / 2 && performance.now() - wheeled < 500) keep(performance.now() + CATCH);
-    });
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "End" || e.ctrlKey || e.metaKey || e.altKey || past() > -1) return;
-      e.preventDefault();
-      goTo(pinned, 0);
-    };
-    scroller.addEventListener("wheel", onWheel, { passive: true });
-    window.addEventListener("keydown", onKey);
-    return () => {
+/** draws the going on, 0 to 1, from the scroll through the pinned part `stage` is
+ *  in, and glides after it. It starts from a stop: what's left of the scroll that
+ *  got there is let run out first, and then all of the way on is still to come.
+ *  (The stage is pinned, so nothing's seen of the page being put back for that) */
+export function goingOn(stage: HTMLElement, draw: (p: number) => void) {
+  const pinned = stage.parentElement!;
+  const scroller = scrollerOf(stage)!;
+  const following = glide(draw);
+  let [here, at] = [false, 0];
+  let [raf, since, moved] = [0, 0, 0];
+  const wait = () => {
+    const now = performance.now();
+    if (now - moved < REST && now - since < LONGEST) {
+      raf = requestAnimationFrame(wait);
+      return;
+    }
+    raf = 0;
+    const over = scroller.getBoundingClientRect().top - pinned.getBoundingClientRect().top;
+    if (over > 0) scroller.scrollBy({ top: -over, behavior: "instant" });
+  };
+  const onWheel = () => {
+    moved = performance.now();
+  };
+  const onKey = (e: KeyboardEvent) => {
+    if (e.key !== "End" || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (scroller.getBoundingClientRect().top - pinned.getBoundingClientRect().top > -1) return;
+    e.preventDefault();
+    goTo(pinned, 0);
+  };
+  scroller.addEventListener("wheel", onWheel, { passive: true });
+  window.addEventListener("keydown", onKey);
+  return {
+    play(p: number, come: number) {
+      if (come < 1) {
+        if (come < AGAIN) here = false;
+        cancelAnimationFrame(raf);
+        raf = 0;
+        following.to(0);
+        return;
+      }
+      if (!here && !riding) {
+        since = moved = performance.now();
+        raf = requestAnimationFrame(wait);
+      }
+      here = true;
+      if (p !== at) moved = performance.now();
+      at = p;
+      if (!raf) following.to(Math.min(1, p / TAKES));
+    },
+    again: following.again,
+    remove() {
       cancelAnimationFrame(raf);
-      stop();
+      following.stop();
       scroller.removeEventListener("wheel", onWheel);
       window.removeEventListener("keydown", onKey);
-    };
-  }, [ref]);
+    },
+  };
 }
 
+/** it's going there by itself */
+let riding = false;
 /** ms to a window of it, going there by itself */
 const RIDE = 780;
 
@@ -166,7 +187,9 @@ export function ride(from: HTMLElement) {
   const began = performance.now();
   const ends = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
   let raf = 0;
+  riding = true;
   const stop = () => {
+    riding = false;
     cancelAnimationFrame(raf);
     ends.forEach((end) => window.removeEventListener(end, stop));
   };
@@ -189,11 +212,14 @@ export function placeAtTop(el: HTMLElement, stage: HTMLElement, scroller: HTMLEl
   return { x: at.left - on.left, y: at.top - view.top + scroller.scrollTop, w: at.width, h: at.height };
 }
 
-/** moves the pinned part that `stage` is in down to a whole px of the page, which
- *  is where the next page has everything: a fraction off, and its letters would
- *  look a little different */
-export function onWholePixel(stage: HTMLElement, scroller: HTMLElement) {
+/** gives the pinned part that `stage` is in its place on the page: `tall` px of it,
+ *  even while what's on the stage changes, so the scroll stays where it is; and
+ *  from a whole px down, which is where the next page has everything: a fraction
+ *  off, and its letters would look a little different */
+export function settle(stage: HTMLElement, tall: number) {
   const pinned = stage.parentElement!;
+  const scroller = scrollerOf(pinned)!;
+  pinned.style.minHeight = `${tall}px`;
   pinned.style.marginTop = "";
   const top = pinned.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop;
   pinned.style.marginTop = `${(parseFloat(getComputedStyle(pinned).marginTop) + Math.ceil(top) - top).toFixed(3)}px`;

@@ -1,5 +1,6 @@
 "use client";
 
+import type { StaticImageData } from "next/image";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import densityMap from "@/assets/experience/shanghai-density.png";
 
@@ -31,11 +32,11 @@ import densityMap from "@/assets/experience/shanghai-density.png";
  */
 
 /** px between dots */
-export const STEP = 4;
+const STEP = 4;
 /** a dot's radius, px */
-export const DOT = 0.95;
+const DOT = 0.95;
 /** how many brightness levels the dots share — each is one path, one fill */
-export const LEVELS = 8;
+const LEVELS = 8;
 
 const BAYER = [
   0, 32, 8, 40, 2, 34, 10, 42, 48, 16, 56, 24, 50, 18, 58, 26, 12, 44, 4, 36, 14, 46, 6, 38, 60,
@@ -43,10 +44,10 @@ const BAYER = [
   7, 39, 13, 45, 5, 37, 63, 31, 55, 23, 61, 29, 53, 21,
 ];
 
-export type Tones = { data: Uint8ClampedArray; w: number; h: number };
+type Tones = { data: Uint8ClampedArray; w: number; h: number };
 
 /** the map's grey values, one byte a pixel */
-export async function readTones(src: string): Promise<Tones> {
+async function readTones(src: string): Promise<Tones> {
   const img = new Image();
   img.src = src;
   await img.decode();
@@ -62,32 +63,6 @@ export async function readTones(src: string): Promise<Tones> {
   return { data, w: c.width, h: c.height };
 }
 
-/** where a map's dots go in a view of `w` by `h`: calls back with each, and how
- *  bright it is (0 to `LEVELS` - 1) */
-export function eachDot(tones: Tones, w: number, h: number, dot: (x: number, y: number, level: number) => void, taller = 1) {
-  // the map's own proportions: the full width, standing on the bottom edge.
-  // Nothing is ever cropped — a view too short for its full height squashes
-  // it a little instead, so the Pearl Tower keeps its spire.
-  const sx = w / tones.w;
-  const sy = Math.min(sx * taller, h / tones.h);
-  const top = h - tones.h * sy;
-  for (let j = 0; j * STEP < h; j++) {
-    const cy = j * STEP + STEP / 2;
-    const my = Math.floor((cy - top) / sy);
-    if (my < 0) continue;
-    const row = Math.min(tones.h - 1, my) * tones.w;
-    for (let i = 0; i * STEP < w; i++) {
-      const cx = i * STEP + STEP / 2;
-      const v = tones.data[row + Math.min(tones.w - 1, Math.floor(cx / sx))] / 255;
-      if (v <= (BAYER[(j % 8) * 8 + (i % 8)] + 0.5) / 64) continue;
-      dot(cx, cy, Math.min(LEVELS - 1, Math.floor(v * LEVELS)));
-    }
-  }
-}
-
-/** a faint dot where the map is thin, a full one where it's dense */
-export const brightness = (level: number) => 0.3 + 0.7 * ((level + 0.5) / LEVELS);
-
 function draw(canvas: HTMLCanvasElement, tones: Tones) {
   const w = canvas.clientWidth;
   const h = canvas.clientHeight;
@@ -100,21 +75,40 @@ function draw(canvas: HTMLCanvasElement, tones: Tones) {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, w, h);
 
+  // the map's own proportions: the full width, standing on the bottom edge.
+  // Nothing is ever cropped — a view too short for its full height squashes
+  // it a little instead, so the Pearl Tower keeps its spire.
+  const sx = w / tones.w;
+  const sy = Math.min(sx, h / tones.h);
+  const top = h - tones.h * sy;
+
   const paths = Array.from({ length: LEVELS }, () => new Path2D());
-  eachDot(tones, w, h, (cx, cy, level) => {
-    paths[level].moveTo(cx + DOT, cy);
-    paths[level].arc(cx, cy, DOT, 0, Math.PI * 2);
-  });
+  for (let j = 0; j * STEP < h; j++) {
+    const cy = j * STEP + STEP / 2;
+    const my = Math.floor((cy - top) / sy);
+    if (my < 0) continue;
+    const row = Math.min(tones.h - 1, my) * tones.w;
+    for (let i = 0; i * STEP < w; i++) {
+      const cx = i * STEP + STEP / 2;
+      const v = tones.data[row + Math.min(tones.w - 1, Math.floor(cx / sx))] / 255;
+      if (v <= (BAYER[(j % 8) * 8 + (i % 8)] + 0.5) / 64) continue;
+      const p = paths[Math.min(LEVELS - 1, Math.floor(v * LEVELS))];
+      p.moveTo(cx + DOT, cy);
+      p.arc(cx, cy, DOT, 0, Math.PI * 2);
+    }
+  }
   ctx.fillStyle =
     getComputedStyle(document.documentElement).getPropertyValue("--glow").trim() || "#ffbe5c";
   paths.forEach((p, k) => {
-    ctx.globalAlpha = brightness(k);
+    // a faint dot where the map is thin, a full one where it's dense
+    ctx.globalAlpha = 0.3 + 0.7 * ((k + 0.5) / LEVELS);
     ctx.fill(p);
   });
   return true;
 }
 
-export function Panorama() {
+/** `map` is the skyline unless it's given another picture made the same way */
+export function Panorama({ map = densityMap }: { map?: StaticImageData }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const [drawn, setDrawn] = useState(false);
 
@@ -127,7 +121,7 @@ export function Panorama() {
     const redraw = () => {
       if (tones && draw(canvas, tones)) setDrawn(true);
     };
-    readTones(densityMap.src)
+    readTones(map.src)
       .then((t) => {
         if (gone) return;
         tones = t;
@@ -149,7 +143,7 @@ export function Panorama() {
       mo.disconnect();
       window.clearTimeout(timer);
     };
-  }, []);
+  }, [map]);
 
   return (
     <canvas
@@ -158,7 +152,7 @@ export function Panorama() {
       data-drawn={drawn || undefined}
       className="panorama"
       // the CSS sizes the canvas to the map's proportions
-      style={{ "--map-aspect": densityMap.width / densityMap.height } as CSSProperties}
+      style={{ "--map-aspect": map.width / map.height } as CSSProperties}
     />
   );
 }

@@ -13,5 +13,4 @@ export const AboutTrial = process.env.NODE_ENV === "development" ? dynamic(() =>
 export const ProjectPageTrial = process.env.NODE_ENV === "development" ? dynamic(() => import("./ways/projects/Onward").then((m) => m.Onward)) : null;
 export const SkillsTrial = process.env.NODE_ENV === "development" ? dynamic(() => import("./ways/skills/SkillsWays").then((m) => m.SkillsWays)) : null;
 export const BackdropTrial = process.env.NODE_ENV === "development" ? dynamic(() => import("./ways/experience/Backdrop").then((m) => m.Backdrop)) : null;
-export const ExperienceTrial = process.env.NODE_ENV === "development" ? dynamic(() => import("./ways/experience/ExperienceBoard").then((m) => m.ExperienceBoard)) : null;
 export const RolePageTrial = process.env.NODE_ENV === "development" ? dynamic(() => import("./ways/experience/RoleBackdrop").then((m) => m.RoleBackdrop)) : null;

@@ -1,5 +1,5 @@
 import type { Cut } from "./cuts";
-import type { Curl, Spot } from "./show";
+import { BIGGEST, type Curl, type Spot, type There } from "./show";
 
 /**
  * The stickers while they're on the move, painted on one canvas over the board
@@ -63,7 +63,6 @@ export function movingOn(layer: HTMLElement) {
   /** the corner that's folded over, seen from the back */
   const flap = (cut: Cut, spot: Spot, fold: Fold, reach: number) => {
     const { dx, dy, at, deep } = fold;
-    if (spare.width < reach * 2) spare.width = spare.height = reach * 2;
     own.setTransform(1, 0, 0, 1, 0, 0);
     own.clearRect(0, 0, reach * 2, reach * 2);
     own.save();
@@ -85,7 +84,8 @@ export function movingOn(layer: HTMLElement) {
     light.addColorStop(0.62, "#f1f1f3");
     light.addColorStop(1, "#cfcfd6");
     own.fillStyle = light;
-    own.fillRect(-FAR, -FAR, FAR * 2, FAR * 2);
+    const far = Math.hypot(cut.w, cut.h) / 2;
+    own.fillRect(-far, -far, far * 2, far * 2);
     own.restore();
     // and its shadow, on what's still flat
     const high = Math.min(1, deep / 26) * fine;
@@ -100,51 +100,76 @@ export function movingOn(layer: HTMLElement) {
     ctx.restore();
   };
 
-  const sticker = (cut: Cut, spot: Spot) => {
+  const sticker = (own: Cut, spot: Spot, there?: There) => {
+    const { flat = 0, before = 0 } = spot;
+    // (while it's changing from how it was there, that's drawn over how it is now)
+    const cut = there && before > 0.5 ? there.cut : own;
     const [x, y] = [spot.x * fine, spot.y * fine];
     const reach = Math.ceil((Math.hypot(cut.w, cut.h) / 2) * spot.size * fine);
     if (x + reach < 0 || x - reach > canvas.width || y - reach > canvas.height) return;
     const fold = spot.curl && spot.curl.by > 0.004 ? foldOf(cut, spot.curl) : null;
     const [stuck, high] = [Math.min(1, spot.lift), Math.max(0, spot.lift - 1)];
+    marked.push([x - reach - 14 * fine, y - reach - 14 * fine, (reach + 14 * fine) * 2, (reach + 24 * fine) * 2]);
+    if (there && flat) {
+      ctx.save();
+      upright(ctx, spot, x, y);
+      if (fold) keepTo(ctx, fold, -FAR, fold.at);
+      ctx.setTransform(1, 0, 0, 1, x - there.x, y - there.y);
+      ctx.drawImage(there.patch, 0, 0);
+      ctx.restore();
+      if (flat === 1) {
+        if (fold) flap(cut, spot, fold, reach);
+        return;
+      }
+    }
     ctx.save();
+    ctx.globalAlpha = 1 - flat;
     // its shadow far under it, falling straight down
     if (high) {
       upright(ctx, spot, x, y + 16 * high * fine);
-      ctx.globalAlpha = 0.6 * Math.min(1, high * 1.6);
+      ctx.globalAlpha = (1 - flat) * 0.6 * Math.min(1, high * 1.6);
       whole(ctx, cut.far, cut);
-      ctx.globalAlpha = 1;
+      ctx.globalAlpha = 1 - flat;
     }
     upright(ctx, spot, x, y);
     if (fold) keepTo(ctx, fold, -FAR, fold.at);
     // (and the one close under it, as the page has it)
     if (stuck) {
-      ctx.globalAlpha = 0.6 * stuck * (1 - Math.min(1, high) * 0.7);
+      ctx.globalAlpha = (1 - flat) * 0.6 * stuck * (1 - Math.min(1, high) * 0.7);
       ctx.drawImage(cut.near, -cut.w / 2, -cut.h / 2 + 3, cut.w, cut.h);
-      ctx.globalAlpha = 1;
+      ctx.globalAlpha = 1 - flat;
     }
-    whole(ctx, cut.front, cut);
+    if (there && before === 1) whole(ctx, there.cut.front, there.cut);
+    else {
+      whole(ctx, own.front, own);
+      if (there && before) {
+        ctx.globalAlpha = before;
+        whole(ctx, there.cut.front, there.cut);
+      }
+    }
     ctx.restore();
     if (fold) flap(cut, spot, fold, reach);
-    marked.push([x - reach - 14 * fine, y - reach - 14 * fine, (reach + 14 * fine) * 2, (reach + 24 * fine) * 2]);
   };
 
   return {
     canvas,
-    fit(w: number, h: number) {
+    fit(w: number, h: number, cuts: readonly Cut[]) {
       fine = Math.min(2, Math.max(1, window.devicePixelRatio));
       canvas.width = w * fine;
       canvas.height = h * fine;
+      // (room for the biggest, at its biggest)
+      spare.width = spare.height = Math.ceil(Math.max(...cuts.map((cut) => Math.hypot(cut.w, cut.h))) * BIGGEST * fine) + 2;
       canvas.style.width = `${w}px`;
       canvas.style.height = `${h}px`;
       marked = [];
     },
     /** `spots` has nothing where one's already where it goes */
-    draw(cuts: readonly Cut[], spots: readonly (Spot | null)[]) {
+    draw(cuts: readonly Cut[], spots: readonly (Spot | null)[], there?: readonly There[]) {
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       for (const spot of marked) ctx.clearRect(...spot);
       marked = [];
       // those furthest off the board go over the rest
-      for (const over of [0, 1, 2]) spots.forEach((spot, i) => spot && spot.over === over && sticker(cuts[i], spot));
+      for (const over of [0, 1, 2]) spots.forEach((spot, i) => spot && spot.over === over && sticker(cuts[i], spot, there?.[i]));
     },
   };
 }

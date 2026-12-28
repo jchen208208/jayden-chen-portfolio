@@ -43,13 +43,18 @@
   animation: none !important;
 }
 
-.skills-ways[data-way]:not([data-ready]) .sticker,
-.skills-ways .sticker[data-away] {
+.skills-ways[data-way]:not([data-ready]) .sticker {
   visibility: hidden;
 }
 
+/* (not quite see-through, so each has been drawn by the time it's needed) */
 .skills-ways[data-playing] .sticker {
   pointer-events: none;
+  will-change: opacity;
+}
+
+.skills-ways .sticker[data-away] {
+  opacity: 0.001;
 }
 
 .skills-ways[data-way] h3 {

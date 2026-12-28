@@ -71,7 +71,7 @@ export const sheet: SkillsWay = async (stage) => {
   const laid = laidOut(sizes, groups.flatMap((g) => all.filter((i) => stickers[i].group === g)), (i) => stickers[i].group === groups[2]);
   const [wide, tall] = [laid.w + EDGE * 2, laid.h + HEAD + FOOT];
   /** px on the page to one of those */
-  const k = Math.min(scale, (h * TALL) / tall, (w * 0.4) / wide);
+  const k = Math.min(scale * 1.15, (h * TALL) / tall, (w * 0.4) / wide);
   const [left, top] = [Math.round(w * MIDDLE - (wide * k) / 2), Math.round(h * DOWN - (tall * k) / 2)];
 
   // row by row, a group at a time

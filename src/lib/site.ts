@@ -1032,10 +1032,6 @@ export const photoOf = (slug: string) => {
 };
 
 export const KITCHEN = {
-  title: "KITCHEN",
-  line: "Away from the desk, I'm in the kitchen.",
-  /** left to right */
-  photos: ["pb-cookies", "pineapple-buns", "breakfast"],
   // TODO — user: made up. What's really on the list
   list: { title: "To buy", items: ["flour", "butter", "eggs", "peanut butter"] },
   // TODO — user: made up, all three of them. How you really make each

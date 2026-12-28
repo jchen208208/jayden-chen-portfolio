@@ -25,9 +25,13 @@ export type Cut = {
   edge: readonly number[];
 };
 
+/** how one's cut out: how big a gap's closed up, px, how soft its edge is before
+ *  it's cut, px, and where along that it is */
+type Cutting = { close: number; soft: number; slope: number; less: number };
 /** as `StickerCut` has them in the overlay */
-const [CLOSE, SOFT, SLOPE, LESS] = [16, 3.5, 22, 0.6];
-const MARGIN = CLOSE + 12;
+const AS_THE_PAGE: Cutting = { close: 16, soft: 3.5, slope: 22, less: 0.6 };
+/** (it's cut where the soft edge is faint, so that's kept in most detail) */
+const FAINT = 1020;
 
 const canvasOf = (w: number, h: number) => Object.assign(document.createElement("canvas"), { width: w, height: h });
 
@@ -60,9 +64,9 @@ function reached(a: Float32Array, w: number, h: number, r: number, across: boole
   return out;
 }
 
-function softened(a: Float32Array, w: number, h: number, across: boolean) {
-  const r = Math.ceil(SOFT * 3);
-  const weights = Array.from({ length: r * 2 + 1 }, (_, k) => Math.exp(-((k - r) ** 2) / (2 * SOFT ** 2)));
+function softened(a: Float32Array, w: number, h: number, soft: number, across: boolean) {
+  const r = Math.ceil(soft * 3);
+  const weights = Array.from({ length: r * 2 + 1 }, (_, k) => Math.exp(-((k - r) ** 2) / (2 * soft ** 2)));
   const all = weights.reduce((sum, v) => sum + v);
   const out = new Float32Array(a.length);
   const [long, wide, step, next] = across ? [w, h, 1, w] : [h, w, w, 1];
@@ -87,26 +91,49 @@ function shadowOf(shape: HTMLCanvasElement, w: number, h: number, soft: number) 
   return canvas;
 }
 
-export async function cutOf(sticker: HTMLElement): Promise<Cut> {
+/** a drawing in pixels, printed on one in place of its own: where it is on a
+ *  picture of them all, px, how big one of its pixels is, and how far its middle is
+ *  from the sticker's, px on the page */
+export type Drawing = { from: CanvasImageSource; x: number; w: number; h: number; dot: number; middle: readonly [number, number] };
+
+/** a sticker's own, as the page cuts it; or as it's cut some other way, with
+ *  something else printed on it */
+export async function cutOf(sticker: HTMLElement, { close, soft, slope, less } = AS_THE_PAGE, drawing?: Drawing): Promise<Cut> {
   const art = sticker.querySelector<HTMLElement>(".sticker-art")!;
   const pad = parseFloat(getComputedStyle(art).paddingLeft);
   const [iw, ih] = [art.offsetWidth - pad * 2, art.offsetHeight - pad * 2];
-  const print = await printOf(art.firstElementChild!, iw, ih);
   // a canvas's pixels to a px (they're a bit bigger on what they come on)
   const fine = Math.min(2, Math.max(1, window.devicePixelRatio)) * 1.2;
-  const [w, h] = [Math.ceil(iw + MARGIN * 2), Math.ceil(ih + MARGIN * 2)];
+  const margin = Math.ceil(close) + 12;
+  const [w, h] = [Math.ceil(iw + margin * 2), Math.ceil(ih + margin * 2)];
   const plain = canvasOf(w, h);
   const ctx = plain.getContext("2d", { willReadFrequently: true })!;
-  // (as big as it'll go in the space it has, in its middle)
-  const long = print.naturalWidth / print.naturalHeight || 1;
-  const [pw, ph] = long > iw / ih ? [iw, iw / long] : [ih * long, ih];
-  ctx.drawImage(print, (w - pw) / 2, (h - ph) / 2, pw, ph);
+  let printed: (c: CanvasRenderingContext2D) => void;
+  if (drawing) {
+    // (made much bigger first, so all its pixels come out the same size)
+    const { from, x, dot, middle } = drawing;
+    const big = canvasOf(drawing.w * 8, drawing.h * 8);
+    const sharp = big.getContext("2d")!;
+    sharp.imageSmoothingEnabled = false;
+    sharp.drawImage(from, x, 0, drawing.w, drawing.h, 0, 0, big.width, big.height);
+    const [pw, ph] = [drawing.w * dot, drawing.h * dot];
+    printed = (c) => c.drawImage(big, (w - pw) / 2 + middle[0], (h - ph) / 2 + middle[1], pw, ph);
+  } else {
+    const print = await printOf(art.firstElementChild!, iw, ih);
+    // (as big as it'll go in the space it has, in its middle)
+    const long = print.naturalWidth / print.naturalHeight || 1;
+    const [pw, ph] = long > iw / ih ? [iw, iw / long] : [ih * long, ih];
+    printed = (c) => c.drawImage(print, (w - pw) / 2, (h - ph) / 2, pw, ph);
+  }
+  ctx.imageSmoothingQuality = "high";
+  printed(ctx);
   const image = ctx.getImageData(0, 0, w, h);
   let a = new Float32Array(w * h).map((_, i) => image.data[i * 4 + 3] / 255);
-  for (const best of [Math.max, Math.min]) for (const across of [true, false]) a = reached(a, w, h, CLOSE, across, best);
-  for (const across of [true, false]) a = softened(a, w, h, across);
+  for (const best of [Math.max, Math.min]) for (const across of [true, false]) a = reached(a, w, h, Math.round(close), across, best);
+  for (const across of [true, false]) a = softened(a, w, h, soft, across);
   // made bigger while it's still soft, so its edge is smooth when it's cut
-  a.forEach((v, i) => image.data.set([255, 255, 255, Math.min(255, v * 1020)], i * 4));
+  image.data.fill(255);
+  a.forEach((v, i) => (image.data[i * 4 + 3] = Math.min(255, v * FAINT)));
   ctx.putImageData(image, 0, 0);
   const shape = canvasOf(Math.round(w * fine), Math.round(h * fine));
   const paper = shape.getContext("2d", { willReadFrequently: true })!;
@@ -116,9 +143,9 @@ export async function cutOf(sticker: HTMLElement): Promise<Cut> {
   const edge: number[] = [];
   const reach = { left: 0, right: 0, top: 0, bottom: 0 };
   const inside = (i: number) => cut.data[i * 4 + 3] > 127;
-  for (let i = 0; i < cut.width * cut.height; i++) {
-    const v = clamp((cut.data[i * 4 + 3] / 1020) * SLOPE - LESS, 0, 1) * 255;
-    cut.data.set([255, 255, 255, v], i * 4);
+  for (let i = 0; i < cut.data.length; i += 4) {
+    cut.data[i] = cut.data[i + 1] = cut.data[i + 2] = 255;
+    cut.data[i + 3] = clamp((cut.data[i + 3] / FAINT) * slope - less, 0, 1) * 255;
   }
   for (let y = 1; y < cut.height - 1; y++)
     for (let x = 1; x < cut.width - 1; x++) {
@@ -137,6 +164,6 @@ export async function cutOf(sticker: HTMLElement): Promise<Cut> {
   face.imageSmoothingQuality = "high";
   face.drawImage(shape, 0, 0);
   face.scale(front.width / w, front.height / h);
-  face.drawImage(print, (w - pw) / 2, (h - ph) / 2, pw, ph);
+  printed(face);
   return { shape, front, near: shadowOf(shape, w, h, 3), far: shadowOf(shape, w, h, 7), w, h, ...reach, edge };
 }

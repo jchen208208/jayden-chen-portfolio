@@ -152,7 +152,7 @@ export function RolePage({ slug }: { slug: string }) {
         </nav>
       </article>
       {/* on trial, and only in development */}
-      {RolePageTrial && <RolePageTrial index={index} />}
+      {RolePageTrial && <RolePageTrial />}
     </FocusFrame>
   );
 }

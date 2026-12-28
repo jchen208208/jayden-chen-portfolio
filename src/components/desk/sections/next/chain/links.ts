@@ -49,19 +49,6 @@ export type JoinParts = {
 export type JoinPlayer = { size?(w: number, h: number): void; play(q: number): void; remove?(): void };
 export type Join = { screens: number; begin(parts: JoinParts): JoinPlayer };
 
-/** the next one simply comes up over the last */
-export const fade: Join = {
-  screens: 0.8,
-  begin: ({ to }) => ({
-    play(q) {
-      to.style.opacity = q > 0 && q < 1 ? q.toFixed(3) : "";
-    },
-    remove() {
-      to.style.opacity = "";
-    },
-  }),
-};
-
 /** takes it to `p` of the way through the scene `from` is in */
 export function goTo(from: HTMLElement, p: number) {
   from.closest("[data-scene]")?.dispatchEvent(new CustomEvent("chain-go", { detail: p, bubbles: true }));
@@ -144,17 +131,25 @@ export class Links {
       }
       return;
     }
-    this.spans.forEach(({ id, from, to }, n) => {
+    const through = ({ from, to }: Span) => share(at, from, to);
+    const join = (span: Span) => {
+      const joined = this.joins.get(span.id);
+      if (!joined) return;
+      const p = through(span);
+      joined.el.style.visibility = p > 0 && p < 1 ? "visible" : "hidden";
+      if (joined.shown === String(p)) return;
+      joined.shown = String(p);
+      joined.player.play(p);
+    };
+    // The joins that aren't under way go first: what they undo in a scene mustn't
+    // be what the one that is under way does to it
+    const resting = (span: Span) => through(span) === 0 || through(span) === 1;
+    this.spans.filter(resting).forEach(join);
+    this.spans.forEach((span, n) => {
+      const { id } = span;
       const [before, after] = [this.spans[n - 1], this.spans[n + 1]];
-      const p = share(at, from, to);
-      const joined = this.joins.get(id);
-      if (joined) {
-        joined.el.style.visibility = p > 0 && p < 1 ? "visible" : "hidden";
-        if (joined.shown === String(p)) return;
-        joined.shown = String(p);
-        joined.player.play(p);
-        return;
-      }
+      const p = through(span);
+      if (!resting(span)) join(span);
       const scene = this.scenes.get(id);
       if (!scene) return;
       const [q, r] = [before ? share(at, before.from, before.to) : 1, after ? share(at, after.from, after.to) : 0];

@@ -6,7 +6,7 @@ const SPACE = 0.3;
 const LINE = 0.96;
 
 /** `at`: where each word goes, and `w` by `h` what they take up between them, ems */
-export type Layout = { size: number; w: number; h: number; at: { x: number; y: number }[] };
+type Layout = { size: number; w: number; h: number; at: { x: number; y: number }[] };
 
 /** every way of putting `words` on lines. (An arrow stays with what it points at) */
 function linesOf(words: string[]): number[][][] {

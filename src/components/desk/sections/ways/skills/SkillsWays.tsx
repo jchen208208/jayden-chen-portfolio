@@ -3,25 +3,28 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { Board, Row, remembered } from "../../scroll/Board";
+import { caughtUp } from "../glide";
 import { clamp } from "../../passage/stage";
 import { cutOf, type Cut } from "./cuts";
 import { lid } from "./lid";
 import { movingOn } from "./moving";
 import { sheet } from "./sheet";
-import type { Show, SkillsWay, Stage, Sticker } from "./show";
+import type { Look, Show, SkillsWay, Stage, Sticker } from "./show";
 import "./skills.css";
 
 /**
  * Development only: ways for the stickers to get to their places as Skills
  * opens. Each is worked out for the window it's in and written down (`Show`),
  * then played with pictures of the board's own stickers. Those never move: each
- * comes out of hiding where it always is, once it's got there. It plays by itself, a click cutting it short, or what they come
- * on arrives by itself and the rest goes as far as it's been scrolled.
+ * comes out of hiding where it always is, once it's got there. It plays by itself,
+ * a click cutting it short, or what they come on arrives by itself and the rest
+ * goes as far as it's been scrolled.
  */
 
 export const SKILLS_WAYS = { lid: "The laptop lid", sheet: "The sticker sheet", none: "As it is now" } as const;
+const LOOKS: Record<Look, string> = { pixels: "Pixel versions", logos: "Same logos, tucked in" };
 const PLAYED = { itself: "Plays by itself", scroll: "Follows your scroll" } as const;
-const lab = remembered("skills-lab-2", { way: SKILLS_WAYS, played: PLAYED });
+const lab = remembered("skills-lab-3", { way: SKILLS_WAYS, look: LOOKS, played: PLAYED });
 
 const WAYS: Partial<Record<keyof typeof SKILLS_WAYS, SkillsWay>> = { lid, sheet };
 
@@ -29,13 +32,11 @@ const WAYS: Partial<Record<keyof typeof SKILLS_WAYS, SkillsWay>> = { lid, sheet 
 const PAUSE = 250;
 /** scrolled through at this many px to a second of it */
 const PER_SECOND = 620;
-/** how fast it catches up with the scroll: this much of what's left, a ms */
-const CATCH_UP = 0.009;
 
 const groupsOf = (board: HTMLElement) => [...board.querySelectorAll<HTMLElement>("[role=group]")].filter((el) => el.querySelector(".sticker"));
 
 /** the board's own stickers, names and all, as they are at rest */
-function measure(board: HTMLElement): Omit<Stage, "cuts"> {
+function measure(board: HTMLElement): Omit<Stage, "cuts" | "els" | "look"> {
   const [w, h] = [document.documentElement.clientWidth, document.documentElement.clientHeight];
   const stickers: Sticker[] = [];
   const names: Stage["names"][number][] = [];
@@ -59,7 +60,7 @@ const breath = () => new Promise((then) => setTimeout(then));
 
 export function SkillsWays({ children }: { children: ReactNode }) {
   const reduced = usePrefersReducedMotion();
-  const { way, played } = lab.use();
+  const { way, look, played } = lab.use();
   const [again, setAgain] = useState(0);
   const rootRef = useRef<HTMLDivElement>(null);
   const underRef = useRef<HTMLDivElement>(null);
@@ -93,7 +94,7 @@ export function SkillsWays({ children }: { children: ReactNode }) {
       root.toggleAttribute("data-playing", !done);
       const spots = show.at(at);
       stickers.forEach((el, i) => el.toggleAttribute("data-away", !!spots[i]));
-      moving.draw(stage.cuts, spots);
+      moving.draw(stage.cuts, spots, show.there);
       const { el, at: moved } = show.thing;
       const { x, y } = moved(at);
       el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
@@ -108,7 +109,7 @@ export function SkillsWays({ children }: { children: ReactNode }) {
       last = now;
       if (played === "itself" || at < show.opens) at = Math.min(played === "itself" ? to : show.opens, at + gap);
       else {
-        at += (to - at) * (1 - Math.exp(-gap * CATCH_UP));
+        at += (to - at) * caughtUp(gap);
         if (Math.abs(to - at) < 1) at = to;
       }
       draw();
@@ -142,14 +143,15 @@ export function SkillsWays({ children }: { children: ReactNode }) {
         await breath();
         if (stale()) return;
       }
-      const made = await run({ ...next, cuts });
+      const ready = { ...next, els: stickers, cuts, look };
+      const made = await run(ready);
       if (stale()) return;
       const share = show ? at / show.lasts : 0;
       const ended = show && to >= show.lasts;
-      stage = { ...next, cuts };
+      stage = ready;
       show = made;
       under.replaceChildren(made.thing.el);
-      moving.fit(next.w, next.h);
+      moving.fit(next.w, next.h, cuts);
       at = share * made.lasts;
       if (to) to = ended ? made.lasts : played === "itself" ? made.lasts : Math.max(at, made.opens);
       root.dataset.ready = "";
@@ -171,7 +173,8 @@ export function SkillsWays({ children }: { children: ReactNode }) {
       if (now === size || !root.clientHeight) return;
       size = now;
       window.clearTimeout(settle);
-      settle = window.setTimeout(prepare, 60);
+      // (and if anything it needs won't load, it's just the board)
+      settle = window.setTimeout(() => prepare().catch(() => delete root.dataset.way), 60);
     });
     ro.observe(root);
 
@@ -223,16 +226,17 @@ export function SkillsWays({ children }: { children: ReactNode }) {
       delete root.dataset.ready;
       root.removeAttribute("data-playing");
     };
-  }, [run, way, played, again]);
+  }, [run, way, look, played, again]);
 
   return (
     // (another way, and any that's been moved goes back)
-    <div key={`${way} ${played} ${again}`} ref={rootRef} className="skills-ways">
+    <div key={`${way} ${look} ${played} ${again}`} ref={rootRef} className="skills-ways">
       <div ref={underRef} aria-hidden className="skills-layer" />
       {children}
       <div ref={overRef} aria-hidden className="skills-layer skills-moving" />
       <Board again={run && (() => setAgain((n) => n + 1))}>
         <Row label="The stickers" options={lab.options.way} on={way} onPick={(id) => lab.pick({ way: id as keyof typeof SKILLS_WAYS })} />
+        {way === "lid" && run && <Row label="The skill stickers on it" options={lab.options.look} on={look} onPick={(id) => lab.pick({ look: id as Look })} />}
         {run && <Row label="How it plays" options={lab.options.played} on={played} onPick={(id) => lab.pick({ played: id as keyof typeof PLAYED })} />}
       </Board>
     </div>
