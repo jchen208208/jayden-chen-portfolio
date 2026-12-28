@@ -1,0 +1,48 @@
+/* What the kitchen, the places and the music at the end of About have in common. */
+
+.next-layer.passage-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  /* (seen when what it's in is) */
+  visibility: inherit;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+/* a photo, printed: a pixel's edge all round it */
+.next-print {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+}
+
+.next-photo {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border: 3px solid #9c9ca2;
+  outline: 3px solid #17171b;
+  background: #17171b;
+}
+
+.next-photo img {
+  filter: grayscale(1) brightness(0.8);
+  transition: filter 700ms ease-out;
+}
+
+[data-seen] .next-photo img,
+.next-photo[data-seen] img,
+.next-print:hover .next-photo img {
+  filter: none;
+}
+
+.next-print figcaption {
+  font-family: var(--font-vt323), monospace;
+  font-size: 1.6rem;
+  line-height: 1;
+  color: var(--glow);
+}

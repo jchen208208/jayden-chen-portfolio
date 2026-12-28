@@ -1,0 +1,169 @@
+/* The way from the end of a project's page to the next one (`NextProject.tsx`). */
+
+/* ── from one page to the next (`turn.ts`) ── */
+
+/* just the pages' pictures: what's done to them is up to each thing */
+[data-turning]::view-transition-group(*),
+[data-turning]::view-transition-old(*),
+[data-turning]::view-transition-new(*) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+[data-turning]::view-transition {
+  background: var(--color-paper);
+}
+
+/* the page that's left is on top, unless it's said otherwise */
+[data-turning]::view-transition-old(root) {
+  z-index: 1;
+}
+
+/* these stay where they are */
+[data-turning] .theme-bar {
+  view-transition-name: theme-bar;
+}
+
+[data-turning]::view-transition-old(theme-bar) {
+  display: none;
+}
+
+/* the page that's got to is lit from the start */
+[data-arriving] article > .proj-card .proj-window {
+  background: linear-gradient(90deg, var(--proj-deep), var(--glow) 45%, var(--neon-core));
+}
+
+[data-arriving] article > .proj-card .proj-shade {
+  opacity: 0;
+  transition: none;
+}
+
+[data-arriving] article > .proj-card .rotom-art {
+  filter: none;
+  transition: none;
+}
+
+/* (it'd hop as soon as it came up under the mouse) */
+@media (hover: hover) {
+  [data-arriving] article > .proj-card {
+    pointer-events: none;
+  }
+}
+
+/* ── what's at the end of the page ── */
+
+.next-project {
+  margin-top: calc(5rem + var(--down, 0px));
+}
+
+.next-link {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  color: #fff;
+  outline: none;
+}
+
+.next-link:focus-visible {
+  outline: 2px solid var(--glow);
+  outline-offset: 10px;
+}
+
+.next-words {
+  position: relative;
+  z-index: 1;
+  display: block;
+}
+
+/* (their pixels are the desk's, 3px, and 2px for the smaller) */
+.next-label {
+  display: block;
+  margin-bottom: 9px;
+  color: var(--glow);
+  font-size: calc(56px * 2 / 3);
+  line-height: 1;
+}
+
+/* it's never on more than two lines, that are about as long as each other */
+.next-name {
+  display: block;
+  max-width: 460px;
+  color: #ececf0;
+  font-size: var(--size, 56px);
+  line-height: 0.9643;
+  text-wrap: balance;
+}
+
+.next-word {
+  white-space: nowrap;
+}
+
+.next-name svg {
+  display: inline-block;
+  width: 0.4286em;
+  height: 0.3214em;
+  vertical-align: 0.1071em;
+  fill: currentColor;
+}
+
+/* with a mouse on it, the light goes along it */
+.next-word > * {
+  transition: color 160ms ease-out;
+}
+
+.next-link:is(:hover, :focus-visible) .next-word > * {
+  color: var(--glow);
+  transition-delay: calc(var(--n) * 14ms);
+}
+
+/* ── and its thing (`things/`) ── */
+
+/* on the window's foot: as tall as it is, right down to the page's end (which is as
+   far as it can be seen), and it comes in from there once that's been got to */
+.next-stage {
+  position: absolute;
+  bottom: 0;
+  overflow: clip;
+  pointer-events: none;
+}
+
+.next-stage canvas {
+  position: absolute;
+  max-width: none;
+  image-rendering: pixelated;
+  pointer-events: auto;
+  transition: transform 900ms cubic-bezier(0.2, 0.85, 0.25, 1);
+}
+
+.next-project[data-in="now"] canvas {
+  transition: none;
+}
+
+.next-project:not([data-in]) canvas {
+  transform: translateY(calc(100% + var(--up, 0px)));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .next-stage canvas,
+  .next-word > * {
+    transition: none !important;
+  }
+}
+
+/* what's over the window while a thing does its trick */
+.next-over {
+  position: fixed;
+  z-index: 65; /* over the page (z-60), and under the colours' bar (z-70), that stays */
+  max-width: none;
+  image-rendering: pixelated;
+  pointer-events: none;
+  view-transition-name: next-over;
+}
+
+[data-turning]::view-transition-old(next-over) {
+  display: none;
+}
+
+[data-turning]::view-transition-old(next-thing) {
+  display: none;
+}

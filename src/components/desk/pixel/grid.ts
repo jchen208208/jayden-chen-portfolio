@@ -1,21 +1,37 @@
-/** each grey a tone darker, as the desk's shadows fall */
-const DARKER: Record<string, string> = { a: "b", m: "b", b: "c", d: "e", c: "e", e: "k" };
+/** each grey a tone darker, as the desk's shadows fall (and the same for the
+ *  parts of an award that can be coloured: `awardArt.ts`) */
+const DARKER: Record<string, string> = { a: "b", m: "b", b: "c", d: "e", c: "e", e: "k", A: "B", M: "B", B: "C", C: "E", E: "K" };
 
 /**
  * Drawing the bigger props: a letter grid filled by shapes, each with the
  * desk's lighting — a pale rim along its top and left, a dimmer one along
  * its bottom and right (`palette`).
+ *
+ * It can have room to spare over its top and past its sides (`top`, `side`),
+ * for what moves out there: that's at negative y, and x under 0 or from `w`.
  */
 export class Grid {
   private cells: string[][];
   constructor(
     readonly w: number,
     readonly h: number,
+    readonly top = 0,
+    readonly side = 0,
   ) {
-    this.cells = Array.from({ length: h }, () => Array<string>(w).fill("."));
+    this.cells = Array.from({ length: h + top }, () => Array<string>(w + side * 2).fill("."));
+  }
+  private has(x: number, y: number) {
+    return x >= -this.side && y >= -this.top && x < this.w + this.side && y < this.h;
+  }
+  private get(x: number, y: number) {
+    return this.cells[y + this.top][x + this.side];
+  }
+  /** goes over every pixel, row by row */
+  private each(visit: (x: number, y: number) => void) {
+    for (let y = -this.top; y < this.h; y++) for (let x = -this.side; x < this.w + this.side; x++) visit(x, y);
   }
   set(x: number, y: number, l: string) {
-    if (x >= 0 && y >= 0 && x < this.w && y < this.h) this.cells[y][x] = l;
+    if (this.has(x, y)) this.cells[y + this.top][x + this.side] = l;
     return this;
   }
   rect(x: number, y: number, w: number, h: number, l: string) {
@@ -24,13 +40,12 @@ export class Grid {
   }
   /** a shape given by which pixels are in it, filled and rimmed */
   shape(inside: (x: number, y: number) => boolean, fill: string, lit = "a", dim = "b") {
-    const on = (x: number, y: number) => x >= 0 && y >= 0 && x < this.w && y < this.h && inside(x, y);
-    for (let y = 0; y < this.h; y++)
-      for (let x = 0; x < this.w; x++) {
-        if (!on(x, y)) continue;
-        const l = !on(x, y - 1) || !on(x - 1, y) ? lit : !on(x, y + 1) || !on(x + 1, y) ? dim : fill;
-        if (l !== ".") this.set(x, y, l);
-      }
+    const on = (x: number, y: number) => this.has(x, y) && inside(x, y);
+    this.each((x, y) => {
+      if (!on(x, y)) return;
+      const l = !on(x, y - 1) || !on(x - 1, y) ? lit : !on(x, y + 1) || !on(x + 1, y) ? dim : fill;
+      if (l !== ".") this.set(x, y, l);
+    });
     return this;
   }
   /** a box with its corners off by `cut` */
@@ -49,21 +64,20 @@ export class Grid {
   /** a shape that stands in front of what's drawn already: it casts a shadow on
    *  that, just right of itself and just below */
   over(inside: (x: number, y: number) => boolean, fill: string, lit = "a", dim = "b") {
-    for (let y = 0; y < this.h; y++)
-      for (let x = 0; x < this.w; x++)
-        if (!inside(x, y) && (inside(x - 1, y) || inside(x, y - 1))) this.set(x, y, DARKER[this.cells[y][x]] ?? this.cells[y][x]);
+    this.each((x, y) => {
+      if (!inside(x, y) && (inside(x - 1, y) || inside(x, y - 1))) this.set(x, y, DARKER[this.get(x, y)] ?? this.get(x, y));
+    });
     return this.shape(inside, fill, lit, dim);
   }
   /** a shape's inside, off its rims, in other letters: `letter` gives each
    *  pixel's, or nothing to leave it */
   tint(inside: (x: number, y: number) => boolean, letter: (x: number, y: number) => string | undefined) {
-    const on = (x: number, y: number) => x >= 0 && y >= 0 && x < this.w && y < this.h && inside(x, y);
-    for (let y = 0; y < this.h; y++)
-      for (let x = 0; x < this.w; x++) {
-        if (!on(x, y) || !on(x, y - 1) || !on(x - 1, y) || !on(x, y + 1) || !on(x + 1, y)) continue;
-        const l = letter(x, y);
-        if (l) this.set(x, y, l);
-      }
+    const on = (x: number, y: number) => this.has(x, y) && inside(x, y);
+    this.each((x, y) => {
+      if (!on(x, y) || !on(x, y - 1) || !on(x - 1, y) || !on(x, y + 1) || !on(x + 1, y)) return;
+      const l = letter(x, y);
+      if (l) this.set(x, y, l);
+    });
     return this;
   }
   /** rows of letters, as they are; `.` leaves what's there */
@@ -73,7 +87,9 @@ export class Grid {
   }
   /** emptied, to see through */
   clear(inside: (x: number, y: number) => boolean) {
-    for (let y = 0; y < this.h; y++) for (let x = 0; x < this.w; x++) if (inside(x, y)) this.cells[y][x] = ".";
+    this.each((x, y) => {
+      if (inside(x, y)) this.set(x, y, ".");
+    });
     return this;
   }
   rows(): readonly string[] {

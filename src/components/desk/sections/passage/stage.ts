@@ -1,9 +1,11 @@
 import { DESK_GREYS } from "../../pixel/palette";
 
 /**
- * What the way from the film into the awards is made with (`laurels.ts`): a
- * canvas drawn in art pixels, the desk's colours, and movement. Nothing moves
- * by itself: where the scroll is, is all there is to know.
+ * What the way from the film into the awards (`laurels.ts`) is made with, and
+ * what comes after them: layers drawn in art pixels, the desk's colours, and
+ * movement. `Passage` pins a stage to the window, and as the page scrolls on
+ * it asks for it to be drawn so far through (`Player.play`). Nothing runs by
+ * itself: where the scroll is, is all there is to know.
  */
 
 /** the stage's measurements, px */
@@ -14,46 +16,82 @@ export type Box = {
   px: number;
   /** how far the page scrolls from start to end */
   runway: number;
-  /** the film's bottom edge, as it starts */
-  edge: number;
+  /** the film's top and bottom edges, as it starts */
+  reel: { top: number; bottom: number };
 };
 
-/** art pixels, row by row, each one of the `Inks`: 0's see-through */
+/** which of the two can be seen */
+export type Showing = { film: boolean; awards: boolean };
+
+export type Player = {
+  /** gets it ready for a stage that measures `box`, in this light. That can
+   *  take a while, so it's done a bit at a time, from one `yield` to the next */
+  ready(box: Box, inks: Inks): Generator<void, void>;
+  /** draws it `p` of the way through, 0 to 1 */
+  play(p: number): Showing;
+  remove(): void;
+};
+
+/** the film's under everything and the awards are on layer 3: this is in front
+ *  of both */
+export const IN_FRONT = 4;
+
+/** art pixels, row by row, each a `packed` colour: 0's see-through */
 export type Raster = { w: number; h: number; pixels: Uint32Array };
 
-/** cuts a canvas to the stage, one of its pixels to an art pixel. Returns what
- *  to draw in, and how to show what's been drawn */
-export function cut(canvas: HTMLCanvasElement, { w, h, px }: Box) {
-  canvas.width = Math.ceil(w / px);
-  canvas.height = Math.ceil(h / px);
-  canvas.style.width = `${canvas.width * px}px`;
-  canvas.style.height = `${canvas.height * px}px`;
+/** a layer that's drawn in art pixels: one of the canvas's to each */
+export function addPixels(layers: HTMLElement, z: number) {
+  const canvas = document.createElement("canvas");
+  canvas.className = "passage-layer";
+  canvas.style.zIndex = String(z);
+  layers.append(canvas);
   const ctx = canvas.getContext("2d");
-  const image = new ImageData(canvas.width, canvas.height);
-  const raster: Raster = { w: canvas.width, h: canvas.height, pixels: new Uint32Array(image.data.buffer) };
-  return { raster, show: () => ctx?.putImageData(image, 0, 0) };
+  let image: ImageData | null = null;
+  return {
+    canvas,
+    /** cuts it to the stage's size, and hands over what to draw in */
+    fit({ w, h, px }: Box): Raster {
+      canvas.width = Math.ceil(w / px);
+      canvas.height = Math.ceil(h / px);
+      canvas.style.width = `${canvas.width * px}px`;
+      canvas.style.height = `${canvas.height * px}px`;
+      image = new ImageData(canvas.width, canvas.height);
+      return { w: canvas.width, h: canvas.height, pixels: new Uint32Array(image.data.buffer) };
+    },
+    show() {
+      if (image) ctx?.putImageData(image, 0, 0);
+    },
+  };
 }
 
 /* ── colours, for a canvas: it can't read CSS's ────────────────────────────── */
 
-/** a colour for each of the letters in `pixel/palette.ts`, as the one number a
- *  canvas's pixels are kept as */
-export type Inks = Record<string, number>;
+export type Rgb = readonly [number, number, number];
+export type Inks = Record<string, Rgb>;
 
-function packed(hex: string) {
-  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-  return ((255 << 24) | (b << 16) | (g << 8) | r) >>> 0;
-}
+export const BLACK: Rgb = [0, 0, 0];
+export const parse = (hex: string): Rgb => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as unknown as Rgb;
+export const mix = (from: Rgb, to: Rgb, t: number) => from.map((c, i) => Math.round(c + (to[i] - c) * t)) as unknown as Rgb;
 
-/** the light's own shades */
-const LIGHT = { v: "--glow-pale", x: "--glow", y: "--glow-deep", z: "--glow-bronze" };
+/** greys under the desk's darkest, for what's behind everything */
+const DARK_GREYS: Record<string, string> = {
+  "0": "#060607",
+  "1": "#0e0e11",
+  "2": "#131317",
+  "3": "#1b1b20",
+  "4": "#2a2a31",
+};
 
-/** the desk's greys, and the light as the theme has it now */
+/** the light's own shades, as `pixel/palette.ts` letters them, and `t` for the
+ *  film's base */
+const LIGHT = { n: "--neon-core", v: "--glow-pale", x: "--glow", y: "--glow-deep", z: "--glow-bronze", s: "--screen-deep", t: "--screen-bg" };
+
+/** the desk's greys and the darker ones, and the light as the theme has it now */
 export function readInks(): Inks {
   const root = getComputedStyle(document.documentElement);
   return Object.fromEntries([
-    ...Object.entries(DESK_GREYS).map(([ink, hex]) => [ink, packed(hex)]),
-    ...Object.entries(LIGHT).map(([ink, token]) => [ink, packed(root.getPropertyValue(token).trim())]),
+    ...Object.entries({ ...DESK_GREYS, ...DARK_GREYS }).map(([ink, hex]) => [ink, parse(hex)]),
+    ...Object.entries(LIGHT).map(([ink, token]) => [ink, parse(root.getPropertyValue(token).trim())]),
   ]);
 }
 
@@ -63,6 +101,9 @@ export function onRelight(relight: () => void) {
   mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
   return () => mo.disconnect();
 }
+
+/** a colour as one number, the way a canvas's pixels are kept */
+export const packed = ([r, g, b]: Rgb) => ((255 << 24) | (b << 16) | (g << 8) | r) >>> 0;
 
 /* ── movement ──────────────────────────────────────────────────────────────── */
 
@@ -83,10 +124,12 @@ export function drift(gone: number, from: number, to: number, least: number) {
   return to + up * Math.max(0, 1 - gone / (up * 2)) ** 2;
 }
 
-/** how far down `home` something is, whatever's moving or scaling the two of
- *  them */
-export function downIn(home: HTMLElement, el: HTMLElement) {
-  let y = 0;
-  for (let at: HTMLElement | null = el; at && at !== home; at = at.offsetParent as HTMLElement | null) y += at.offsetTop;
-  return y;
+/** where something is in `home`, whatever's moving or scaling the two of them */
+export function placeIn(home: HTMLElement, el: HTMLElement) {
+  let [x, y] = [0, 0];
+  for (let at: HTMLElement | null = el; at && at !== home; at = at.offsetParent as HTMLElement | null) {
+    x += at.offsetLeft;
+    y += at.offsetTop;
+  }
+  return { x, y, w: el.offsetWidth, h: el.offsetHeight };
 }

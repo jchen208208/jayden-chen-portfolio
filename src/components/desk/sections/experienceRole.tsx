@@ -9,6 +9,7 @@ import { EXPERIENCE } from "@/lib/site";
 import { takeFromList } from "@/lib/experienceNav";
 import { RoleShot } from "./experience";
 import { GallerySection } from "./FigureList";
+import { LandscapeCredit } from "./landscapes";
 import { ResearchSections } from "./research/ResearchSections";
 import { Bullets, CardLink } from "./shared";
 
@@ -19,7 +20,7 @@ const COLOUR_ON_DELAY_MS = 320;
 /**
  * A role's own page — `/experience/{slug}`, opened from a card in the
  * Experience list. Same frame as a section's stacked page (`FocusFrame`),
- * with the panorama behind it, raised over the desk's section view so that
+ * with a landscape behind it (`landscapes.tsx`), raised over the desk's section view so that
  * view can stay open underneath: leaving goes back to it, at the same
  * scroll, when that's where the visitor came from (`experienceNav`), and to
  * `/experience` otherwise.
@@ -149,6 +150,8 @@ export function RolePage({ slug }: { slug: string }) {
             </Link>
           )}
         </nav>
+
+        <LandscapeCredit slug={slug} />
       </article>
     </FocusFrame>
   );

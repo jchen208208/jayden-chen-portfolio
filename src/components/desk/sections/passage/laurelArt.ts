@@ -1,4 +1,4 @@
-import type { Inks, Raster } from "./stage";
+import { packed, type Inks, type Raster } from "./stage";
 
 /**
  * A laurel wreath, seen by a camera flying in through the middle of it
@@ -65,7 +65,7 @@ const VEINED = 15;
 type Tones = readonly number[];
 export type Greens = { outer: Tones; inner: Tones; stem: Tones; tie: Tones };
 export function greensOf(inks: Inks): Greens {
-  const tones = (letters: string) => [...letters].map((letter) => inks[letter]);
+  const tones = (letters: string) => [...letters].map((letter) => packed(inks[letter]));
   return { outer: tones("ambebd"), inner: tones("xbckdc"), stem: tones("mbckbc"), tie: tones("vxyzyy") };
 }
 

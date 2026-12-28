@@ -1,23 +1,31 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Image from "next/image";
 import type { CSSProperties } from "react";
 import crest from "@/assets/waterloo-crest.png";
 import { PROFILE } from "@/lib/site";
+import { pen } from "./hand/font";
+import { HOLD } from "./next/chain/links";
 import { Passage } from "./passage/Passage";
 import { PhotoTrail } from "./photoTrail";
 import type { CardOptions, SectionCard } from "./shared";
 
+// (it's a long way down, and all drawings: the page doesn't wait for it, or come
+// with it)
+const Chain = dynamic(() => import("./next/chain/Chain").then((m) => m.Chain), { ssr: false });
+
 /**
- * About is a page in three parts, top to bottom: a few lines of intro, the
- * roll of film his life is on, sliding across the screen (`contactSheet.tsx`
- * — negatives that develop on hover and lift out as prints that come alive),
- * and a trophy shelf for the awards (`trophyShelf.tsx`), reached through a
- * laurel wreath as the page scrolls on (`passage/Passage.tsx`). In the open
- * space above the film, the roll's photos trail the pointer
- * (`photoTrail.tsx`).
- * Each part drifts in one after another once the section's header has settled
- * (`data-cards-revealed`); on the stacked page they're simply there.
+ * About, top to bottom: a few lines of intro; a roll of film, sliding across
+ * the screen (`contactSheet.tsx` — negatives that develop on hover and lift out
+ * as prints that come alive); through a laurel wreath (`passage/Passage.tsx`)
+ * to a trophy case with the awards in it, and a notebook behind them
+ * (`awards/`); and then the kitchen, some places and music
+ * (`next/chain/Chain.tsx`), all of it moved on by the page's scrolling. In the
+ * open space above the film, the roll's photos trail the pointer
+ * (`photoTrail.tsx`). The first few parts drift in one after another once the
+ * section's header has settled (`data-cards-revealed`); on the stacked page
+ * they're simply there.
  */
 
 const MAX_WIDTH = "72rem";
@@ -52,7 +60,12 @@ function About({ active }: CardOptions) {
           </p>
         </div>
       </div>
-      <Passage active={active} />
+      {/* (`--hold`: how many windows of the scrolling the last part's over the
+          notebook for) */}
+      <div className={pen.variable} style={{ "--hold": HOLD } as CSSProperties}>
+        <Passage active={active} hold={HOLD} />
+        <Chain />
+      </div>
     </div>
   );
 }

@@ -1,0 +1,408 @@
+/* About's awards (`Awards.tsx`), on the desk's own pixel (`--px`).
+   Everything's put where `layouts/` says, in art pixels from its view's top
+   left. A view's made as big as fits what it's in: `--across` and `--down`,
+   the room it has. It's only made so small to fit down it, and then goes on
+   past the bottom instead, or its words would be too small to read. */
+.scene {
+  --px: 3px;
+  position: relative;
+  flex: none;
+  width: calc(var(--w) * var(--px));
+  height: calc(var(--h) * var(--px));
+  margin-inline: auto;
+  /* (a length over another, as a number) */
+  zoom: min(
+    1.3,
+    tan(atan2(var(--across, 100cqw - 3rem), calc(var(--w) * 3px))),
+    max(var(--least, 0.86), tan(atan2(var(--down), calc(var(--h) * 3px))))
+  );
+}
+
+.scene-thing {
+  position: absolute;
+  overflow: visible;
+}
+
+/* ── the awards ── */
+
+.scene-award {
+  --lit: 0;
+  position: absolute;
+  top: calc(var(--y) * var(--px));
+  left: calc((var(--x) - var(--wide) / 2) * var(--px));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: calc(var(--wide) * var(--px));
+}
+
+.scene-award[data-lit] {
+  --lit: 1;
+  z-index: 1;
+}
+
+/* its move goes on past its own edges */
+.scene .award-art {
+  overflow: visible;
+}
+
+.scene .award-label {
+  margin-top: calc(var(--under) * var(--px));
+}
+
+.scene .award-rank {
+  color: color-mix(in srgb, var(--glow-pale) calc(var(--lit) * 100%), var(--glow));
+}
+
+/* (its small print's a little bigger than on the shelves, as all of it's
+   often shrunk) */
+.scene .award-label .font-mono {
+  font-size: 13.5px;
+  line-height: 1.25;
+  letter-spacing: 0;
+  color: rgb(255 255 255 / 0.66);
+}
+
+/* ── the gear ── */
+
+/* (its move goes on past its own edges) */
+.scene-gear {
+  position: absolute;
+  overflow: visible;
+}
+
+.scene-gear[data-lit] {
+  z-index: 1;
+}
+
+/* ── further in, a planner ── */
+
+.planner {
+  --px: 3px;
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-self: stretch;
+  width: 100%;
+  min-height: var(--window, 100svh);
+  /* its cover, past its pages all round */
+  padding: calc(5 * var(--px));
+  background: var(--k);
+  box-shadow: inset 0 0 0 var(--px) var(--b), inset 0 0 0 calc(2 * var(--px)) var(--e);
+}
+
+.planner-page {
+  --across: calc(50cqw - 15px - 5.5rem);
+  --down: calc(var(--window, 100svh) - 7.5rem);
+  position: relative;
+  display: flex;
+  align-items: center;
+  overflow: clip;
+  background: var(--e);
+  /* the light along its edges */
+  box-shadow: inset 0 var(--px) 0 var(--b);
+}
+
+.planner-page[data-side="left"] {
+  border-left: var(--px) solid var(--m);
+  /* the pages under it, and the fold */
+  outline: var(--px) solid var(--c);
+  padding-right: 3rem;
+}
+
+.planner-page[data-side="right"] {
+  border-right: var(--px) solid var(--b);
+  outline: var(--px) solid var(--c);
+  padding-left: 3rem;
+}
+
+.planner-page::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  width: calc(14 * var(--px));
+  background: linear-gradient(90deg, var(--k) 0 50%, rgb(23 23 27 / 0.5) 50%);
+}
+
+.planner-page[data-side="left"]::after {
+  right: 0;
+  scale: -1 1;
+}
+
+.planner-page[data-side="right"]::after {
+  left: 0;
+}
+
+.planner-rings {
+  position: absolute;
+  inset-block: calc(8 * var(--px));
+  left: calc(50% - var(--ring-w) / 2 * var(--px));
+  width: calc(var(--ring-w) * var(--px));
+  background: var(--rings) top / calc(var(--ring-w) * var(--px)) calc(var(--ring-h) * var(--px)) space;
+  background-repeat: no-repeat space;
+  pointer-events: none;
+}
+
+/* (what's written in it is by hand: `hand/hand.css`) */
+.planner-title {
+  position: absolute;
+  top: calc(1 * var(--px));
+  left: 0;
+  font-size: calc(18 * var(--px));
+  line-height: 1;
+  color: var(--glow);
+}
+
+/* (clear of the days' names) */
+.week .planner-title {
+  top: calc(-24 * var(--px));
+}
+
+.planner-line {
+  --pen: var(--glow);
+  position: absolute;
+  top: 88%;
+  left: 0;
+  width: 100%;
+}
+
+.planner-story {
+  position: absolute;
+  inset: 0;
+  font-size: calc(var(--size) * var(--px));
+  line-height: calc(var(--leading) * var(--px));
+  color: rgb(255 255 255 / 0.94);
+}
+
+.planner-doodle,
+.week-lines {
+  position: absolute;
+}
+
+.week-lines {
+  inset: 0;
+}
+
+.story-line {
+  position: absolute;
+  white-space: nowrap;
+}
+
+/* ── my week, in it ── */
+
+.week {
+  position: absolute;
+  font-family: var(--font-pen), cursive;
+  line-height: 1;
+}
+
+.week-day,
+.week-hour {
+  position: absolute;
+}
+
+.week-day {
+  top: calc(-1 * var(--px));
+  font-size: calc(12 * var(--px));
+  text-align: center;
+  color: rgb(255 255 255 / 0.86);
+}
+
+.week-hour {
+  left: 0;
+  width: calc(10 * var(--px));
+  font-size: calc(11 * var(--px));
+  text-align: right;
+  translate: 0 -50%;
+  color: rgb(255 255 255 / 0.8);
+}
+
+.week-slot {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.week-slot .scene-thing {
+  top: 0;
+  left: 0;
+}
+
+.week-what {
+  position: relative;
+  font-size: calc(11.2 * var(--px));
+  color: #fff;
+}
+
+/* hovered: when it is goes at the top */
+.week-when {
+  position: absolute;
+  top: calc(var(--back-y) - 17 * var(--px));
+  left: var(--back-x);
+  width: var(--full);
+  font-size: calc(13 * var(--px));
+  text-align: right;
+  color: var(--glow-pale);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.week-slot:hover .week-when {
+  opacity: 1;
+}
+
+/* hovered: scribbled over again */
+.week-again .ink-line {
+  stroke-dashoffset: 1.001;
+  opacity: 0;
+  transition: none;
+}
+
+.week-slot:hover .week-again .ink-line {
+  stroke-dashoffset: 0;
+  opacity: 1;
+  transition:
+    stroke-dashoffset var(--lasts) linear var(--at),
+    opacity 1ms linear var(--at);
+}
+
+/* ── the trophy case ── */
+
+.passage-hall:has(> .awards) {
+  padding-block: 0;
+}
+
+.awards > h3 {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+  /* on its plate */
+  line-height: 78px;
+  pointer-events: none;
+}
+
+.case {
+  --px: 3px;
+  /* how deep the case's edges are: its top, its sides, its foot */
+  --top: 78px;
+  --side: 24px;
+  --foot: 24px;
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  background: #0b0b0d;
+}
+
+.case-front {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: var(--window, 100svh);
+  padding: calc(var(--top) + 0.75rem) 0 calc(var(--foot) + 0.25rem);
+}
+
+.case-half {
+  --down: calc((var(--window, 100svh) - 78px - 24px - 1rem) / 2);
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  /* (in a window much taller than it needs, the shelves stay together) */
+  max-height: 35rem;
+}
+
+.case-frame {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border: solid var(--e);
+  border-width: var(--top) var(--side) var(--foot);
+  /* an edge that catches the light, all round the glass */
+  outline: 3px solid var(--k);
+  outline-offset: -3px;
+  transform-origin: 50% calc(100% - var(--window, 100svh) / 2);
+}
+
+.case-frame::before,
+.case-frame::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border: 3px solid;
+  border-color: var(--b) var(--m) var(--m) var(--b);
+}
+
+/* and a strip of light along under its top */
+.case-frame::after {
+  inset: 0 0 auto;
+  height: 3px;
+  border: 0;
+  background: var(--glow);
+}
+
+.case-plate {
+  position: absolute;
+  bottom: calc(100% + 12px);
+  left: 50%;
+  translate: -50%;
+}
+
+.case-door {
+  position: absolute;
+  top: var(--top);
+  bottom: var(--foot);
+  width: calc(50% - var(--side));
+  overflow: clip;
+  border: solid var(--c);
+  border-width: 3px 0;
+  pointer-events: none;
+}
+
+.case-door[data-door="left"] {
+  left: var(--side);
+  border-right-width: 6px;
+}
+
+.case-door[data-door="right"] {
+  right: var(--side);
+  border-left-width: 6px;
+}
+
+.case-gleam {
+  position: absolute;
+  top: 0;
+  left: calc(66% - 210 * var(--px));
+  opacity: 0.07;
+}
+
+.case-handle {
+  position: absolute;
+  top: calc(50% - 39px);
+}
+
+.case-door[data-door="left"] .case-handle {
+  right: 6px;
+}
+
+.case-door[data-door="right"] .case-handle {
+  left: 6px;
+}
+
+/* what's further in is under it, or with the way in there (`inside.ts`),
+   behind it, where the window is by then */
+.case-inside {
+  --least: 0.7;
+  display: flex;
+  align-items: center;
+}
+
+.passage[data-pinned] .case-inside {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: -1;
+  height: var(--window);
+  opacity: 0;
+  pointer-events: none;
+}

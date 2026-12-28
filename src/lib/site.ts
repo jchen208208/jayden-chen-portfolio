@@ -931,14 +931,26 @@ export const ROLL: Shot[] = [
 
 /* ── awards ──────────────────────────────────────────────────────────────────── */
 
-/** what stands on the About page's trophy shelf for an award */
-export type AwardObject = "cup" | "medal" | "plaque" | "certificate" | "rosette";
+/** what stands on the About page's trophy shelves for an award */
+export type AwardObject =
+  | "cup"
+  | "medal"
+  | "plaque"
+  | "certificate"
+  | "rosette"
+  | "cups"
+  | "glass"
+  | "plate"
+  | "podium"
+  | "globe"
+  | "haul";
 
 export type Award = {
-  /** ISO date (YYYY-MM-DD) — sorts the list; its year is shown */
-  date: string;
-  /** competition / organiser */
-  org: string;
+  /** ISO date (YYYY-MM-DD), or just the year — sorts the list; its year is
+   *  shown */
+  date?: string;
+  /** competition / organiser, or which of its events */
+  org?: string;
   title: string;
   /** the placing, short — the big line on the award's label */
   rank: string;
@@ -987,6 +999,81 @@ export const AWARDS: Award[] = [
     summary: "Also on the Principal's List.",
     object: "rosette",
   },
+];
+
+/** tennis's awards, and how that came about, with the parts of it to stress
+ *  (word for word as they are in it) */
+// TODO — user: the story in your own words
+export const TENNIS: { story: readonly string[]; stressed: readonly string[]; awards: Award[] } = {
+  story: [
+    "I only picked up tennis when COVID shut basketball down, so everyone I played had years on me.",
+    "Just practising more wasn't going to close that gap.",
+    "So I worked out exactly what was costing me matches, fixed it, and went looking for the next thing, all while keeping up with school.",
+    "A few years later I was top 3 in the province, and it's still how I learn everything.",
+  ],
+  stressed: ["COVID shut basketball down", "top 3 in the province"],
+  awards: [
+    { rank: "Champion", title: "BC Junior Provincials", org: "U16 & U18", date: "2025", object: "cups" },
+    { rank: "Champion", title: "Junior Stanley Park Open", org: "Doubles", date: "2025", object: "glass" },
+    { rank: "Runner-up", title: "BC Junior Provincials", org: "Doubles", date: "2025", object: "plate" },
+    { rank: "Top 3", title: "Provincial ranking", date: "2024", summary: "And top 30 in Canada.", object: "podium" },
+    { rank: "World-ranked", title: "ITF Juniors", summary: "Competed internationally.", object: "globe" },
+    { rank: "30+", title: "Tournament wins", object: "haul" },
+  ],
+};
+
+/* ── about: something else about me, after the tennis ────────────────────────── */
+
+/** one of the roll's photos */
+export const photoOf = (slug: string) => {
+  const shot = ROLL.find((one) => one.slug === slug);
+  if (!shot?.image) throw new Error(`no photo called ${slug}`);
+  return { slug, label: shot.label, image: shot.image };
+};
+
+export const KITCHEN = {
+  // TODO — user: made up. What's really on the list
+  list: { title: "To buy", items: ["flour", "butter", "eggs", "peanut butter"] },
+  // TODO — user: made up, all three of them. How you really make each
+  recipes: [
+    { photo: "pb-cookies", needs: "peanut butter, butter, sugar, flour, an egg", steps: ["Stir it all together.", "Roll into balls and press them flat.", "Bake till the edges brown."] },
+    { photo: "pineapple-buns", needs: "flour, milk, yeast, butter, sugar, an egg", steps: ["Make the dough and let it rise.", "Lay the sweet crust on top and score it.", "Bake till golden."] },
+    { photo: "breakfast", needs: "a flatbread, eggs, peppers", steps: ["Fry the peppers.", "Scramble in the eggs.", "Pile it all on, and fold."] },
+  ],
+};
+
+export const PLACES = {
+  title: "PLACES",
+  // TODO — user: the order they come in is a guess. `at`: longitude, latitude
+  // ("what a view" is from Brunswick Mountain, north of Vancouver)
+  stops: [
+    { photo: "florida-25", at: [-81.5, 27.2] },
+    { photo: "what-a-view", at: [-123.2, 49.49] },
+    { photo: "shanghai-26", at: [121.5, 31.2] },
+    { photo: "hunaglong-26", at: [103.8, 32.7] },
+    { photo: "chongching-26", at: [106.5, 29.6] },
+  ],
+};
+
+/** the songs are the speaker's (`lib/playlist.ts`) */
+export const MUSIC = {
+  title: "MUSIC",
+};
+
+/** a stretch of my week: which day (Monday's 0), its hours, and what it is */
+export type Slot = { day: number; from: number; to: number; what: string; tennis?: boolean };
+
+// TODO — user: these are made up, to see how the week looks. The real days,
+// hours and what each one is are still to come
+export const SCHEDULE: readonly Slot[] = [
+  ...[0, 1, 2, 3, 4].flatMap((day): Slot[] => [{ day, from: 9, to: 12, what: "Class" }, { day, from: 13, to: 15.5, what: "Class" }]),
+  ...[0, 2, 4].map((day): Slot => ({ day, from: 17, to: 19.5, what: "Tennis", tennis: true })),
+  ...[1, 3].map((day): Slot => ({ day, from: 16.5, to: 18, what: "Gym" })),
+  ...[0, 1, 2, 3].map((day): Slot => ({ day, from: 20.5, to: 22, what: "Study" })),
+  { day: 5, from: 9, to: 13, what: "Tennis", tennis: true },
+  { day: 5, from: 15, to: 18, what: "Study" },
+  { day: 6, from: 10, to: 12.5, what: "Tennis", tennis: true },
+  { day: 6, from: 14, to: 19, what: "Study" },
 ];
 
 export const SOCIALS = [

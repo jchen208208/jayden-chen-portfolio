@@ -14,67 +14,69 @@
   display: contents;
 }
 
-.passage-wreath {
-  display: none;
+.passage-awards {
+  overflow: clip;
+  background: var(--paper);
 }
 
-/* a page that's about to be pinned holds the awards back till it is: they'd
-   show under the film for a moment, then go. (If it's long in coming, or never
-   does, there they are) */
-@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
-  .passage:not([data-pinned]) .passage-awards {
-    animation: passage-wait 3s step-end;
-  }
+/* what the awards are in, however much taller than them the window is */
+.passage-hall {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding-block: 6rem 8rem;
 }
 
-@keyframes passage-wait {
-  from {
-    opacity: 0;
-  }
+.passage-hall > section {
+  position: relative;
 }
 
-/* pinned: a stage the size of the window, with the awards on it and the wreath
-   in front of them. The film's under it, in a holder the same size that goes
-   on up the page */
+/* pinned: a stage the size of the window, with the wreath on it and the awards
+   (`stage.ts` has the order). The film's under it, in a holder the same size,
+   which goes on up the page */
 .passage[data-pinned] {
   display: block;
 }
 
 .passage[data-pinned] :is(.passage-reel, .passage-stage) {
   display: block;
-  position: relative;
+  position: sticky;
+  top: 0;
   isolation: isolate;
   overflow: clip;
   /* they lie over the intro */
   pointer-events: none;
 }
 
-.passage[data-pinned] .passage-stage {
-  position: sticky;
-  top: 0;
+.passage[data-pinned] .passage-reel {
+  position: relative;
 }
 
 .passage[data-pinned] .passage-film {
   position: absolute;
   inset-inline: 0;
+  transform-origin: 0 0;
   pointer-events: auto;
 }
 
 .passage[data-pinned] .passage-awards {
   position: absolute;
-  inset: 0 0 auto;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  min-height: 100%;
-  padding-block: 6rem 8rem;
+  inset: 0;
+  z-index: 3;
+  /* (the film's seen past them till it's gone) */
+  background: none;
 }
 
-.passage[data-pinned] .passage-wreath {
+.passage[data-pinned] .passage-hall {
+  min-height: 100%;
+}
+
+.passage-layer {
   position: absolute;
   top: 0;
   left: 0;
-  display: block;
   visibility: hidden;
   image-rendering: pixelated;
+  pointer-events: none;
 }

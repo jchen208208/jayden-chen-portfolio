@@ -1,0 +1,101 @@
+/* What's drawn and written by hand (`Ink.tsx`, `pen.ts`). */
+
+.ink {
+  overflow: visible;
+}
+
+.ink path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* `data-drawing`, on whatever they're in: "no" till it's been got to, and then
+   "yes", for them to draw themselves. (Without it they're just there) */
+.ink-line {
+  stroke-dasharray: 1 2;
+}
+
+[data-drawing="no"] .ink-line {
+  stroke-dashoffset: 1.001;
+  opacity: 0;
+}
+
+[data-drawing="yes"] .ink-line {
+  transition:
+    stroke-dashoffset var(--lasts) linear var(--at),
+    opacity 1ms linear var(--at);
+}
+
+/* hovered: one of its three after another */
+.ink-again {
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ink[data-alive]:hover > g {
+    animation: ink-wobble 420ms steps(1) infinite;
+  }
+
+  .ink[data-alive]:hover > g[data-n="0"] {
+    animation-delay: -280ms;
+  }
+
+  .ink[data-alive]:hover > g[data-n="1"] {
+    animation-delay: -140ms;
+  }
+}
+
+@keyframes ink-wobble {
+  0% {
+    visibility: visible;
+  }
+  33.4%,
+  100% {
+    visibility: hidden;
+  }
+}
+
+/* ── writing ── */
+
+.hand {
+  font-family: var(--font-pen), cursive;
+  font-weight: 400;
+  /* (the pen's a fine one: a little more ink, so it's easy to read) */
+  -webkit-text-stroke: 0.012em currentColor;
+  word-spacing: -0.1em;
+  letter-spacing: 0;
+}
+
+/* a word's a touch over or under the line it's on. Never turned */
+.hand-word {
+  position: relative;
+}
+
+/* gone over in highlighter: a few strokes of it, that don't quite line up */
+.hand mark {
+  position: relative;
+  isolation: isolate;
+  color: inherit;
+  background: none;
+}
+
+.hand mark::before {
+  content: "";
+  position: absolute;
+  inset: 12% -0.2em 8%;
+  z-index: -1;
+  background: var(--glow);
+  opacity: 0.42;
+  mask: var(--stroke) center / 100% 100% no-repeat;
+}
+
+/* (it's gone over once the rest has been written) */
+[data-drawing="no"] .hand mark::before {
+  clip-path: inset(0 100% 0 0);
+}
+
+[data-drawing="yes"] .hand mark::before {
+  clip-path: inset(0);
+  transition: clip-path 380ms ease-in-out 900ms;
+}

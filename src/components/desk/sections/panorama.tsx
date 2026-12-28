@@ -1,5 +1,6 @@
 "use client";
 
+import type { StaticImageData } from "next/image";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import densityMap from "@/assets/experience/shanghai-density.png";
 
@@ -106,7 +107,8 @@ function draw(canvas: HTMLCanvasElement, tones: Tones) {
   return true;
 }
 
-export function Panorama() {
+/** `map` is the skyline unless it's given another picture made the same way */
+export function Panorama({ map = densityMap }: { map?: StaticImageData }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const [drawn, setDrawn] = useState(false);
 
@@ -119,7 +121,7 @@ export function Panorama() {
     const redraw = () => {
       if (tones && draw(canvas, tones)) setDrawn(true);
     };
-    readTones(densityMap.src)
+    readTones(map.src)
       .then((t) => {
         if (gone) return;
         tones = t;
@@ -141,7 +143,7 @@ export function Panorama() {
       mo.disconnect();
       window.clearTimeout(timer);
     };
-  }, []);
+  }, [map]);
 
   return (
     <canvas
@@ -150,7 +152,7 @@ export function Panorama() {
       data-drawn={drawn || undefined}
       className="panorama"
       // the CSS sizes the canvas to the map's proportions
-      style={{ "--map-aspect": densityMap.width / densityMap.height } as CSSProperties}
+      style={{ "--map-aspect": map.width / map.height } as CSSProperties}
     />
   );
 }

@@ -1,0 +1,65 @@
+/* The laptop the stickers come on (`Laptop.tsx`). `data-laptop` says how far it's
+   got: `waiting` for its pictures, `playing` or `done`. */
+
+.laptop {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+/* it's under the board, and the stickers are over it while they move */
+.laptop-layer {
+  position: fixed;
+  inset: 0;
+  overflow: clip;
+  pointer-events: none;
+}
+
+.laptop-moving {
+  z-index: 5;
+}
+
+.laptop-layer > * {
+  position: absolute;
+  top: 0;
+  left: 0;
+  max-width: none;
+}
+
+.laptop[data-laptop="playing"] .laptop-layer > * {
+  will-change: transform;
+}
+
+/* the board's own entrance isn't wanted, its stickers aren't seen till they've
+   got there, and nothing can be picked up till they all have */
+.laptop[data-laptop] :is(.sticker-in, .label-in) {
+  animation: none !important;
+}
+
+.laptop[data-laptop="waiting"] .sticker {
+  visibility: hidden;
+}
+
+/* (not quite see-through, so each has been drawn by the time it's needed) */
+.laptop[data-laptop="playing"] .sticker {
+  pointer-events: none;
+  will-change: opacity;
+}
+
+.laptop .sticker[data-away] {
+  opacity: 0.001;
+}
+
+.laptop[data-laptop] h3 {
+  opacity: 0;
+  translate: 0 0.5em;
+  transition:
+    opacity 260ms ease-out,
+    translate 260ms ease-out;
+}
+
+.laptop[data-laptop] h3[data-up] {
+  opacity: 1;
+  translate: 0 0;
+}

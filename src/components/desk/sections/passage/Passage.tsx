@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useRef, type CSSProperties } from "react";
+import { useEffect, useRef } from "react";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { ContactSheet } from "../contactSheet";
-import { TrophyShelf } from "../trophyShelf";
+import { Awards } from "../awards/Awards";
+import { further } from "../awards/inside";
+import { onScrolled, scrollerOf } from "../scroll/scrolled";
 import { SCREENS, laurels } from "./laurels";
-import { onRelight, readInks, share, type Box } from "./stage";
+import { onRelight, readInks, share, type Box, type Showing } from "./stage";
 import "./passage.css";
 
 /**
@@ -21,154 +23,162 @@ import "./passage.css";
  * starts out exactly where it'd be without any of this, and goes on up the
  * page and out.
  *
- * With reduced motion nothing's pinned: the awards just follow the film.
+ * Where there's something further in, behind the awards, it's pinned a while
+ * longer once they've been scrolled through, to get to it (`awards/inside.ts`).
+ * And then for as long as whatever comes next wants it under it (`hold`).
+ *
+ * With reduced motion nothing's pinned: the awards follow the film.
  */
 
 /** it starts as the film's bottom edge gets this far up the window (a share of
  *  its height, from the top). In a window so tall the film's already past there
  *  it starts at once */
 const UNDER = 0.75;
-/** px short of its end that it's done: on a screen that's scaled, the page can
+/** from how far through the awards can be used: by then they're all there to
+ *  see, if not quite still */
+const LIVE = 0.8;
+/** px short of its end that it's done (and past the awards that going further
+ *  in begins): on a screen that's scaled, the page can
  *  stop scrolling a fraction of one before that */
 const NEAR_ENOUGH = 2;
-/** how many frames it goes on looking for once the page has stopped scrolling */
-const LINGER = 4;
-
-/** whatever scrolls `el`: the desk's section view, or a section's own page */
-function scrollerOf(el: HTMLElement) {
-  let at = el.parentElement;
-  while (at && !/auto|scroll/.test(getComputedStyle(at).overflowY)) at = at.parentElement;
-  return at;
-}
-
 /** the longest it waits for a quiet moment, ms. A busy computer might never
- *  have one, and the wreath would never show */
+ *  have one, and what's under the film would never show */
 const PATIENCE = 300;
 
 /** does something once there's nothing better to do. (Safari can't say when
- *  that is, so there it's just soon) */
-function whenIdle(work: () => void) {
+ *  that is, so there it's soon, and not for long) */
+function whenIdle(work: IdleRequestCallback) {
   if ("requestIdleCallback" in window) requestIdleCallback(work, { timeout: PATIENCE });
-  else setTimeout(work, 30);
+  else
+    setTimeout(() => {
+      const until = performance.now() + 8;
+      work({ didTimeout: false, timeRemaining: () => Math.max(0, until - performance.now()) });
+    }, 30);
 }
 
-export function Passage({ active }: { active: boolean }) {
+/** `hold`: how much further, in windows, it stays pinned once it's all been got
+ *  to. What comes next is scrolled on over it */
+export function Passage({ active, hold }: { active: boolean; hold: number }) {
   const reduced = usePrefersReducedMotion();
   const rootRef = useRef<HTMLDivElement>(null);
-  const holderRef = useRef<HTMLDivElement>(null);
-  const filmRef = useRef<HTMLDivElement>(null);
+  const reelRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
+  const filmRef = useRef<HTMLDivElement>(null);
   const awardsRef = useRef<HTMLDivElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const hallRef = useRef<HTMLDivElement>(null);
+  const layersRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const root = rootRef.current;
-    const holder = holderRef.current;
-    const film = filmRef.current;
+    const holder = reelRef.current;
     const stage = stageRef.current;
+    const film = filmRef.current;
     const awards = awardsRef.current;
-    const canvas = canvasRef.current;
+    const hall = hallRef.current;
+    const layers = layersRef.current;
     const scroller = root && scrollerOf(root);
-    if (reduced || !root || !holder || !film || !stage || !awards || !canvas || !scroller) return;
+    if (reduced || !root || !holder || !stage || !film || !awards || !hall || !layers || !scroller) return;
 
     root.dataset.pinned = "";
-    const wreath = laurels(canvas, awards);
     let gone = false;
-    let box: Box | null = null;
-    let inks = readInks();
-    // how far down the stage the film is
-    let down = 0;
+    const player = laurels(layers, hall);
+    let runway = 1;
     // how much taller than the window the awards are, scrolled through after
     let over = 0;
-    // how far through it was when it was last drawn, and whether the awards
-    // could be seen then
-    let shown = -1;
-    let awardsOn = false;
+    // and how far it scrolls after that, to what's further in
+    const beyond = further(hall);
+    let inward = 0;
+    // how far down the stage the film is
+    let down = 0;
+    let box: Box | null = null;
+    let inks = readInks();
+    // how far through it was when it was last drawn, and what that showed
+    let shown: { p: number; showing: Showing } | null = null;
 
-    // It's got ready, for a new size or a new light, in an idle moment, so the
-    // section opens as smoothly as ever, or at once if it's wanted already
-    let due = false;
-    const make = () => {
-      if (!due || !box) return;
-      due = false;
-      wreath.ready(box, inks);
-      shown = -1;
+    // What's left of getting it ready. It's done in idle moments, so the
+    // section opens as smoothly as ever, or all at once if it's wanted already
+    let steps: Generator<void, void> | null = null;
+    let waiting = false;
+    const step = () => {
+      if (!steps?.next().done) return;
+      steps = null;
+      shown = null;
+    };
+    const idly: IdleRequestCallback = (deadline) => {
+      waiting = false;
+      if (gone) return;
+      do step();
+      while (steps && deadline.timeRemaining() > 2);
+      if (steps) wait();
+      else draw();
+    };
+    const wait = () => {
+      if (waiting) return;
+      waiting = true;
+      whenIdle(idly);
     };
     const prepare = () => {
-      if (due) return;
-      due = true;
-      whenIdle(() => {
-        if (gone) return;
-        make();
-        draw();
-      });
+      if (!box) return;
+      steps = player.ready(box, inks);
+      wait();
     };
 
     const draw = () => {
-      if (!box) return;
       const past = scroller.getBoundingClientRect().top - root.getBoundingClientRect().top;
-      const p = share(past, 0, box.runway - NEAR_ENOUGH);
-      if (p > 0 && p < 1) make();
-      if (shown !== p) {
-        shown = p;
-        awardsOn = wreath.play(p);
-      }
-      const filmOn = p < 1 && past < box.edge;
+      const p = share(past, 0, runway - NEAR_ENOUGH);
+      if (p > 0 && p < 1) while (steps) step();
+      if (shown?.p !== p) shown = { p, showing: player.play(p) };
+      const { film: filmOn, awards: awardsOn } = shown.showing;
       film.inert = !filmOn;
       film.style.visibility = filmOn ? "" : "hidden";
       // unseen, but still there for a screen reader
       awards.style.opacity = awardsOn ? "" : "0";
-      awards.style.pointerEvents = p < 1 ? "" : "auto";
+      awards.style.pointerEvents = awardsOn && p >= LIVE ? "auto" : "";
       // promoted only while it moves, so it's drawn afresh, and sharp, once it stops
-      awards.style.willChange = awardsOn && p < 1 ? "transform" : "";
-      awards.style.transform = over && past > box.runway ? `translateY(${-Math.min(over, past - box.runway)}px)` : "";
+      hall.style.willChange = awardsOn && p < 1 ? "transform" : "";
+      hall.style.transform = over && past > runway ? `translateY(${-Math.min(over, past - runway)}px)` : "";
+      beyond?.play(share(past - runway - over, NEAR_ENOUGH, inward - NEAR_ENOUGH));
     };
 
     const measure = () => {
       const reel = film.querySelector<HTMLElement>(".film-reel");
+      if (!reel || !scroller.clientHeight) return;
       const [w, h] = [stage.clientWidth, scroller.clientHeight];
-      if (!reel?.offsetHeight || !h) return;
+      root.style.setProperty("--window", `${h}px`);
       const natural = root.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop + down;
       down = Math.max(0, Math.round(Math.min(h * UNDER - reel.offsetHeight - reel.offsetTop, natural)));
-      const runway = Math.round(h * SCREENS);
+      runway = Math.round(h * SCREENS);
       holder.style.height = stage.style.height = `${h}px`;
       stage.style.marginTop = `${-h}px`;
-      film.style.top = `${down}px`;
-      over = Math.max(0, awards.offsetHeight - h);
-      // it ends where the page does, over whatever its ancestors leave empty
-      // under it (the desk's section view only settles how much as it opens)
-      let under = 0;
-      for (let at = root.parentElement; at && at !== scroller; at = at.parentElement) under += parseFloat(getComputedStyle(at).paddingBottom);
-      root.style.height = `${h + runway + over}px`;
+      over = Math.max(0, hall.offsetHeight - h);
+      inward = beyond ? Math.round(h * beyond.screens) : 0;
+      root.style.height = `${h + runway + over + inward + Math.round(h * hold)}px`;
       root.style.marginTop = `${-down}px`;
-      root.style.marginBottom = `${-under}px`;
+      film.style.top = `${down}px`;
+      hall.style.transformOrigin = `50% ${h / 2}px`;
 
-      const next: Box = { w, h, px: h > w * 1.3 ? 6 : 3, runway, edge: down + reel.offsetTop + reel.offsetHeight };
+      const edge = down + reel.offsetTop;
+      const next: Box = {
+        w,
+        h,
+        px: h > w * 1.3 ? 6 : 3,
+        runway,
+        reel: { top: edge, bottom: edge + reel.offsetHeight },
+      };
       if (JSON.stringify(next) !== JSON.stringify(box)) {
         box = next;
         prepare();
       }
       draw();
     };
+
     measure();
 
-    // it's drawn in the same frame the page moves in, or it'd trail behind the
-    // film: whatever scrolls the page smoothly does it at the start of one
-    let raf = 0;
-    let still = 0;
-    const follow = () => {
-      draw();
-      raf = ++still < LINGER ? requestAnimationFrame(follow) : 0;
-    };
-    const onScroll = () => {
-      still = 0;
-      raf ||= requestAnimationFrame(follow);
-    };
-    scroller.addEventListener("scroll", onScroll, { passive: true });
+    const unfollow = onScrolled(scroller, draw);
     // the window, or anything that decides where the film is or how tall the
     // awards are, has changed size…
     const ro = new ResizeObserver(measure);
-    for (const el of [scroller, film.firstElementChild, awards, root.previousElementSibling]) if (el) ro.observe(el);
+    for (const el of [scroller, film.firstElementChild, hall, root.parentElement?.previousElementSibling]) if (el) ro.observe(el);
     // …or the desk's section view has put its cards where they go
     const mo = new MutationObserver(measure);
     const cards = root.closest("[data-cards-revealed]");
@@ -178,37 +188,38 @@ export function Passage({ active }: { active: boolean }) {
       prepare();
       draw();
     });
-    // the title's as wide as its own face, once that's come
-    document.fonts.ready.then(() => {
-      if (!gone) prepare();
-    });
 
     return () => {
       gone = true;
+      steps = null;
       stop();
-      scroller.removeEventListener("scroll", onScroll);
-      cancelAnimationFrame(raf);
+      unfollow();
       ro.disconnect();
       mo.disconnect();
-      wreath.remove();
+      player.remove();
+      beyond?.remove();
       delete root.dataset.pinned;
       film.inert = false;
-      for (const el of [root, holder, film, stage, awards]) el.style.cssText = "";
+      root.style.height = root.style.marginTop = "";
+      root.style.removeProperty("--window");
+      for (const el of [holder, stage, film, awards, hall]) el.style.cssText = "";
     };
-  }, [reduced]);
+  }, [reduced, hold]);
 
   return (
     <div ref={rootRef} className="passage">
-      <div ref={holderRef} className="passage-reel">
+      <div ref={reelRef} className="passage-reel">
         <div ref={filmRef} className="passage-film">
           <ContactSheet active={active} firstIndex={2} />
         </div>
       </div>
       <div ref={stageRef} className="passage-stage">
+        <div ref={layersRef} aria-hidden />
         <div ref={awardsRef} className="passage-awards">
-          <TrophyShelf firstIndex={3} />
+          <div ref={hallRef} className="passage-hall">
+            <Awards firstIndex={3} />
+          </div>
         </div>
-        <canvas ref={canvasRef} aria-hidden className="about-in passage-wreath" style={{ "--i": 3 } as CSSProperties} />
       </div>
     </div>
   );

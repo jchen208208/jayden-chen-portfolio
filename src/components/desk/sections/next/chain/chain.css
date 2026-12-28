@@ -1,0 +1,67 @@
+/* What comes last in About, one after another on one stage (`Chain.tsx`). It's
+   pinned over the notebook, which is held there under it (`--hold`: for how many
+   windows) till it's been covered. */
+.chain {
+  margin-top: calc(-1 * var(--window) * (1 + var(--hold)));
+}
+
+.chain > .pinned-stage {
+  background: none;
+  pointer-events: none;
+}
+
+.chain-scenes {
+  display: contents;
+}
+
+.chain-scene,
+.chain-join {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  visibility: hidden;
+}
+
+.chain-scene {
+  isolation: isolate;
+  pointer-events: auto;
+}
+
+.chain-scene[data-scene="kitchen"] {
+  z-index: 1;
+}
+
+.chain-scene[data-scene="places"] {
+  z-index: 2;
+}
+
+.chain-scene[data-scene="music"] {
+  z-index: 3;
+}
+
+.chain-join {
+  z-index: 4;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chain {
+    margin-top: 0;
+  }
+
+  .chain > .pinned-stage {
+    position: static;
+    height: auto;
+    overflow: visible;
+  }
+
+  .chain-scene {
+    position: relative;
+    height: var(--window, 100svh);
+    visibility: visible;
+  }
+
+  .chain-join {
+    display: none;
+  }
+}

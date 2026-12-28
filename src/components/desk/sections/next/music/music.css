@@ -1,0 +1,100 @@
+/* The music (`Cassette.tsx`). */
+
+/* the route on the map, running on (`becomes.ts`) */
+.route-on {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.route-on path {
+  stroke: var(--glow);
+}
+
+/* Everything's placed by where its art is (`winding.ts`), `--tape-k` px to a px of
+   the drawing, three times over. */
+
+.cassette {
+  --u: calc(var(--tape-k) * 3px);
+}
+
+.tape-label {
+  position: absolute;
+  z-index: 1;
+  top: var(--tape-label-y);
+  left: var(--tape-label-x);
+  display: grid;
+  align-items: center;
+  width: var(--tape-label-w);
+  height: var(--tape-label-h);
+  padding-left: calc(14 * var(--u));
+  font-size: calc(35 * var(--u));
+  line-height: 1;
+  color: #ececee;
+}
+
+.tape-card {
+  position: absolute;
+  z-index: 1;
+  top: var(--tape-card-y);
+  left: var(--tape-card-x);
+  width: var(--tape-card-w);
+  height: var(--tape-card-h);
+}
+
+.tape-card ol {
+  position: absolute;
+  z-index: 1;
+  inset: var(--tape-rows) calc(7 * var(--u)) auto calc(var(--tape-spine) + 7 * var(--u));
+}
+
+.tape-card button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: calc(1.5 * var(--u));
+  width: 100%;
+  height: var(--tape-row);
+  padding-left: calc(3 * var(--u));
+  line-height: 1;
+  white-space: nowrap;
+  text-align: left;
+  color: rgb(255 255 255 / 0.72);
+  transition: color 200ms ease-out;
+}
+
+.tape-card button:is(:hover, [data-on]) {
+  color: #ececee;
+}
+
+.tape-song {
+  font-size: calc(var(--size) * var(--u));
+}
+
+.tape-card mark::before {
+  clip-path: inset(0 calc((1 - var(--swipe, 0)) * 100%) 0 0);
+  transition: clip-path 160ms ease-out;
+}
+
+.tape-artist {
+  font-size: calc(10.5 * var(--u));
+  color: rgb(255 255 255 / 0.62);
+}
+
+.tape-state {
+  position: absolute;
+  right: 0;
+  bottom: calc(4 * var(--u));
+  font-family: var(--font-vt323), monospace;
+  font-size: calc(13 * var(--u));
+  -webkit-text-stroke: 0;
+  color: var(--glow);
+  opacity: 0;
+}
+
+.tape-card button:is(:hover, :focus-visible, [data-on]) .tape-state {
+  opacity: 1;
+}
