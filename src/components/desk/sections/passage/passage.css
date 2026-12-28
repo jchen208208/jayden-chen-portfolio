@@ -15,25 +15,17 @@
 }
 
 .passage-awards {
-  /* their room's drawn a little bigger than it shows (`Room.tsx`) */
   overflow: clip;
   background: var(--paper);
 }
 
-/* what the awards are in: their room fills it, however much taller than them
-   the window is */
+/* what the awards are in, however much taller than them the window is */
 .passage-hall {
   position: relative;
   display: flex;
   flex-direction: column;
   justify-content: center;
   padding-block: 6rem 8rem;
-}
-
-.passage-room {
-  position: absolute;
-  opacity: var(--room, 1);
-  image-rendering: pixelated;
 }
 
 .passage-hall > section {
@@ -93,36 +85,7 @@
   pointer-events: none;
 }
 
-.film-reel[data-held] .film-track {
-  animation-play-state: paused;
-}
-
 /* what the film says you can do with it, gone once you can't */
 .passage .film-hint {
   opacity: var(--hint, 1);
-}
-
-/* development only (`PassageLab.tsx`): along the bottom of the window, once the
-   awards are there */
-.passage-lab {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.25rem 1.25rem;
-}
-
-.passage[data-pinned] .passage-lab {
-  position: absolute;
-  /* (clear of what else is in its corners) */
-  inset: auto 9.5rem 0.4rem 4.5rem;
-  z-index: 5;
-  visibility: hidden;
-}
-
-.passage[data-arrived] .passage-lab {
-  visibility: visible;
-}
-
-.passage-lab button {
-  pointer-events: auto;
 }

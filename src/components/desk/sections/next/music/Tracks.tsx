@@ -30,7 +30,11 @@ export function useSongs() {
     },
     [songs],
   );
-  return { songs, playing, play };
+  const stop = useCallback(() => {
+    audio.current?.pause();
+    setPlaying((on.current = null));
+  }, []);
+  return { songs, playing, play, stop };
 }
 
 /** a cover comes through Next's image optimizer, so nobody's browser asks Apple
@@ -48,21 +52,4 @@ export async function pixelsOf(src: string, many: number) {
   ctx.imageSmoothingQuality = "high";
   ctx.drawImage(img, 0, 0, many, many);
   return new Uint32Array(ctx.getImageData(0, 0, many, many).data.buffer.slice(0));
-}
-
-/** a cover, in pixels as big as the desk's */
-export function Cover({ src, many }: { src: string; many: number }) {
-  const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    let gone = false;
-    pixelsOf(src, many)
-      .then((pixels) => {
-        if (!gone) ref.current?.getContext("2d")?.putImageData(new ImageData(new Uint8ClampedArray(pixels.buffer as ArrayBuffer), many, many), 0, 0);
-      })
-      .catch(() => {});
-    return () => {
-      gone = true;
-    };
-  }, [src, many]);
-  return <canvas ref={ref} width={many} height={many} aria-hidden className="cover" />;
 }

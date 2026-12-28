@@ -1,23 +1,48 @@
 import { Easel } from "../easel";
 
+/** a groove that's still being cut into it: one line, from its edge in to what's
+ *  printed on it */
+export type Groove = {
+  /** how many times round it's got, up to `TURNS`. There's only record where it's been */
+  turns: number;
+  /** what the line's drawn in, till it's only a groove like the others */
+  ink?: string;
+  /** how much there is of what's printed on it, 0 to 1 */
+  label: number;
+};
+export const TURNS = 6;
+const LABEL = 0.36;
+
+/** where a line comes onto something it's to go round, in turns from its right the
+ *  way a clock goes: near enough at its left, on its way up */
+export const ONTO = 0.54;
+/** how far round something is from there: 0 to 1 */
+export const turnOf = (dx: number, dy: number) => (Math.atan2(dy, dx) / (Math.PI * 2) + 2 - ONTO) % 1;
+
 /** A record, `r` across from its middle, turned `angle`: the light on its
  *  grooves stays where it is, and what's printed on it goes round. `face`: its
- *  cover (`many` pixels each way), for what's printed on it. `thin`: how much of
- *  its width's seen, 0 edge on to 1 */
-export function disc(easel: Easel, cx: number, cy: number, r: number, angle: number, face: Uint32Array | undefined, many: number, thin = 1) {
-  const wide = Math.max(1.5, r * thin);
-  const label = r * 0.36;
+ *  cover (`many` pixels each way), for what's printed on it */
+export function disc(easel: Easel, cx: number, cy: number, r: number, angle: number, face: Uint32Array | undefined, many: number, groove?: Groove) {
+  const label = r * LABEL;
+  const printed = label * (groove?.label ?? 1);
+  const gap = (r - label) / TURNS;
   const [c, s] = [Math.cos(angle), Math.sin(angle)];
-  easel.shape(cx - wide - 1, cy - r - 1, wide * 2 + 3, r * 2 + 3, (i, j) => {
-    const [x, y] = [((i + 0.5 - cx) / wide) * r, j + 0.5 - cy];
+  easel.shape(cx - r - 1, cy - r - 1, r * 2 + 3, r * 2 + 3, (i, j) => {
+    const [x, y] = [i + 0.5 - cx, j + 0.5 - cy];
     const d = Math.hypot(x, y);
     if (d > r) return;
-    if (thin < 0.12) return x < 0 ? "a" : "b";
+    if (groove && d > printed) {
+      const round = turnOf(x, y);
+      const laps = Math.min(TURNS, (r - d) / gap) - round;
+      if (Math.max(0, Math.floor(laps)) + round > groove.turns) return;
+      const nearest = Math.max(0, Math.round(laps));
+      if (groove.ink && d > label && Math.abs(laps - nearest) * gap < 0.8 && nearest + round <= groove.turns) return groove.ink;
+    }
     if (d > r - 1.2) return x + y < 0 ? "a" : "b";
-    if (d < 1.8) return "k";
-    if (d < label) {
+    if (d < 1.8 && printed > 3) return "k";
+    if (d < printed) {
       const [u, v] = [(x * c + y * s) / label, (-x * s + y * c) / label];
-      if (d > label - 1) return "k";
+      if (d > printed - 1) return "k";
       if (face) {
         const at = Math.min(many - 1, Math.floor(((v * 0.96 + 1) / 2) * many)) * many + Math.min(many - 1, Math.floor(((u * 0.96 + 1) / 2) * many));
         easel.put(i, j, face[at]);
@@ -27,12 +52,12 @@ export function disc(easel: Easel, cx: number, cy: number, r: number, angle: num
     }
     // two fans of light across it, from the upper left
     const fan = Math.abs(Math.cos(Math.atan2(y, x) + 2.2));
-    const groove = Math.floor(d) % 3 === 0;
-    if (fan > 0.975) return groove ? "b" : "m";
-    if (fan > 0.92) return groove ? "c" : "b";
+    const ridge = Math.floor(d) % 3 === 0;
+    if (fan > 0.975) return ridge ? "b" : "m";
+    if (fan > 0.92) return ridge ? "c" : "b";
     // where a song ends
     if (Math.abs(d - r * 0.62) < 0.6 || Math.abs(d - r * 0.82) < 0.6) return "0";
-    return groove ? "1" : Easel.dots(i, j, (fan - 0.6) * 1.2) ? "c" : "e";
+    return ridge ? "1" : Easel.dots(i, j, (fan - 0.6) * 1.2) ? "c" : "e";
   });
 }
 

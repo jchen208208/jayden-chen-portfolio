@@ -1,14 +1,14 @@
 "use client";
 
 import { Board, Row } from "../../scroll/Board";
-import { LIST, lab } from "./lab";
+import { BACKDROP, lab } from "./lab";
 
-/** Development only: switches Experience's ways. */
+/** Development only: switches what's behind Experience. */
 export function ExperienceBoard() {
-  const { list } = lab.use();
+  const { backdrop } = lab.use();
   return (
     <Board>
-      <Row label="The list" options={LIST} on={list} onPick={(id) => lab.pick({ list: id as keyof typeof LIST })} />
+      <Row label="What's behind" options={BACKDROP} on={backdrop} onPick={(id) => lab.pick({ backdrop: id as keyof typeof BACKDROP })} />
     </Board>
   );
 }

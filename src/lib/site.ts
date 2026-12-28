@@ -1048,21 +1048,20 @@ export const KITCHEN = {
 
 export const PLACES = {
   title: "PLACES",
-  // TODO — user: the order they come in is made up, and so's what's written on
-  // the back of each. `at`: longitude, latitude (the mountain's, a guess)
+  // TODO — user: the order they come in is a guess. `at`: longitude, latitude
+  // ("what a view" is from Brunswick Mountain, north of Vancouver)
   stops: [
-    { photo: "what-a-view", at: [-123.1, 49.4], back: "A long way up. Worth it." },
-    { photo: "shanghai-26", at: [121.5, 31.2], back: "The Bund, once the lights are on." },
-    { photo: "hunaglong-26", at: [103.8, 32.7], back: "Pools like this all the way down the mountain." },
-    { photo: "chongching-26", at: [106.5, 29.6], back: "It's brightest after dark." },
-    { photo: "florida-25", at: [-81.5, 27.2], back: "Stayed out till the sun was gone." },
+    { photo: "florida-25", at: [-81.5, 27.2] },
+    { photo: "what-a-view", at: [-123.2, 49.49] },
+    { photo: "shanghai-26", at: [121.5, 31.2] },
+    { photo: "hunaglong-26", at: [103.8, 32.7] },
+    { photo: "chongching-26", at: [106.5, 29.6] },
   ],
 };
 
 /** the songs are the speaker's (`lib/playlist.ts`) */
 export const MUSIC = {
   title: "MUSIC",
-  line: "The songs on my desk speaker. Click one to hear it.",
 };
 
 /** a stretch of my week: which day (Monday's 0), its hours, and what it is */

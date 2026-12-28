@@ -2,7 +2,7 @@
 
 import type { CSSProperties } from "react";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
-import { TrophyCase, type InsideId } from "./TrophyCase";
+import { TrophyCase } from "./TrophyCase";
 import "./awards.css";
 
 /**
@@ -12,14 +12,8 @@ import "./awards.css";
  * details in the light (`ink.ts`).
  */
 
-export function Awards({
-  inside,
-  firstIndex,
-}: {
-  inside: InsideId;
-  /** where the awards come in the page's order of arrival (`--i`) */
-  firstIndex: number;
-}) {
+/** `firstIndex`: where the awards come in the page's order of arrival (`--i`) */
+export function Awards({ firstIndex }: { firstIndex: number }) {
   const still = usePrefersReducedMotion();
   return (
     <section aria-label="Awards" className="@container awards">
@@ -31,7 +25,7 @@ export function Awards({
       </h3>
       {/* what the way in comes out at (`passage/laurels.ts`) */}
       <div data-beyond className="about-in" style={{ "--i": firstIndex + 1 } as CSSProperties}>
-        <TrophyCase inside={inside} still={still} />
+        <TrophyCase still={still} />
       </div>
     </section>
   );

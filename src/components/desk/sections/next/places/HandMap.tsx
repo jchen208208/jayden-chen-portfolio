@@ -1,45 +1,42 @@
 "use client";
 
-import { useCallback, useRef, type CSSProperties, type ReactNode } from "react";
+import { useCallback, type CSSProperties } from "react";
 import { PLACES } from "@/lib/site";
 import { Ink } from "../../hand/Ink";
 import { Writing, wordsIn } from "../../hand/Writing";
 import { easeInOut, share } from "../../passage/stage";
-import { Pinned, type Player } from "../../scroll/Pinned";
+import { Scene } from "../chain/Chain";
+import type { ScenePlayer } from "../chain/links";
 import { Print } from "../Print";
-import { MAP, coasts, hop, placed, ring, tape } from "./mapArt";
+import { MAP, coasts, cover, hop, reverse, ring, tape, tie } from "./mapArt";
 import { STOPS } from "./stops";
+import "./places.css";
 
 /** A map drawn by hand. A line's drawn from one place to the next, and a photo's
- *  taped down at each as it's got to. */
+ *  taped down for each as it's got to. */
 
-/** where each photo's top left goes on it, in its units: by its place, and clear
- *  of the coasts */
-const TAPED = [
-  [160, 34],
-  [71, 106],
-  [7, 24],
-  [5, 115],
-  [193, 114],
-] as const;
-/** how wide they are */
-const WIDE = 60;
+/** when the first's got to and the last, how much further on the photo's down, and
+ *  how much of the way each takes to get to from the one before */
+const [FIRST, LAST] = [0.06, 0.845];
+const LANDS = 0.07;
+/** (a long way takes longer, but not by as much) */
+const ARRIVES = (() => {
+  const far = STOPS.slice(1).map(({ spot }, n) => Math.sqrt(Math.hypot(spot[0] - STOPS[n].spot[0], spot[1] - STOPS[n].spot[1])) + 9);
+  const all = far.reduce((sum, one) => sum + one, 0);
+  let gone = 0;
+  return [FIRST, ...far.map((one) => FIRST + ((gone += one) / all) * (LAST - FIRST))];
+})();
 
-const AT = STOPS.map(({ at }) => placed(at));
-/** when each is got to, and the first's there from the start */
-const ARRIVES = STOPS.map((_, n) => 0.08 + (n * 0.8) / (STOPS.length - 1));
-const LANDS = 0.075;
-
-const begin = (stage: HTMLElement): Player => {
-  const board = stage.querySelector<HTMLElement>(".map-board")!;
+const begin = (stage: HTMLElement): ScenePlayer => {
   const hops = [...stage.querySelectorAll<SVGPathElement>(".map-hop")];
   const stops = [...stage.querySelectorAll<HTMLElement>(".map-stop")];
   const plane = stage.querySelector<SVGGElement>(".map-plane")!;
   const lengths = hops.map((path) => path.getTotalLength());
+  let last = -1;
   return {
-    play(p, come) {
-      // it's drawn as it comes up the window
-      board.dataset.drawing = come > 0.55 ? "yes" : come < 0.3 ? "no" : (board.dataset.drawing ?? "no");
+    play(p) {
+      if (p === last) return;
+      last = p;
       let flying = false;
       hops.forEach((path, n) => {
         const t = easeInOut(share(p, ARRIVES[n] + LANDS * 0.8, ARRIVES[n + 1]));
@@ -65,30 +62,36 @@ const begin = (stage: HTMLElement): Player => {
 };
 
 const pct = (n: number, of: number) => `${((n / of) * 100).toFixed(3)}%`;
+const [END] = STOPS.slice(-1);
 
-export function HandMap({ children }: { children?: ReactNode }) {
-  const root = useRef<HTMLDivElement>(null);
+export function HandMap() {
   const start = useCallback((stage: HTMLElement) => begin(stage), []);
   return (
-    <Pinned screens={4} begin={start} label="Places I've been" className="next map">
-      <div ref={root} className="map-board">
-        <Ink drawing={coasts} w={MAP.w} h={MAP.h} seed={8} step={2.2} takes={1500} className="map-coasts" />
-        <svg viewBox={`0 0 ${MAP.w} ${MAP.h}`} aria-hidden className="ink map-coasts">
-          {AT.slice(1).map((to, n) => (
-            <path key={n} d={hop(AT[n], to)} pathLength={1} className="map-hop" />
+    <Scene begin={start} label="Places I've been" className="map">
+      <div data-map className="map-board">
+        <Ink drawing={coasts} w={MAP.w} h={MAP.h} seed={8} step={2.2} takes={1500} className="map-layer" />
+        <p aria-hidden className="hand map-sea">
+          <Writing words={wordsIn("Pacific Ocean")} seed={3} />
+        </p>
+        <svg viewBox={`0 0 ${MAP.w} ${MAP.h}`} aria-hidden className="ink map-layer">
+          {STOPS.slice(1).map(({ spot }, n) => (
+            <path key={n} d={hop(STOPS[n].spot, spot)} pathLength={1} className="map-hop" />
           ))}
           <g className="map-plane">
             <path d="M5,0L-4,-3.6L-1.6,0L-4,3.6ZM-1.6,0L5,0" />
           </g>
         </svg>
+        <i data-end className="map-end" style={{ left: pct(END.spot[0], MAP.w), top: pct(END.spot[1], MAP.h) }} />
         <h3 className="hand map-title">
-          <Writing words={wordsIn("Places").map((word) => ({ ...word, heavy: true }))} />
+          <Writing words={TITLE} />
           <span className="sr-only">{PLACES.title}</span>
         </h3>
-        {STOPS.map(({ slug, label, image }, n) => (
+        {STOPS.map(({ slug, label, image, wide, tall }, n) => (
           <div key={slug} className="map-stop">
-            <Ink drawing={RINGS[n]} w={MAP.w} h={MAP.h} seed={n + 3} nib={RING} step={1.4} takes={320} className="map-coasts" />
-            <div className="map-photo hand" style={{ left: pct(TAPED[n][0], MAP.w), top: pct(TAPED[n][1], MAP.h), width: pct(WIDE, MAP.w) } as CSSProperties}>
+            {(["ring", "wide", "tall"] as const).map((what) => (
+              <Ink key={what} drawing={LINES[n][what]} w={MAP.w} h={MAP.h} seed={n + 3} nib={RING} step={1.4} takes={320} after={what === "ring" ? 0 : 200} className={`map-layer map-${what}`} />
+            ))}
+            <div className="map-photo hand" style={{ "--x": wide.photo[0], "--y": wide.photo[1], "--tall-x": tall.photo[0], "--tall-y": tall.photo[1] } as CSSProperties}>
               <Print label={label} image={image} sizes="20rem" />
               {[0, 1].map((side) => (
                 <Ink key={side} drawing={tape} w={28} h={10} seed={n * 2 + side + 1} takes={200} after={220} className="map-tape" />
@@ -97,10 +100,21 @@ export function HandMap({ children }: { children?: ReactNode }) {
           </div>
         ))}
       </div>
-      {children}
-    </Pinned>
+      {/* (these two are only there to be copied: see `fold.ts`) */}
+      <div hidden className="map-reverse">
+        <Ink drawing={reverse} w={72} h={180} seed={4} step={2} />
+      </div>
+      <div hidden className="map-cover">
+        <Ink drawing={cover} w={200} h={250} seed={5} step={5} nib={BOLD} />
+        <p className="hand">
+          <Writing words={TITLE} />
+        </p>
+      </div>
+    </Scene>
   );
 }
 
-const RINGS = AT.map(ring);
+const TITLE = [{ text: "Places", heavy: true }];
+const BOLD = { ink: "#ececee", width: 2 };
 const RING = { ink: "var(--glow)", width: 0.7 };
+const LINES = STOPS.map(({ spot, wide, tall }) => ({ ring: ring(spot), wide: tie(...wide.tie), tall: tie(...tall.tie) }));

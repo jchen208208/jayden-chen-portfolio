@@ -23,7 +23,6 @@ const FLY = [0.04, 1] as const;
 const NAMED = [0, 0.45] as const;
 const LIGHT = [0.28, 0.76] as const;
 const LATER = [0.6, 0.88] as const;
-const ROOM = [0.6, 0.9] as const;
 
 /** where it all stands in this window: the wreath in art px, the title in px */
 function standing({ w, h }: Raster, { px, reel }: Box, hall: HTMLElement, title: HTMLElement) {
@@ -92,7 +91,7 @@ export const laurels: Way = {
         beyond.style.transform = `translateY(${((y - h / 2) * box.px).toFixed(1)}px) scale(${size.toFixed(4)})`;
         beyond.style.opacity = String(notches(share(p, ...LIGHT)));
         if (later) later.style.opacity = String(notches(share(p, ...LATER)));
-        return { film: gone < box.reel.bottom, awards: true, room: notches(share(p, ...ROOM), 5) };
+        return { film: gone < box.reel.bottom, awards: true };
       },
       remove() {
         settle();

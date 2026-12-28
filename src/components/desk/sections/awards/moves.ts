@@ -9,7 +9,7 @@ import { Grid } from "../../pixel/grid";
 import type { AwardObject } from "@/lib/site";
 import { AWARD_ART, certificate, cup, medal, plaque, rosette } from "../awardArt";
 import { cups, glass, globe, haul, plate, podium } from "../tennisArt";
-import { GEAR, ballCan, bottle, cap, looseBall, racket, shoes, type GearId } from "./kit/gear";
+import { GEAR, ballCan, type GearId } from "./kit/gear";
 
 /** the room there is to move in over one, and past either side of it */
 export const TOP = 20;
@@ -63,18 +63,8 @@ const MOVES: Record<Mover, Move> = {
   // the wreath grows back, a leaf at a time, and the boss lights up
   plaque: { ms: 1600, draw: (t, g) => plaque(Math.floor(share(t, 0.04, 0.76) * 15), t > 0.76, g) },
 
-  // it's hit, and that ripples out through its strings, twice
-  racket: { ms: 1100, draw: (t, g) => racket(1 + 40 * (t < 0.5 ? share(t, 0, 0.5) : share(t, 0.5, 1)), Math.round(3 * Math.sin(t * 22) * (1 - share(t, 0, 0.6))), g) },
-  // tipped, and tipped again
-  cap: { ms: 900, draw: (t, g) => cap(hop(t, 0, 0.55, 9) + hop(t, 0.55, 0.95, 4), g) },
-  // left, right, left, right
-  shoes: { ms: 1100, draw: (t, g) => shoes([hop(t, 0, 0.25, 6) + hop(t, 0.5, 0.75, 6), hop(t, 0.25, 0.5, 6) + hop(t, 0.75, 1, 6)], g) },
   // the top ball's out and back in
   ballCan: { ms: 1000, draw: (t, g) => ballCan(hop(t, 0.05, 0.8, 16) + hop(t, 0.8, 1, 3), g) },
-  // a squeeze
-  bottle: { ms: 1000, draw: (t, g) => bottle(t, g) },
-  // round and round, slowing
-  ball: { ms: 1500, draw: (t, g) => looseBall(0.5 + 2 * Math.PI * (1 - (1 - t) ** 2.2), g) },
 };
 
 const artOf = (it: Mover) => (it in GEAR ? GEAR[it as GearId] : AWARD_ART[it as AwardObject]);

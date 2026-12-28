@@ -48,7 +48,7 @@ export function HandWeek({ x, y, w, h }: { x: number; y: number; w: number; h: n
   const lines = useMemo(() => ruling(across, h, wide, days.length), [across, h, wide, days.length]);
   const blocks = useMemo(() => slots.map(({ slot, w: bw, h: bh }) => [block(bw, bh, !!slot.tennis), again(bw, bh, !!slot.tennis)]), [slots]);
   return (
-    <div className="week hand" data-pen="hand" style={{ left: px(x), top: px(y), width: px(w), height: px(h) }}>
+    <div className="week hand" style={{ left: px(x), top: px(y), width: px(w), height: px(h) }}>
       <h4 className="planner-title">
         My week
         <Ink drawing={TITLE_LINE} w={42} h={4} seed={12} className="planner-line" />

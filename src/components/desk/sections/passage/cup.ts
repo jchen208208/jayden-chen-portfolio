@@ -78,8 +78,6 @@ export const cup: Way = {
           awards: p > LIGHT[0],
           moved: `translateY(${((middle - h / 2) * box.px).toFixed(1)}px) scale(${near.toFixed(4)})`,
           lit: notches(share(p, ...LIGHT)),
-          // their room only comes up out of the dark as they get there
-          room: landing,
         };
       },
       remove() {

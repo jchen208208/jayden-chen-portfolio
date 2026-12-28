@@ -50,17 +50,17 @@ function Stands({ name, stands, still }: { name: string; stands: readonly Stand[
 }
 
 export function Scene({ view, still, className = "", children }: { view: View; still: boolean; className?: string; children?: ReactNode }) {
-  const { w, h, things, school, tennis, gear = [], fill, cast } = view;
+  const { w, h, things, school, tennis, gear = [], fill } = view;
   return (
     <div className={`scene ${className}`} style={{ "--w": w, "--h": h } as CSSProperties}>
       {things.map(({ art, x, y, fill: own }, i) => (
-        <Drawn key={i} art={art} fill={own ?? fill} cast={cast} className="scene-thing" style={{ left: px(x), top: px(y) }} />
+        <Drawn key={i} art={art} fill={own ?? fill} className="scene-thing" style={{ left: px(x), top: px(y) }} />
       ))}
       {school && <Stands name="School" stands={school} still={still} />}
       {tennis && <Stands name="Tennis" stands={tennis} still={still} />}
       {children}
       {gear.map((piece) => (
-        <Gear key={piece.gear} {...piece} still={still} fill={fill} cast={cast} />
+        <Gear key={piece.gear} {...piece} still={still} fill={fill} />
       ))}
     </div>
   );

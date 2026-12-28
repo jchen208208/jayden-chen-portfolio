@@ -1,107 +1,122 @@
 import { easeInOut, share } from "../../passage/stage";
-import { easelFor } from "./art";
-import { outsideFirst, peeled, still, type SkillsWay, type Spot } from "./show";
+import { drawSheet, type Printed } from "./sheetArt";
+import { along, arriving, leftToRight, pastBy, underTitle, type SkillsWay, type Spot } from "./show";
 
 /**
- * The sticker sheet: they're all on one printed sheet, the sort that hangs in a
- * shop. One after another's peeled off and slapped down where it goes, and
- * leaves its shape behind.
+ * The sticker sheet: they're all on one printed sheet, which is moved to the
+ * right, out of the way of where most of them go. One after another a corner's
+ * picked up and they're peeled off, row by row, and each leaves its shape behind.
+ * The last few are held up while the sheet's slid out from under where they go.
  */
 
-/** round the stickers on it, between them, and its top with the hole it hangs
- *  by, px in a big window */
-const [EDGE, GAP, HEAD] = [30, 15, 62];
-const WIDTH = 470;
+/** round the stickers on it, between them, and its top, px in a big window */
+const [EDGE, GAP, HEAD, FOOT] = [30, 13, 82, 30];
+const ACROSS = 4;
+/** at most this much of the window's height, and where in it its middle is, once
+ *  it's been moved over */
+const [TALL, MIDDLE, DOWN] = [0.755, 0.79, 0.555];
 /** when each thing happens, ms */
 const UP = 700;
-const [FIRST, EVERY] = [950, 128];
-const PACE = { peel: 240, toss: 520 };
+const [ASIDE, ASIDES] = [1000, 620];
+/** the first's peeled slowly, and the rest one after another */
+const [FIRST, SLOWLY, EVERY, BETWEEN] = [1500, 540, 108, 70];
+const [PEEL, TOSS] = [430, 600];
+/** how long it takes to slide out of the way */
+const SLIDES = 1050;
 
-type Place = { x: number; y: number };
+type Size = { w: number; h: number };
 
-/** in rows, as many to each as there's room for, and those spread across it:
- *  each group's own, one group under another */
-function laidOut(sizes: readonly { w: number; h: number }[], groups: readonly number[][], width: number, gap: number) {
-  const wide = (row: number[]) => row.reduce((sum, i) => sum + sizes[i].w + gap, -gap);
-  const places: Place[] = [];
-  let y = 0;
-  for (const group of groups) {
-    const rows: number[][] = [];
-    for (const i of [...group].sort((a, b) => sizes[b].h - sizes[a].h)) {
-      const row = rows.find((one) => wide(one) + gap + sizes[i].w <= width);
-      if (row) row.push(i);
-      else rows.push([i]);
-    }
-    rows.forEach((row) => {
-      const tall = Math.max(...row.map((i) => sizes[i].h));
-      const spare = row.length > 1 ? Math.min(gap * 3, (width - wide(row)) / (row.length - 1)) : 0;
-      let x = (width - wide(row) - spare * (row.length - 1)) / 2;
-      for (const i of row) {
-        places[i] = { x: x + sizes[i].w / 2, y: y + tall / 2 };
-        x += sizes[i].w + gap + spare;
-      }
-      y += tall + gap;
-    });
+/** four to a row, and then the bigger ones as many to a row as fit */
+function laidOut(sizes: readonly Size[], order: readonly number[], last: (i: number) => boolean) {
+  const usual = [...sizes].map((s) => s.w).sort((a, b) => a - b)[Math.floor(sizes.length / 2)];
+  const small = order.filter((i) => sizes[i].w < usual * 1.4);
+  const big = order.filter((i) => !small.includes(i)).sort((a, b) => sizes[b].h - sizes[a].h);
+  const cell = Math.max(...small.map((i) => sizes[i].w));
+  const width = cell * ACROSS + GAP * (ACROSS - 1);
+  const rows: number[][] = [];
+  for (let n = 0; n < small.length; n += ACROSS) {
+    const row = small.slice(n, n + ACROSS);
+    // (those of the last group are on the left, which is the last of it to go)
+    rows.push([...row.filter(last), ...row.filter((i) => !last(i))]);
   }
-  return { places, tall: y - gap };
+  const long = (row: number[]) => row.reduce((sum, i) => sum + sizes[i].w + GAP, -GAP);
+  const bigRows: number[][] = [];
+  for (const i of big) {
+    const row = bigRows.find((one) => long(one) + GAP + sizes[i].w <= width);
+    if (row) row.push(i);
+    else bigRows.push([i]);
+  }
+  const places: { x: number; y: number }[] = [];
+  let y = 0;
+  for (const row of [...rows, ...bigRows]) {
+    const tall = Math.max(...row.map((i) => sizes[i].h));
+    const spare = (width - long(row)) / (row.length + 1);
+    let x = spare;
+    row.forEach((i, n) => {
+      const inCell = !bigRows.includes(row);
+      places[i] = { x: inCell ? n * (cell + GAP) + cell / 2 : x + sizes[i].w / 2, y: y + tall / 2 };
+      x += sizes[i].w + GAP + spare;
+    });
+    y += tall + GAP;
+  }
+  return { places, w: width, h: y - GAP };
 }
 
 export const sheet: SkillsWay = async (stage) => {
-  const { stickers, scale, w, h, px } = stage;
-  // the first to go is at the bottom
-  const groups = outsideFirst(stage)
-    .reverse()
-    .map((g) => stickers.map((_, i) => i).filter((i) => stickers[i].group === g));
-  // as big as there's room for
-  let size = 1;
-  const fit = () => laidOut(stickers.map((s) => ({ w: (s.w + 8) * size, h: (s.h + 8) * size })), groups, WIDTH * scale, GAP * scale);
-  let laid = fit();
-  while (laid.tall + (HEAD + EDGE) * scale > h * 0.74 && size > 0.3) {
-    size -= 0.02;
-    laid = fit();
-  }
-  const [wide, tall] = [(WIDTH + EDGE * 2) * scale, laid.tall + (HEAD + EDGE) * scale];
-  const [left, top] = [(w - wide) / 2, h * 0.555 - tall / 2];
+  const { stickers, cuts, names, scale, w, h } = stage;
+  const groups = leftToRight(stage);
+  // as many px as each takes up in a big window, white edge and all
+  const sizes = cuts.map((cut) => ({ w: (cut.left + cut.right) / scale, h: (cut.top + cut.bottom) / scale }));
+  const all = stickers.map((_, i) => i);
+  const laid = laidOut(sizes, groups.flatMap((g) => all.filter((i) => stickers[i].group === g)), (i) => stickers[i].group === groups[2]);
+  const [wide, tall] = [laid.w + EDGE * 2, laid.h + HEAD + FOOT];
+  /** px on the page to one of those */
+  const k = Math.min(scale, (h * TALL) / tall, (w * 0.4) / wide);
+  const [left, top] = [Math.round(w * MIDDLE - (wide * k) / 2), Math.round(h * DOWN - (tall * k) / 2)];
 
-  // from the bottom up
-  const { places } = laid;
-  const order = places.map((_, i) => i).sort((a, b) => places[b].y - places[a].y || places[a].x - places[b].x);
-  const goes: number[] = [];
-  order.forEach((i, n) => (goes[i] = FIRST + n * EVERY));
-  const off = FIRST + (stickers.length - 1) * EVERY;
-  const lasts = off + PACE.peel + PACE.toss + 200;
-  /** how far down the window the sheet is, px from where it stops: it sinks as
-   *  it's emptied, so what's left on it is never far from the window's foot, and
-   *  the middle's clear by the time the last of them land there */
-  const slid = (t: number) => (1 - share(t, 0, UP)) ** 3 * (h - top + 20) + easeInOut(share(t, FIRST + EVERY * 4, off)) * (h * 0.94 - top - (HEAD + 60) * scale) + share(t, off + PACE.peel * 0.6, lasts - 160) ** 2 * h * 0.3;
-  const onSheet = (i: number, t: number): Spot => ({ x: left + EDGE * scale + places[i].x, y: top + HEAD * scale + places[i].y + slid(t), turn: 0, size });
+  // row by row, a group at a time
+  const order = groups.flatMap((g) => all.filter((i) => stickers[i].group === g).sort((a, b) => Math.round((laid.places[a].y - laid.places[b].y) / 40) || laid.places[a].x - laid.places[b].x));
+  const goes = all.map((i) => {
+    const n = order.indexOf(i);
+    return FIRST + (n && SLOWLY - EVERY + n * EVERY + groups.indexOf(stickers[i].group) * BETWEEN);
+  });
+  // it's off as soon as the last of them's been picked up
+  const slides = Math.max(...goes) + PEEL * 0.55;
+  const away = w - left + 40;
+  const middle = w / 2 - left - (wide * k) / 2;
+  const slid = (t: number) => ({ x: middle * (1 - easeInOut(share(t, ASIDE, ASIDE + ASIDES))) + away * easeInOut(share(t, slides, slides + SLIDES)), y: (1 - arriving(share(t, 0, UP))) * (h - top + 30) });
+  const leftEdge = (t: number) => left + slid(t).x;
+  const trips = stickers.map((home, i) => {
+    const off = goes[i] + (i === order[0] ? PEEL * 1.7 : PEEL);
+    const clear = pastBy(leftEdge, home.x + cuts[i].right + 8, 0, slides + SLIDES);
+    return { go: goes[i], off, land: Math.max(off + TOSS, clear), corner: 42, high: underTitle(stage, home.y, top + (HEAD + laid.places[i].y) * k) };
+  });
+  const lasts = Math.max(...trips.map((trip) => trip.land), slides + SLIDES) + 40;
+
+  // (each is where the middle of its shape's in the middle of its place)
+  const printed: Printed[] = cuts.map((cut, i) => ({
+    cut,
+    x: (EDGE + laid.places[i].x) * k - ((cut.right - cut.left) / 2) * (k / scale),
+    y: (HEAD + laid.places[i].y) * k - ((cut.bottom - cut.top) / 2) * (k / scale),
+    size: k / scale,
+  }));
+  const el = await drawSheet(printed, wide * k, tall * k, k, `${stickers.length} stickers`);
+  el.style.translate = `${left}px ${top}px`;
 
   return {
+    opens: UP,
     lasts,
-    named: [0, 1, 2].map((g) => Math.min(...stickers.map((s, i) => (s.group === g ? goes[i] : Infinity))) + PACE.peel + PACE.toss * 0.9),
-    at: (t) => stickers.map((home, i) => (t >= goes[i] + PACE.peel + PACE.toss ? still(home) : t >= goes[i] ? peeled(onSheet(i, goes[i]), home, t - goes[i], PACE, 80 * scale) : onSheet(i, t))),
-    // (under each from the start, as they're cut before they're peeled)
-    shapes: (t) => stickers.map((_, i) => onSheet(i, t)),
-    under(t, raster) {
-      const easel = easelFor(raster);
-      const [l, y, sw, sh] = [left, top + slid(t), wide, tall].map((n) => Math.round(n / px));
-      const cut = 4;
-      const hole = { x: l + sw / 2, y: y + Math.round((HEAD * scale * 0.42) / px), half: Math.round((46 * scale) / px) };
-      easel.shape(l, y, sw + 3, sh + 3, (i, j) => {
-        const [dx, dy] = [Math.min(i - l, l + sw - 1 - i), Math.min(j - y, y + sh - 1 - j)];
-        const inside = dx >= 0 && dy >= 0 && dx + dy >= cut;
-        // its shadow
-        if (!inside) return i > l + cut && j > y + cut && Math.min(l + sw + 2 - i, 99) + Math.min(y + sh + 2 - j, 99) >= cut && "k";
-        // the hole it hangs by
-        const [hx, hy] = [Math.abs(i + 0.5 - hole.x), Math.abs(j - hole.y)];
-        if ((hx < hole.half && hy <= 1) || (hx < 4 && hy <= 3)) return "k";
-        if ((hx < hole.half + 1 && hy <= 2) || (hx < 5 && hy <= 4)) return "c";
-        if (dx === 0 || dy === 0 || dx + dy === cut) return j - y < sh / 2 || i === l ? "a" : "b";
-        // the line under its top, and the backing it's all stuck to
-        const head = Math.round((HEAD * scale * 0.82) / px);
-        if (j - y === head && dx > 5) return "b";
-        return (i + j) % 8 === 0 && (i - j) % 16 === 0 ? "a" : "m";
-      });
-    },
+    named: names.map(({ x, w: long }, g) =>
+      Math.max(Math.min(...trips.filter((_, i) => stickers[i].group === g).map((trip) => trip.land)) - 120, pastBy(leftEdge, x + long / 2 + 6, 0, slides + SLIDES)),
+    ),
+    at: (t) =>
+      stickers.map((home, i) => {
+        const from = (at: number): Spot => {
+          const { x, y } = slid(at);
+          return { x: left + printed[i].x + x, y: top + printed[i].y + y, turn: 0, size: printed[i].size, over: 0, lift: 0 };
+        };
+        return along(trips[i], from, home, t);
+      }),
+    thing: { el, at: slid },
   };
 };

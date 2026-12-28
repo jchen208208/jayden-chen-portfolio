@@ -23,9 +23,9 @@ export type Player = {
 };
 
 /** takes it to `p` of the way through, from something on the stage: scrolls it
- *  there, or, where it isn't pinned, just shows it */
-export function goTo(from: HTMLElement, p: number) {
-  from.closest(".pinned")?.dispatchEvent(new CustomEvent("pinned-go", { detail: p }));
+ *  there (or puts it there `at once`), or, where it isn't pinned, just shows it */
+export function goTo(from: HTMLElement, p: number, atOnce = false) {
+  from.closest(".pinned")?.dispatchEvent(new CustomEvent("pinned-go", { detail: { p, atOnce } }));
 }
 
 /** px short of its end that it's done: on a screen that's scaled, the page can
@@ -84,10 +84,10 @@ export function Pinned({
     measure();
     const stop = onScrolled(scroller, draw);
     const go = (e: Event) => {
-      const { detail } = e as CustomEvent<number>;
-      if (reduced) return player.play(detail, 1);
+      const { p, atOnce } = (e as CustomEvent<{ p: number; atOnce: boolean }>).detail;
+      if (reduced) return player.play(p, 1);
       const top = root.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop;
-      scroller.scrollTo({ top: top + detail * h * screens, behavior: "smooth" });
+      scroller.scrollTo({ top: top + p * h * screens, behavior: atOnce ? "instant" : "smooth" });
     };
     root.addEventListener("pinned-go", go);
     const ro = new ResizeObserver(measure);

@@ -8,47 +8,47 @@
   flex-direction: column;
 }
 
+/* what they come on is under the board, and they're over it while they move */
 .skills-layer {
   position: fixed;
   inset: 0;
-  z-index: 5;
   overflow: clip;
   pointer-events: none;
 }
 
-.skills-layer canvas.passage-layer {
-  visibility: visible;
+.skills-moving {
+  z-index: 5;
+}
+
+.skills-layer > * {
   position: absolute;
   top: 0;
   left: 0;
-  image-rendering: pixelated;
+  max-width: none;
 }
 
-.skills-layer:first-child,
-.skills-layer:nth-child(2) {
-  z-index: auto;
+.skills-ways[data-playing] .skills-layer > * {
+  will-change: transform;
 }
 
-/* what's left where one was: its shape, cut out of the sheet */
-.skills-shape {
+.skills-sheet canvas {
   position: absolute;
-  filter: brightness(0);
-  opacity: 0.42;
+  max-width: none;
 }
 
-/* the board's own entrance isn't wanted, and nothing can be picked up till
-   it's all there */
+/* the board's own entrance isn't wanted, its stickers aren't seen till they've
+   got there, and nothing can be picked up till they all have */
 .skills-ways[data-way] .sticker-in,
 .skills-ways[data-way] .label-in {
   animation: none !important;
 }
 
-.skills-ways[data-way]:not([data-playing]) .sticker {
-  will-change: auto;
+.skills-ways[data-way]:not([data-ready]) .sticker,
+.skills-ways .sticker[data-away] {
+  visibility: hidden;
 }
 
 .skills-ways[data-playing] .sticker {
-  will-change: transform;
   pointer-events: none;
 }
 

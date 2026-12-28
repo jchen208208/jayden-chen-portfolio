@@ -63,7 +63,7 @@
   color: rgb(255 255 255 / 0.66);
 }
 
-/* ── the gear, and what's further in ── */
+/* ── the gear ── */
 
 /* (its move goes on past its own edges) */
 .scene-gear {
@@ -73,150 +73,6 @@
 
 .scene-gear[data-lit] {
   z-index: 1;
-}
-
-.scene-cast {
-  fill: rgb(0 0 0 / 0.45);
-  transform: translate(2px, 2px);
-}
-
-.story {
-  position: absolute;
-  inset: 0;
-  /* (JetBrains Mono's letters are 0.6em wide) */
-  font: 500 calc(var(--letter) * var(--px) / 0.6) / calc(var(--leading) * var(--px)) var(--font-jetbrains), monospace;
-  font-variant-ligatures: none;
-  color: rgb(255 255 255 / 0.92);
-}
-
-.story-line {
-  position: absolute;
-  white-space: nowrap;
-}
-
-/* gone over in highlighter */
-.story mark {
-  margin-inline: -0.15em;
-  padding: 0.12em 0.15em;
-  color: var(--neon-core);
-  background: color-mix(in srgb, var(--glow) 34%, transparent);
-}
-
-/* ── my week ── */
-
-.week {
-  position: absolute;
-  font-family: var(--font-vt323), monospace;
-  line-height: 1;
-}
-
-.week-title {
-  position: absolute;
-  left: 0;
-  font: 400 calc(11 * var(--px)) / 1 var(--font-vt323), monospace;
-  text-transform: uppercase;
-  color: var(--glow);
-}
-
-.week-title {
-  bottom: calc(100% + 4 * var(--px));
-}
-
-.week-day,
-.week-hour {
-  position: absolute;
-  color: rgb(255 255 255 / 0.66);
-}
-
-.week-day {
-  top: calc(2 * var(--px));
-  font-size: calc(7.4 * var(--px));
-  text-align: center;
-  text-transform: uppercase;
-}
-
-.week-hour {
-  left: 0;
-  width: calc(10 * var(--px));
-  font-size: calc(6.6 * var(--px));
-  text-align: right;
-  translate: 0 -50%;
-}
-
-.week-slot {
-  position: absolute;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.week-slot .scene-thing {
-  top: 0;
-  left: 0;
-}
-
-.week-what {
-  position: relative;
-  font-size: calc(7.4 * var(--px));
-  color: rgb(255 255 255 / 0.92);
-}
-
-[data-pen="marker"] .week-slot[data-tennis] .week-what {
-  color: #17171b;
-}
-
-/* hovered: gone over again, left to right, and when it is goes at the top */
-.week-over {
-  clip-path: inset(0 100% 0 0);
-  transition: clip-path 240ms steps(8);
-}
-
-.week-slot:hover .week-over {
-  clip-path: inset(0);
-}
-
-.week-when {
-  position: absolute;
-  top: calc(var(--back-y) - 14 * var(--px));
-  left: var(--back-x);
-  width: var(--full);
-  font-size: calc(9 * var(--px));
-  text-align: right;
-  color: var(--neon-core);
-  opacity: 0;
-  pointer-events: none;
-}
-
-.week-slot:hover .week-when {
-  opacity: 1;
-}
-
-/* ── further in, on a wall ── */
-
-.gear-wall {
-  isolation: isolate;
-}
-
-.gear-slats {
-  z-index: -1;
-}
-
-.gear-note {
-  position: absolute;
-  transition: translate 160ms steps(2);
-}
-
-.gear-note .scene-cast {
-  transition: transform 160ms steps(2);
-}
-
-/* lifted off it */
-.gear-note:hover {
-  translate: calc(-1 * var(--px)) calc(-2 * var(--px));
-}
-
-.gear-note:hover .scene-cast {
-  transform: translate(4px, 5px);
 }
 
 /* ── further in, a planner ── */
@@ -327,31 +183,73 @@
   inset: 0;
 }
 
-.week.hand {
-  font-family: var(--font-pen), cursive;
+.story-line {
+  position: absolute;
+  white-space: nowrap;
 }
 
-.week.hand .week-day {
+/* ── my week, in it ── */
+
+.week {
+  position: absolute;
+  font-family: var(--font-pen), cursive;
+  line-height: 1;
+}
+
+.week-day,
+.week-hour {
+  position: absolute;
+}
+
+.week-day {
   top: calc(-1 * var(--px));
   font-size: calc(12 * var(--px));
-  text-transform: none;
+  text-align: center;
   color: rgb(255 255 255 / 0.86);
 }
 
-.week.hand .week-hour {
+.week-hour {
+  left: 0;
+  width: calc(10 * var(--px));
   font-size: calc(11 * var(--px));
+  text-align: right;
+  translate: 0 -50%;
   color: rgb(255 255 255 / 0.8);
 }
 
-.week.hand .week-what {
+.week-slot {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.week-slot .scene-thing {
+  top: 0;
+  left: 0;
+}
+
+.week-what {
+  position: relative;
   font-size: calc(11.2 * var(--px));
   color: #fff;
 }
 
-.week.hand .week-when {
+/* hovered: when it is goes at the top */
+.week-when {
+  position: absolute;
   top: calc(var(--back-y) - 17 * var(--px));
+  left: var(--back-x);
+  width: var(--full);
   font-size: calc(13 * var(--px));
+  text-align: right;
   color: var(--glow-pale);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.week-slot:hover .week-when {
+  opacity: 1;
 }
 
 /* hovered: scribbled over again */
@@ -495,15 +393,9 @@
 /* what's further in is under it, or with the way in there (`inside.ts`),
    behind it, where the window is by then */
 .case-inside {
-  --down: calc(var(--window, 100svh) - 7rem);
   --least: 0.7;
   display: flex;
   align-items: center;
-  padding-block: 4rem;
-}
-
-.case-inside[data-kind="planner"] {
-  padding-block: 0;
 }
 
 .passage[data-pinned] .case-inside {
@@ -511,7 +403,6 @@
   inset: auto 0 0;
   z-index: -1;
   height: var(--window);
-  padding-block: 0;
   opacity: 0;
   pointer-events: none;
 }

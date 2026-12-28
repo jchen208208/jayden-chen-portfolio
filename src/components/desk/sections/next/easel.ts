@@ -137,7 +137,7 @@ export function easelOn(stage: HTMLElement, z: number, paint: (easel: Easel, p: 
   return {
     canvas: layer.canvas,
     size(w: number, h: number) {
-      raster = layer.fit({ w, h, px: PX, runway: 0, reel: { top: 0, bottom: 0 }, photo: { x: 0, y: 0, w: 0, h: 0 } });
+      raster = layer.fit({ w, h, px: PX, runway: 0, reel: { top: 0, bottom: 0 } });
       make();
     },
     play,

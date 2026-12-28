@@ -2,7 +2,6 @@ import type { CSSProperties } from "react";
 import { WALL_FILL } from "./ink";
 import { gleam, handle, plate } from "./kit/case";
 import { Drawn } from "./Drawn";
-import { GearWall } from "./GearWall";
 import { LOWER, UPPER } from "./layouts/case";
 import { Planner } from "./Planner";
 import { Scene } from "./Scene";
@@ -21,11 +20,7 @@ const GLEAM = gleam();
 /** the desk's greys, for the edges CSS draws */
 const GREYS = Object.fromEntries(["a", "m", "b", "c", "e", "k"].map((letter) => [`--${letter}`, WALL_FILL[letter]]));
 
-/** what it could be, further in */
-export const INSIDES = { planner: "Planner", wall: "Gear wall" } as const;
-export type InsideId = keyof typeof INSIDES;
-
-export function TrophyCase({ inside, still }: { inside: InsideId; still: boolean }) {
+export function TrophyCase({ still }: { still: boolean }) {
   return (
     <div className="case" style={GREYS as CSSProperties}>
       <div data-front className="case-front">
@@ -45,8 +40,8 @@ export function TrophyCase({ inside, still }: { inside: InsideId; still: boolean
           <Drawn art={PLATE} className="case-plate" />
         </div>
       </div>
-      <div data-inside data-kind={inside} className="case-inside">
-        {inside === "planner" ? <Planner still={still} /> : <GearWall still={still} />}
+      <div data-inside className="case-inside">
+        <Planner still={still} />
       </div>
     </div>
   );

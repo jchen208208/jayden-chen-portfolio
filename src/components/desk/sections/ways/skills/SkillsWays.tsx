@@ -3,29 +3,29 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { Board, Row, remembered } from "../../scroll/Board";
-import { addPixels, clamp } from "../../passage/stage";
-import { jar } from "./jar";
+import { clamp } from "../../passage/stage";
+import { cutOf, type Cut } from "./cuts";
 import { lid } from "./lid";
+import { movingOn } from "./moving";
 import { sheet } from "./sheet";
 import type { Show, SkillsWay, Stage, Sticker } from "./show";
-import { sorter } from "./sorter";
 import "./skills.css";
 
 /**
  * Development only: ways for the stickers to get to their places as Skills
  * opens. Each is worked out for the window it's in and written down (`Show`),
- * then played over the board's own stickers, which are where they always are
- * once it's done. It plays by itself, a click cutting it short, or goes as far as
- * it's been scrolled.
+ * then played with pictures of the board's own stickers. Those never move: each
+ * comes out of hiding where it always is, once it's got there. It plays by itself, a click cutting it short, or what they come
+ * on arrives by itself and the rest goes as far as it's been scrolled.
  */
 
-export const SKILLS_WAYS = { jar: "The jar", sorter: "The sorter", sheet: "The sticker sheet", lid: "The laptop lid", none: "As it is now" } as const;
+export const SKILLS_WAYS = { lid: "The laptop lid", sheet: "The sticker sheet", none: "As it is now" } as const;
 const PLAYED = { itself: "Plays by itself", scroll: "Follows your scroll" } as const;
-const lab = remembered("skills-lab-1", { way: SKILLS_WAYS, played: PLAYED });
+const lab = remembered("skills-lab-2", { way: SKILLS_WAYS, played: PLAYED });
 
-const WAYS: Partial<Record<keyof typeof SKILLS_WAYS, SkillsWay>> = { jar, sorter, sheet, lid };
+const WAYS: Partial<Record<keyof typeof SKILLS_WAYS, SkillsWay>> = { lid, sheet };
 
-/** before it starts by itself, ms */
+/** before it starts, ms */
 const PAUSE = 250;
 /** scrolled through at this many px to a second of it */
 const PER_SECOND = 620;
@@ -35,7 +35,7 @@ const CATCH_UP = 0.009;
 const groupsOf = (board: HTMLElement) => [...board.querySelectorAll<HTMLElement>("[role=group]")].filter((el) => el.querySelector(".sticker"));
 
 /** the board's own stickers, names and all, as they are at rest */
-function measure(board: HTMLElement): Stage {
+function measure(board: HTMLElement): Omit<Stage, "cuts"> {
   const [w, h] = [document.documentElement.clientWidth, document.documentElement.clientHeight];
   const stickers: Sticker[] = [];
   const names: Stage["names"][number][] = [];
@@ -51,11 +51,11 @@ function measure(board: HTMLElement): Stage {
       stickers.push({ group: g, x: x + width / 2, y: y + height / 2, w: width, h: height, turn });
     }
   });
-  // (the mat's as far in from the window as `DeskScene` puts it, and its ruled
-  // part as far in from that as `skills.tsx` does)
-  const inset = (w < 640 ? 12 : 24) + 44;
-  return { w, h, mat: { left: inset, right: w - inset, top: inset, bottom: h - inset }, px: 3, scale, stickers, names };
+  return { w, h, scale, stickers, names };
 }
+
+/** a moment for everything else, between two bits of work */
+const breath = () => new Promise((then) => setTimeout(then));
 
 export function SkillsWays({ children }: { children: ReactNode }) {
   const reduced = usePrefersReducedMotion();
@@ -64,69 +64,41 @@ export function SkillsWays({ children }: { children: ReactNode }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const underRef = useRef<HTMLDivElement>(null);
   const overRef = useRef<HTMLDivElement>(null);
-  const cutRef = useRef<HTMLDivElement>(null);
   const run = reduced ? undefined : WAYS[way];
 
   useEffect(() => {
     const root = rootRef.current;
     const under = underRef.current;
     const over = overRef.current;
-    const cut = cutRef.current;
     const card = root?.closest<HTMLElement>("[data-cards-revealed]");
     const view = root?.closest<HTMLElement>("[role=dialog]");
-    if (!run || !root || !under || !over || !cut || !card || !view) return;
+    if (!run || !root || !under || !over || !card || !view) return;
 
     const stickers = [...root.querySelectorAll<HTMLElement>(".sticker")];
     const names = groupsOf(root).map((group) => group.querySelector("h3")!);
-    const layers = [addPixels(under, 1), addPixels(over, 1)];
+    const moving = movingOn(over);
     let gone = false;
     let show: Show | null = null;
     let stage: Stage | null = null;
-    let rasters: ReturnType<(typeof layers)[0]["fit"]>[] = [];
     // how far through it is, ms, and how far it's to go
     let at = 0;
     let to = 0;
     let raf = 0;
     let last = 0;
     root.dataset.way = way;
-    // the shapes they're cut out of
-    const shapes: HTMLElement[] = [];
-    const cutOut = () => {
-      if (!show?.shapes || !stage || shapes.length) return;
-      stickers.forEach((el, i) => {
-        const { x, y, w, h, turn } = stage!.stickers[i];
-        const shape = document.createElement("div");
-        shape.className = "skills-shape";
-        shape.style.cssText = `left:${x - w / 2}px;top:${y - h / 2}px;width:${w}px;height:${h}px;rotate:${turn}deg;--s:${getComputedStyle(el).getPropertyValue("--s")}`;
-        shape.append(el.querySelector(".sticker-art")!.cloneNode(true));
-        cut.append(shape);
-        shapes.push(shape);
-      });
-    };
 
     const draw = () => {
       if (!show || !stage) return;
       const done = at >= show.lasts;
       root.toggleAttribute("data-playing", !done);
-      const spots = done ? null : show.at(at);
-      stickers.forEach((el, i) => {
-        const [spot, home] = [spots?.[i], stage!.stickers[i]];
-        el.style.transform = spot ? `translate(${(spot.x - home.x).toFixed(1)}px, ${(spot.y - home.y).toFixed(1)}px) rotate(${(spot.turn - home.turn).toFixed(2)}deg) scale(${spot.size.toFixed(3)})${spot.peel ? ` perspective(500px) rotate3d(1, -1, 0, ${spot.peel.toFixed(1)}deg)` : ""}` : "";
-        el.style.zIndex = spot?.over ? String(spot.over) : "";
-        el.style.opacity = spot?.seen === undefined ? "" : String(spot.seen);
-      });
-      const left = done ? null : show.shapes?.(at);
-      cut.style.visibility = left ? "" : "hidden";
-      left?.forEach((spot, i) => {
-        const home = stage!.stickers[i];
-        shapes[i].style.transform = `rotate(${(-home.turn).toFixed(2)}deg) translate(${(spot.x - home.x).toFixed(1)}px, ${(spot.y - home.y).toFixed(1)}px) rotate(${spot.turn.toFixed(2)}deg) scale(${spot.size.toFixed(3)})`;
-      });
-      names.forEach((el, g) => el.toggleAttribute("data-up", done || at >= show!.named[g]));
-      [show.under, show.over].forEach((paint, i) => {
-        rasters[i].pixels.fill(0);
-        if (!done) paint?.(at, rasters[i]);
-        layers[i].show();
-      });
+      const spots = show.at(at);
+      stickers.forEach((el, i) => el.toggleAttribute("data-away", !!spots[i]));
+      moving.draw(stage.cuts, spots);
+      const { el, at: moved } = show.thing;
+      const { x, y } = moved(at);
+      el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+      el.style.visibility = done ? "hidden" : "";
+      names.forEach((name, g) => name.toggleAttribute("data-up", done || at >= show!.named[g]));
     };
 
     const tick = (now: number) => {
@@ -134,7 +106,7 @@ export function SkillsWays({ children }: { children: ReactNode }) {
       if (!show) return;
       const gap = Math.min(50, last ? now - last : 16);
       last = now;
-      if (played === "itself") at = Math.min(to, at + gap);
+      if (played === "itself" || at < show.opens) at = Math.min(played === "itself" ? to : show.opens, at + gap);
       else {
         at += (to - at) * (1 - Math.exp(-gap * CATCH_UP));
         if (Math.abs(to - at) < 1) at = to;
@@ -144,34 +116,43 @@ export function SkillsWays({ children }: { children: ReactNode }) {
       else last = 0;
     };
     const go = (next: number) => {
-      to = show ? clamp(next, 0, show.lasts) : next;
-      if (show && at !== to) raf ||= requestAnimationFrame(tick);
+      if (!show) return;
+      to = clamp(next, played === "itself" ? 0 : show.opens, show.lasts);
+      if (at !== to) raf ||= requestAnimationFrame(tick);
     };
 
     let revealed = card.dataset.cardsRevealed === "true";
     let timer = 0;
     const begin = () => {
-      if (!show || !revealed || played !== "itself" || to > 0) return;
-      timer = window.setTimeout(() => go(show!.lasts), PAUSE);
+      if (!show || !revealed || to > 0) return;
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => go(played === "itself" ? show!.lasts : show!.opens), PAUSE);
     };
 
     // (a window that's changed size has it worked out afresh)
     let asked = 0;
     const prepare = async () => {
       const mine = ++asked;
-      for (const el of stickers) el.style.transform = "";
+      const stale = () => gone || mine !== asked;
       const next = measure(root);
       if (!next.scale) return;
-      const made = await run(next);
-      if (gone || mine !== asked) return;
+      const cuts: Cut[] = [];
+      for (const el of stickers) {
+        cuts.push(await cutOf(el));
+        await breath();
+        if (stale()) return;
+      }
+      const made = await run({ ...next, cuts });
+      if (stale()) return;
       const share = show ? at / show.lasts : 0;
-      stage = next;
+      const ended = show && to >= show.lasts;
+      stage = { ...next, cuts };
       show = made;
-      rasters = layers.map((layer) => layer.fit({ w: next.w, h: next.h, px: next.px, runway: 0, reel: { top: 0, bottom: 0 }, photo: { x: 0, y: 0, w: 0, h: 0 } }));
-      for (const shape of shapes.splice(0)) shape.remove();
-      cutOut();
+      under.replaceChildren(made.thing.el);
+      moving.fit(next.w, next.h);
       at = share * made.lasts;
-      to = share >= 1 ? made.lasts : to ? (played === "itself" ? made.lasts : at) : 0;
+      if (to) to = ended ? made.lasts : played === "itself" ? made.lasts : Math.max(at, made.opens);
+      root.dataset.ready = "";
       draw();
       if (at !== to) raf ||= requestAnimationFrame(tick);
       begin();
@@ -194,17 +175,18 @@ export function SkillsWays({ children }: { children: ReactNode }) {
     });
     ro.observe(root);
 
+    const scrolls = () => played === "scroll" && show && to > 0;
     const onWheel = (e: WheelEvent) => {
-      if (played === "scroll" && show) go(to + (e.deltaY * (e.deltaMode ? 30 : 1) * 1000) / PER_SECOND);
+      if (scrolls()) go(to + (e.deltaY * (e.deltaMode ? 30 : 1) * 1000) / PER_SECOND);
     };
     const onKey = (e: KeyboardEvent) => {
       const by = { ArrowDown: 0.12, PageDown: 0.5, " ": 0.5, End: 9, ArrowUp: -0.12, PageUp: -0.5, Home: -9 }[e.key];
-      if (played === "scroll" && show && by) go(to + by * show.lasts);
+      if (scrolls() && by) go(to + by * show!.lasts);
     };
     let finger: number | null = null;
     const onTouch = (e: TouchEvent) => {
       const y = e.touches[0]?.clientY ?? null;
-      if (played === "scroll" && show && finger !== null && y !== null) go(to + ((finger - y) * 1600) / PER_SECOND);
+      if (scrolls() && finger !== null && y !== null) go(to + ((finger - y) * 1600) / PER_SECOND);
       finger = y;
     };
     const letGo = () => {
@@ -233,11 +215,12 @@ export function SkillsWays({ children }: { children: ReactNode }) {
       view.removeEventListener("touchend", letGo);
       view.removeEventListener("pointerdown", cutShort);
       window.removeEventListener("keydown", onKey);
-      for (const { canvas } of layers) canvas.remove();
-      for (const shape of shapes) shape.remove();
-      for (const el of stickers) el.style.transform = el.style.zIndex = el.style.opacity = "";
+      moving.canvas.remove();
+      under.replaceChildren();
+      for (const el of stickers) el.removeAttribute("data-away");
       for (const el of names) el.removeAttribute("data-up");
       delete root.dataset.way;
+      delete root.dataset.ready;
       root.removeAttribute("data-playing");
     };
   }, [run, way, played, again]);
@@ -246,9 +229,8 @@ export function SkillsWays({ children }: { children: ReactNode }) {
     // (another way, and any that's been moved goes back)
     <div key={`${way} ${played} ${again}`} ref={rootRef} className="skills-ways">
       <div ref={underRef} aria-hidden className="skills-layer" />
-      <div ref={cutRef} aria-hidden className="skills-layer" />
       {children}
-      <div ref={overRef} aria-hidden className="skills-layer" />
+      <div ref={overRef} aria-hidden className="skills-layer skills-moving" />
       <Board again={run && (() => setAgain((n) => n + 1))}>
         <Row label="The stickers" options={lab.options.way} on={way} onPick={(id) => lab.pick({ way: id as keyof typeof SKILLS_WAYS })} />
         {run && <Row label="How it plays" options={lab.options.played} on={played} onPick={(id) => lab.pick({ played: id as keyof typeof PLAYED })} />}

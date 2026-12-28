@@ -10,9 +10,8 @@ import dynamic from "next/dynamic";
  */
 
 export const AboutTrial = process.env.NODE_ENV === "development" ? dynamic(() => import("./next/AboutTrial").then((m) => m.AboutTrial)) : null;
-export const ProjectsTrial = process.env.NODE_ENV === "development" ? dynamic(() => import("./ways/projects/ProjectsWays").then((m) => m.ProjectsWays)) : null;
-export const ProjectPageTrial = process.env.NODE_ENV === "development" ? dynamic(() => import("./ways/projects/NextWindow").then((m) => m.NextWindow)) : null;
+export const ProjectPageTrial = process.env.NODE_ENV === "development" ? dynamic(() => import("./ways/projects/Onward").then((m) => m.Onward)) : null;
 export const SkillsTrial = process.env.NODE_ENV === "development" ? dynamic(() => import("./ways/skills/SkillsWays").then((m) => m.SkillsWays)) : null;
-export const SkylineTrial = process.env.NODE_ENV === "development" ? dynamic(() => import("./ways/experience/SkylineWays").then((m) => m.SkylineWays)) : null;
+export const BackdropTrial = process.env.NODE_ENV === "development" ? dynamic(() => import("./ways/experience/Backdrop").then((m) => m.Backdrop)) : null;
 export const ExperienceTrial = process.env.NODE_ENV === "development" ? dynamic(() => import("./ways/experience/ExperienceBoard").then((m) => m.ExperienceBoard)) : null;
-export const RolePageTrial = process.env.NODE_ENV === "development" ? dynamic(() => import("./ways/experience/DotsToNext").then((m) => m.DotsToNext)) : null;
+export const RolePageTrial = process.env.NODE_ENV === "development" ? dynamic(() => import("./ways/experience/RoleBackdrop").then((m) => m.RoleBackdrop)) : null;

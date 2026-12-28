@@ -1,4 +1,5 @@
-import type { Raster } from "../../passage/stage";
+import { clamp, easeInOut, share } from "../../passage/stage";
+import type { Cut } from "./cuts";
 
 /**
  * How the stickers get to their places in Skills. Whichever way it is, it's all
@@ -14,68 +15,99 @@ export type Stage = {
   /** the window */
   w: number;
   h: number;
-  /** the mat's ruled area in it */
-  mat: { left: number; right: number; top: number; bottom: number };
-  /** px to a pixel of the drawn things */
-  px: number;
   /** how big everything is: 1's a big window */
   scale: number;
   stickers: readonly Sticker[];
+  /** pictures of each */
+  cuts: readonly Cut[];
   /** the groups' names' middles */
   names: readonly { x: number; y: number; w: number; h: number }[];
 };
 
-/** where one is on the way: `size`'s a share of its own, and `over`, how far in
- *  front of the others (0's where it always is) */
-export type Spot = { x: number; y: number; turn: number; size: number; over?: number; seen?: number; /** peeling off: how far its corner's come up, degrees */ peel?: number };
+/** a corner that's come up and folded over: how much of the sticker has, 0 to 1,
+ *  and which way that corner is from its middle, degrees round the sticker */
+export type Curl = { by: number; corner: number };
+
+/** where one is on the way: its middle, px, how far it's turned, how big, as a
+ *  share of its own size, which of the others it's in front of (2's all of them),
+ *  and how far off what's under it: 0's printed on it, 1 stuck to it and 2 as high
+ *  up as they go */
+export type Spot = { x: number; y: number; turn: number; size: number; over: 0 | 1 | 2; lift: number; curl?: Curl };
 
 export type Show = {
-  /** ms */
+  /** ms, till what they come on has arrived: scrolling takes it on from there */
+  opens: number;
   lasts: number;
-  at(t: number): readonly Spot[];
+  /** where each of them is, or nothing once it's where it goes */
+  at(t: number): readonly (Spot | null)[];
   /** when each group's name comes up */
   named: readonly number[];
-  /** what's drawn under the stickers, and over them, in art pixels */
-  under?(t: number, raster: Raster): void;
-  over?(t: number, raster: Raster): void;
-  /** where the shapes they were cut out of are, if they leave any */
-  shapes?(t: number): readonly Spot[] | null;
+  /** what they come on, and how far that's moved, px */
+  thing: { el: HTMLElement; at(t: number): { x: number; y: number } };
 };
 
 export type SkillsWay = (stage: Stage) => Promise<Show>;
 
-/** the groups in the order they're best seen off in: the one on the left, the
- *  one on the right, and then the one in the middle, where what they come from
- *  is */
-export function outsideFirst({ names }: Stage) {
-  const across = names.map((_, g) => g).sort((a, b) => names[a].x - names[b].x);
-  return [across[0], ...across.slice(2), across[1]];
-}
+/** the groups from left to right */
+export const leftToRight = ({ names }: Stage) => names.map((_, g) => g).sort((a, b) => names[a].x - names[b].x);
 
 /* ── movement ── */
 
-export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
-export const still = (at: Sticker): Spot => ({ x: at.x, y: at.y, turn: at.turn, size: 1 });
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
 /** the shortest way round from one turn to another, degrees */
-export const nearest = (from: number, to: number) => from + ((((to - from + 180) % 360) + 360) % 360) - 180;
+const nearest = (from: number, to: number) => from + ((((to - from + 180) % 360) + 360) % 360) - 180;
 
-/** tossed from one spot to where it goes, `t` of the way (0 to 1): up and over,
- *  coming nearer, and slapped down */
-export function tossed(from: Spot, to: Sticker, t: number, high: number): Spot {
-  if (t >= 1) return still(to);
-  // quick off the mark, and slowing as it comes over the top
-  const k = 1 - (1 - t) ** 1.7;
-  const top = Math.min(from.y, to.y) - high;
-  const y = (1 - k) ** 2 * from.y + 2 * k * (1 - k) * (2 * top - (from.y + to.y) / 2) + k * k * to.y;
-  // it's nearest just before it's down
-  const near = t < 0.78 ? lerp(from.size, 1.16, (1 - Math.cos((Math.PI * t) / 0.78)) / 2) : lerp(1.16, 1, ((t - 0.78) / 0.22) ** 2);
-  return { x: lerp(from.x, to.x, k), y, turn: lerp(from.turn, nearest(from.turn, to.turn), (1 - Math.cos(Math.PI * t)) / 2), size: near, over: 2 };
+/** in quickly, and slowing to a stop */
+export const arriving = (t: number) => 1 - (1 - t) ** 3;
+
+/** when whatever's leaving to the right, whose left edge is at `edge(t)`, is past
+ *  `x`: ms, between those two */
+export function pastBy(edge: (t: number) => number, x: number, from: number, to: number) {
+  if (edge(from) >= x) return from;
+  for (let n = 0; n < 24; n++) {
+    const mid = (from + to) / 2;
+    if (edge(mid) >= x) to = mid;
+    else from = mid;
+  }
+  return to;
 }
 
-/** peeled off where it is and then tossed: `t` ms since it was got hold of */
-export function peeled(from: Spot, to: Sticker, t: number, { peel, toss }: { peel: number; toss: number }, high: number): Spot {
-  if (t >= peel) return tossed({ ...from, size: from.size * 1.12 }, to, (t - peel) / toss, high);
-  const k = Math.max(0, t / peel);
-  return { ...from, size: from.size * (1 + 0.12 * k * k), peel: 46 * Math.sin(k * Math.PI * 0.5) * (1 - k * 0.35), over: 2 };
+/** one sticker's way home: got hold of by a corner at `go`, off by `off`, and
+ *  down where it belongs by `land`, ms, `high` px up on the way */
+export type Trip = { go: number; off: number; land: number; corner: number; high: number };
+
+/** how much of it's folded over by the time it comes off */
+const FOLDED = 0.6;
+/** how much bigger it is at its nearest */
+const NEAREST = 1.2;
+
+/** as high as it can go from one height to another without going over the page's
+ *  title, px */
+export const underTitle = ({ h, scale }: Stage, ...heights: number[]) => clamp(Math.min(...heights) - h * 0.2, 8, 80 * scale);
+
+export function along(trip: Trip, from: (t: number) => Spot, home: Sticker, t: number): Spot | null {
+  const { go, off, land, corner, high } = trip;
+  if (t >= land) return null;
+  if (t <= go) return from(t);
+  if (t < off) {
+    const by = FOLDED * easeInOut(share(t, go, off));
+    return { ...from(t), over: 1, curl: { by, corner } };
+  }
+  const start = from(off);
+  const p = share(t, off, land);
+  // quick off the mark, over the top, and slapped down
+  const k = 1 - (1 - p) ** 1.8;
+  const top = Math.min(start.y, home.y) - high;
+  const y = (1 - k) ** 2 * start.y + 2 * k * (1 - k) * (2 * top - (start.y + home.y) / 2) + k * k * home.y;
+  const size = p < 0.75 ? lerp(start.size, NEAREST, easeInOut(p / 0.75)) : lerp(NEAREST, 1, ((p - 0.75) / 0.25) ** 2);
+  return {
+    x: lerp(start.x, home.x, k),
+    y,
+    turn: lerp(start.turn, nearest(start.turn, home.turn), easeInOut(p)),
+    size,
+    over: 2,
+    lift: p < 0.75 ? lerp(start.lift, 2, easeInOut(clamp(p / 0.35, 0, 1))) : lerp(2, 1, ((p - 0.75) / 0.25) ** 2),
+    curl: { by: FOLDED * (1 - easeInOut(clamp(p / 0.72, 0, 1))), corner },
+  };
 }

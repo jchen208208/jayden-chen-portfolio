@@ -6,7 +6,6 @@ import type { CSSProperties } from "react";
 import { PROJECTS, type Project } from "@/lib/site";
 import { markFromList } from "@/lib/experienceNav";
 import { CardLink, Meta, ShotPlaceholder, type SectionCard } from "./shared";
-import { ProjectsTrial } from "./trial";
 
 /**
  * Projects is a grid of little program windows, one per project: a picture
@@ -128,8 +127,7 @@ export function projectsCards(): SectionCard[] {
     {
       key: "projects",
       title: "",
-      // (in development, the ways for it to arrive)
-      body: ProjectsTrial ? <ProjectsTrial>{<ProjectGrid />}</ProjectsTrial> : <ProjectGrid />,
+      body: <ProjectGrid />,
       maxWidth: LIST_MAX_WIDTH,
       bare: true,
       fitContent: true,

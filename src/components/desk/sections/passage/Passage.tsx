@@ -2,18 +2,14 @@
 
 import { useEffect, useRef } from "react";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
-import { ContactSheet, type FilmControls } from "../contactSheet";
+import { ContactSheet } from "../contactSheet";
 import { Awards } from "../awards/Awards";
 import { further } from "../awards/inside";
 import { onScrolled, scrollerOf, useLast } from "../scroll/scrolled";
-import { burn } from "./burn";
 import { cup } from "./cup";
-import { curtain } from "./curtain";
 import { laurels } from "./laurels";
-import { PassageLab, useChoice, type WayId } from "./PassageLab";
-import { Room } from "./Room";
+import { useWay, type WayId } from "./ways";
 import { onRelight, readInks, share, type Box, type Showing, type Way } from "./stage";
-import { throughFrame } from "./throughFrame";
 import "./passage.css";
 
 /**
@@ -32,12 +28,13 @@ import "./passage.css";
  *
  * Where there's something further in, behind the awards, it's pinned a while
  * longer once they've been scrolled through, to get to it (`awards/inside.ts`).
+ * And then for as long as whatever comes next wants it under it (`hold`).
  *
  * With reduced motion nothing's pinned: the awards follow the film. Either way,
- * where their room's the last thing on the page it goes right to its end.
+ * where they're the last thing on the page they go right to its end.
  */
 
-const WAYS: Record<WayId, Way> = { cup, laurels, curtain, frame: throughFrame, burn };
+const WAYS: Record<WayId, Way> = { cup, laurels };
 
 /** it starts as the film's bottom edge gets this far up the window (a share of
  *  its height, from the top), or for a film that's held, as it gets to the
@@ -68,9 +65,11 @@ function whenIdle(work: IdleRequestCallback) {
     }, 30);
 }
 
-export function Passage({ active, last }: { active: boolean; last: boolean }) {
+/** `hold`: how much further, in windows, it stays pinned once it's all been got
+ *  to. What comes next is scrolled on over it */
+export function Passage({ active, last, hold = 0 }: { active: boolean; last: boolean; hold?: number }) {
   const reduced = usePrefersReducedMotion();
-  const { way, room, inside } = useChoice();
+  const way = useWay();
   const rootRef = useRef<HTMLDivElement>(null);
   const reelRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -78,10 +77,11 @@ export function Passage({ active, last }: { active: boolean; last: boolean }) {
   const awardsRef = useRef<HTMLDivElement>(null);
   const hallRef = useRef<HTMLDivElement>(null);
   const layersRef = useRef<HTMLDivElement>(null);
-  const controlsRef = useRef<FilmControls>(null);
   // how far down the awards it is, once they've been got to: another way in
   // keeps its place
   const place = useRef<number | null>(null);
+  const held = useRef(hold);
+  const remeasure = useRef<(() => void) | null>(null);
 
   useLast(rootRef, last);
 
@@ -93,20 +93,14 @@ export function Passage({ active, last }: { active: boolean; last: boolean }) {
     const awards = awardsRef.current;
     const hall = hallRef.current;
     const layers = layersRef.current;
-    const controls = controlsRef.current;
     const scroller = root && scrollerOf(root);
-    if (reduced || !root || !holder || !stage || !film || !awards || !hall || !layers || !controls || !scroller) return;
+    if (reduced || !root || !holder || !stage || !film || !awards || !hall || !layers || !scroller) return;
 
     const { screens, film: becomes, begin } = WAYS[way];
-    const held = becomes === "held";
+    const stays = becomes === "held";
     root.dataset.pinned = becomes;
     let gone = false;
-    const again = () => {
-      if (gone) return;
-      prepare();
-      draw();
-    };
-    const player = begin({ layers, film, awards, hall, controls, again });
+    const player = begin({ layers, hall });
     let runway = 1;
     // how much taller than the window the awards are, scrolled through after
     let over = 0;
@@ -153,15 +147,14 @@ export function Passage({ active, last }: { active: boolean; last: boolean }) {
       const p = share(past, 0, runway - NEAR_ENOUGH);
       if (p > 0 && p < 1) while (steps) step();
       if (shown?.p !== p) shown = { p, showing: player.play(p) };
-      const { film: filmOn, awards: awardsOn, moved, lit = 1, room = 1 } = shown.showing;
-      root.style.setProperty("--hint", String(held ? 1 - share(p, 0, 0.05) : 1));
-      film.inert = held ? p > LET_GO : !filmOn;
+      const { film: filmOn, awards: awardsOn, moved, lit = 1 } = shown.showing;
+      root.style.setProperty("--hint", String(stays ? 1 - share(p, 0, 0.05) : 1));
+      film.inert = stays ? p > LET_GO : !filmOn;
       film.style.visibility = filmOn ? "" : "hidden";
       // unseen, but still there for a screen reader
       awards.style.opacity = awardsOn ? "" : "0";
       awards.style.pointerEvents = awardsOn && p >= LIVE ? "auto" : "";
       hall.style.opacity = lit < 1 ? String(lit) : "";
-      root.style.setProperty("--room", String(room));
       // promoted only while it moves, so it's drawn afresh, and sharp, once it stops
       hall.style.willChange = awardsOn && p < 1 ? "transform" : "";
       hall.style.transform = moved ?? (over && past > runway ? `translateY(${-Math.min(over, past - runway)}px)` : "");
@@ -172,34 +165,29 @@ export function Passage({ active, last }: { active: boolean; last: boolean }) {
 
     const measure = () => {
       const reel = film.querySelector<HTMLElement>(".film-reel");
-      const track = film.querySelector<HTMLElement>(".film-track");
-      if (!reel || !track?.childElementCount || !scroller.clientHeight) return;
+      if (!reel || !scroller.clientHeight) return;
       const [w, h] = [stage.clientWidth, scroller.clientHeight];
       root.style.setProperty("--window", `${h}px`);
       const natural = root.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop + down;
-      const top = held ? (h - reel.offsetHeight) / 2 : h * UNDER - reel.offsetHeight;
+      const top = stays ? (h - reel.offsetHeight) / 2 : h * UNDER - reel.offsetHeight;
       down = Math.max(0, Math.round(Math.min(top - reel.offsetTop, natural)));
       runway = Math.round(h * screens);
       holder.style.height = stage.style.height = `${h}px`;
       stage.style.marginTop = `${-h}px`;
       over = Math.max(0, hall.offsetHeight - h);
       inward = beyond ? Math.round(h * beyond.screens) : 0;
-      root.style.height = `${h + runway + over + inward}px`;
+      root.style.height = `${h + runway + over + inward + Math.round(h * held.current)}px`;
       root.style.marginTop = `${-down}px`;
       film.style.top = `${down}px`;
       hall.style.transformOrigin = `50% ${h / 2}px`;
 
       const edge = down + reel.offsetTop;
-      const cell = track.offsetWidth / track.childElementCount;
-      // the picture in a frame, as `contactSheet.tsx` lays it out (mm of film)
-      const photo = { w: (cell * 36) / 38, h: (cell * 27) / 38 };
       const next: Box = {
         w,
         h,
         px: h > w * 1.3 ? 6 : 3,
         runway,
         reel: { top: edge, bottom: edge + reel.offsetHeight },
-        photo: { ...photo, x: (w - photo.w) / 2, y: edge + (cell * 5.8) / 38 },
       };
       if (JSON.stringify(next) !== JSON.stringify(box)) {
         box = next;
@@ -210,6 +198,7 @@ export function Passage({ active, last }: { active: boolean; last: boolean }) {
 
     const stayed = place.current;
     measure();
+    remeasure.current = measure;
     if (stayed !== null) {
       const start = scroller.scrollTop + root.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
       scroller.scrollTo({ top: Math.ceil(start + runway + stayed), behavior: "instant" });
@@ -226,11 +215,13 @@ export function Passage({ active, last }: { active: boolean; last: boolean }) {
     if (cards) mo.observe(cards, { attributes: true, attributeFilter: ["style", "data-cards-revealed"] });
     const stop = onRelight(() => {
       inks = readInks();
-      again();
+      prepare();
+      draw();
     });
 
     return () => {
       gone = true;
+      remeasure.current = null;
       steps = null;
       stop();
       unfollow();
@@ -242,25 +233,28 @@ export function Passage({ active, last }: { active: boolean; last: boolean }) {
       delete root.dataset.arrived;
       film.inert = false;
       root.style.height = root.style.marginTop = "";
-      for (const name of ["--hint", "--room", "--window"]) root.style.removeProperty(name);
+      for (const name of ["--hint", "--window"]) root.style.removeProperty(name);
       for (const el of [holder, stage, film, awards, hall]) el.style.cssText = "";
     };
   }, [reduced, way]);
+
+  useEffect(() => {
+    held.current = hold;
+    remeasure.current?.();
+  }, [hold]);
 
   return (
     <div ref={rootRef} className="passage">
       <div ref={reelRef} className="passage-reel">
         <div ref={filmRef} className="passage-film">
-          <ContactSheet active={active} firstIndex={2} controls={controlsRef} />
+          <ContactSheet active={active} firstIndex={2} />
         </div>
       </div>
       <div ref={stageRef} className="passage-stage">
         <div ref={layersRef} aria-hidden />
-        <PassageLab />
         <div ref={awardsRef} className="passage-awards">
           <div ref={hallRef} className="passage-hall">
-            <Room kind={room} />
-            <Awards inside={inside} firstIndex={3} />
+            <Awards firstIndex={3} />
           </div>
         </div>
       </div>

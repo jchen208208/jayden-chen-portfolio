@@ -1,43 +1,52 @@
 "use client";
 
-import { useCallback, useRef, type ReactNode } from "react";
+import { useCallback, useRef } from "react";
 import { MUSIC } from "@/lib/site";
-import { Pinned } from "../../scroll/Pinned";
-import { crate } from "./crateArt";
-import { Cover, useSongs } from "./Tracks";
+import { Scene } from "../chain/Chain";
+import { goTo, type Setting } from "../chain/links";
+import { flipping, shownAt } from "./flipping";
+import { useSongs } from "./Tracks";
 import { usePlayed } from "./usePlayed";
+import "./music.css";
 
-export function RecordCrate({ children }: { children?: ReactNode }) {
-  const { songs, playing, play } = useSongs();
+/** A crate of records: whichever's in front has its record out, and what it is
+ *  beside it. */
+export function RecordCrate() {
+  const { songs, playing, play, stop } = useSongs();
   const words = useRef<HTMLDivElement>(null);
+  const cover = useRef<HTMLButtonElement>(null);
+  const name = useRef<HTMLHeadingElement>(null);
   const begin = usePlayed(
-    useCallback(
-      (stage: HTMLElement) => crate({ songs, sleeves: [...stage.querySelectorAll<HTMLElement>(".crate-sleeve")], words: [...words.current!.children] as HTMLElement[] })(stage),
-      [songs],
-    ),
+    useCallback((stage: HTMLElement, { reduced }: Setting) => flipping({ songs, reduced, words: [...words.current!.children] as HTMLElement[], cover: cover.current!, name: name.current!, away: stop })(stage), [songs, stop]),
     playing,
   );
-  if (!songs.length) return null;
   return (
-    <Pinned screens={5} begin={begin} label="Music I like" className="next crate">
-      {songs.map((song) => (
-        <button key={song.id} type="button" onClick={() => play(song.id)} aria-pressed={playing === song.id} aria-label={`${playing === song.id ? "Stop" : "Play"} ${song.title} by ${song.artist}`} className="crate-sleeve next-photo">
-          <Cover src={song.artworkUrl} many={150} />
-        </button>
-      ))}
+    <Scene begin={begin} label="Music I like" className="crate">
+      <h3 ref={name} className="crate-name skills-heading">
+        {MUSIC.title}
+      </h3>
+      <button ref={cover} type="button" aria-hidden tabIndex={-1} onClick={(e) => play(Number(e.currentTarget.dataset.song))} className="crate-cover" />
       <div ref={words} className="crate-words">
-        {songs.map((song) => (
+        {songs.map((song, n) => (
           <div key={song.id}>
             <p className="song-title">{song.title}</p>
             <p className="song-artist">{song.artist}</p>
-            <button type="button" onClick={() => play(song.id)} className="song-play">
+            <button
+              type="button"
+              // (with nothing moving they're all there, so it's brought to the front)
+              onClick={(e) => {
+                if (cover.current?.dataset.song !== String(song.id)) goTo(e.currentTarget, shownAt(n, songs.length));
+                play(song.id);
+              }}
+              aria-pressed={playing === song.id}
+              aria-label={`${playing === song.id ? "Stop" : "Play"} ${song.title} by ${song.artist}`}
+              className="song-play"
+            >
               {playing === song.id ? "■ Stop" : "▶ Play"}
             </button>
           </div>
         ))}
       </div>
-      <h3 className="skills-heading next-title">{MUSIC.title}</h3>
-      {children}
-    </Pinned>
+    </Scene>
   );
 }

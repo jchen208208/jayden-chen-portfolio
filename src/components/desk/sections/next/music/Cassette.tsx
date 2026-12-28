@@ -1,30 +1,52 @@
 "use client";
 
-import { useCallback, useRef, type ReactNode } from "react";
+import { useCallback, useRef, type CSSProperties } from "react";
 import { MUSIC } from "@/lib/site";
+import { written } from "../../hand/letters";
 import { Writing, wordsIn } from "../../hand/Writing";
-import { Pinned } from "../../scroll/Pinned";
-import { cassette } from "./cassetteArt";
+import { Scene } from "../chain/Chain";
+import { goTo } from "../chain/links";
 import { useSongs } from "./Tracks";
 import { usePlayed } from "./usePlayed";
+import { shownAt, winding } from "./winding";
+import "./music.css";
 
-export function Cassette({ children }: { children?: ReactNode }) {
+/** A cassette, and the songs on it, written on the paper in its case. */
+export function Cassette() {
   const { songs, playing, play } = useSongs();
-  const list = useRef<HTMLOListElement>(null);
+  const card = useRef<HTMLDivElement>(null);
+  const label = useRef<HTMLHeadingElement>(null);
   const begin = usePlayed(
-    useCallback((stage: HTMLElement) => cassette({ names: [...list.current!.querySelectorAll("button")] })(stage), []),
+    useCallback((stage: HTMLElement) => winding({ card: card.current!, label: label.current!, songs: [...card.current!.querySelectorAll<HTMLElement>("[data-song]")] })(stage), []),
     playing,
   );
-  if (!songs.length) return null;
   return (
-    <Pinned screens={3.4} begin={begin} label="Music I like" className="next cassette">
-      <div className="tape-label">
-        <h3 className="skills-heading">{MUSIC.title}</h3>
-        <ol ref={list} className="hand">
+    <Scene begin={begin} label="Music I like" className="cassette">
+      <h3 ref={label} className="tape-label hand">
+        <span className="sr-only">{MUSIC.title}</span>
+        <span aria-hidden>
+          <Writing words={TITLE} seed={2} />
+        </span>
+      </h3>
+      <div ref={card} className="tape-card hand">
+        <ol>
           {songs.map((song, n) => (
             <li key={song.id}>
-              <button type="button" onClick={() => play(song.id)} aria-pressed={playing === song.id} aria-label={`${playing === song.id ? "Stop" : "Play"} ${song.title} by ${song.artist}`}>
-                <Writing words={wordsIn(`${n + 1}. ${song.title}`)} seed={n + 1} />
+              <button
+                type="button"
+                data-song={song.id}
+                // (it's wound to there first)
+                onClick={(e) => {
+                  if (playing !== song.id) goTo(e.currentTarget, shownAt(n, songs.length));
+                  play(song.id);
+                }}
+                aria-pressed={playing === song.id}
+                aria-label={`${playing === song.id ? "Stop" : "Play"} ${song.title} by ${song.artist}`}
+              >
+                <span className="tape-song" style={{ "--size": Math.min(16, ROOM / written(song.title)).toFixed(2) } as CSSProperties}>
+                  <Writing words={wordsIn(song.title).map((word) => ({ ...word, heavy: true }))} seed={n + 1} />
+                </span>
+                <span className="tape-artist">{song.artist}</span>
                 <span aria-hidden className="tape-state">
                   {playing === song.id ? "■" : "▶"}
                 </span>
@@ -33,7 +55,10 @@ export function Cassette({ children }: { children?: ReactNode }) {
           ))}
         </ol>
       </div>
-      {children}
-    </Pinned>
+    </Scene>
   );
 }
+
+/** how wide a title can be, in the drawing's own px */
+const ROOM = 108;
+const TITLE = [{ text: "Music", heavy: true }];

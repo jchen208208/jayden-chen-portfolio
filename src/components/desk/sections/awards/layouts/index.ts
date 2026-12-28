@@ -25,9 +25,8 @@ export type View = {
   gear?: readonly Piece[];
   school?: readonly Stand[];
   tennis?: readonly Stand[];
-  /** the colours it's all in, if not the awards', and whether it casts shadows */
+  /** the colours it's all in, if not the awards' */
   fill?: Fill;
-  cast?: boolean;
 };
 
 /** from a shelf's top to the labels under it */

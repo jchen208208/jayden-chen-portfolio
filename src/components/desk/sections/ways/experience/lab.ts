@@ -1,7 +1,6 @@
 import { remembered } from "../../scroll/Board";
 
-/** Development only: which ways are on trial in Experience. */
+/** Development only: what's behind Experience, and behind each role's page. */
 
-export const LIST = { cities: "City to city", lights: "Lights on", none: "As it is now" } as const;
-export const PAGE = { dots: "Dots", none: "As it is now" } as const;
-export const lab = remembered("experience-lab-1", { list: LIST, page: PAGE });
+export const BACKDROP = { scenes: "A scene per role", none: "As it is now" } as const;
+export const lab = remembered("experience-lab-2", { backdrop: BACKDROP });

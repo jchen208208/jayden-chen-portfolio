@@ -1,4 +1,3 @@
-import type { FilmControls } from "../contactSheet";
 import { DESK_GREYS } from "../../pixel/palette";
 
 /**
@@ -18,20 +17,13 @@ export type Box = {
   runway: number;
   /** the film's top and bottom edges, as it starts */
   reel: { top: number; bottom: number };
-  /** the picture of whichever frame's in the middle of the film */
-  photo: { x: number; y: number; w: number; h: number };
 };
 
 export type Parts = {
   /** where a way in puts its own layers */
   layers: HTMLElement;
-  film: HTMLElement;
-  awards: HTMLElement;
-  /** what the awards are in: their room, their title and their shelf */
+  /** what the awards are in: their title and their shelf */
   hall: HTMLElement;
-  controls: FilmControls;
-  /** something it was waiting for has come: it's to be got ready again */
-  again: () => void;
 };
 
 /** which of the two can be seen, and how the awards look on the way */
@@ -40,9 +32,8 @@ export type Showing = {
   awards: boolean;
   /** what's to be done to the awards' hall (a CSS transform), if anything */
   moved?: string;
-  /** how far the light's come up on them, and on the room they're in: 0 to 1 */
+  /** how far the light's come up on them, 0 to 1 */
   lit?: number;
-  room?: number;
 };
 
 export type Player = {
@@ -69,8 +60,8 @@ export type Way = {
 export const BETWEEN = 2;
 export const IN_FRONT = 4;
 
-/** a canvas of a way's own */
-export function addLayer(layers: HTMLElement, z: number) {
+/** a canvas of its own */
+function addLayer(layers: HTMLElement, z: number) {
   const canvas = document.createElement("canvas");
   canvas.className = "passage-layer";
   canvas.style.zIndex = String(z);
@@ -117,16 +108,12 @@ export function addArt(layers: HTMLElement, z: number) {
 export type Rgb = readonly [number, number, number];
 export type Inks = Record<string, Rgb>;
 
-/** draws a box of art pixels in one ink */
-export type Paint = (x: number, y: number, w: number, h: number, ink: string) => void;
-
 export const BLACK: Rgb = [0, 0, 0];
 export const parse = (hex: string): Rgb => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as unknown as Rgb;
 export const mix = (from: Rgb, to: Rgb, t: number) => from.map((c, i) => Math.round(c + (to[i] - c) * t)) as unknown as Rgb;
-export const css = ([r, g, b]: Rgb) => `rgb(${r},${g},${b})`;
 
 /** greys under the desk's darkest, for what's behind everything */
-export const DARK_GREYS: Record<string, string> = {
+const DARK_GREYS: Record<string, string> = {
   "0": "#060607",
   "1": "#0e0e11",
   "2": "#131317",
@@ -152,14 +139,6 @@ export function onRelight(relight: () => void) {
   const mo = new MutationObserver(relight);
   mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
   return () => mo.disconnect();
-}
-
-export function painter(ctx: CanvasRenderingContext2D, inks: Inks): Paint {
-  const fills = Object.fromEntries(Object.entries(inks).map(([ink, rgb]) => [ink, css(rgb)]));
-  return (x, y, w, h, ink) => {
-    ctx.fillStyle = fills[ink];
-    ctx.fillRect(x, y, w, h);
-  };
 }
 
 /** a colour as one number, the way a canvas's pixels are kept */

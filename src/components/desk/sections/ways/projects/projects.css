@@ -1,79 +1,270 @@
-/* Development only: ways for the projects to arrive (`ProjectsWays.tsx`). */
+/* Development only: the ways on to the next project (`Onward.tsx`). */
 
-.projects-ways[data-way="pile"] .projects-held {
-  position: sticky;
+.onward {
+  margin-top: 6rem;
 }
 
-/* (the list's own entrance isn't wanted) */
-.projects-ways[data-way] .proj-card {
-  position: relative;
-  animation: projects-in 500ms ease-out backwards;
-}
+/* ── what's there first, and doesn't move: which one's next ── */
 
-[data-cards-revealed="false"] .projects-ways[data-way] .proj-card {
-  animation: none;
-}
-
-@keyframes projects-in {
-  from {
-    opacity: 0;
-  }
-}
-
-/* a window in the pile's only a window: what it's called comes up once it's
-   been dealt */
-.projects-ways[data-way="pile"] .proj-card:not([data-dealt]) {
-  pointer-events: none;
-  will-change: transform;
-}
-
-.projects-ways[data-way="pile"] .proj-card :is(h3, h3 ~ *),
-.projects-ways[data-way="pile"] .proj-card .proj-link ~ * {
-  transition: opacity 300ms ease-out;
-}
-
-.projects-ways[data-way="pile"] .proj-card:not([data-dealt]) :is(h3, h3 ~ *),
-.projects-ways[data-way="pile"] .proj-card:not([data-dealt]) .proj-link ~ * {
-  opacity: 0;
-}
-
-/* ── through the screen ── */
-
-/* it's over the list, which starts where it stops */
-.through {
-  z-index: 2;
-}
-
-.projects-ways[data-way="through"] .projects-held {
-  position: relative;
-  margin-top: calc(-1 * var(--window, 0px));
-  padding-top: 6rem;
-}
-
-.through canvas {
+.onward-stop {
+  --px: 3px;
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0 4vw 3vh;
+  text-align: center;
+  color: #fff;
+  transform-origin: 0 0;
+}
+
+.onward-heading {
+  font-size: clamp(4.5rem, min(10vw, 17vh), 9rem);
+  line-height: 0.8;
+  text-transform: uppercase;
+}
+
+.onward-name {
+  max-width: 24ch;
+  margin-top: clamp(1.75rem, 5vh, 3.25rem);
+  font-size: clamp(1.75rem, min(3.6vw, 6vh), 3.25rem);
+  line-height: 1.15;
+  letter-spacing: 0.025em;
+  text-transform: uppercase;
+  text-wrap: balance;
+  outline: none;
+}
+
+.onward-name:hover {
+  color: var(--glow-pale);
+}
+
+.onward-name:focus-visible {
+  outline: 2px solid var(--glow);
+  outline-offset: 10px;
+}
+
+.onward-where {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  margin-top: clamp(1.75rem, 5vh, 3.25rem);
+}
+
+.onward-where p,
+.onward-go-on {
+  font-family: var(--font-vt323), monospace;
+  font-size: 1.75rem;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.onward-where p {
+  color: #9c9ca2;
+}
+
+.onward-row {
+  display: flex;
+  gap: calc(3 * var(--px));
+}
+
+.onward-go-on {
+  position: absolute;
+  bottom: clamp(3.5rem, 9vh, 5.5rem);
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+/* ── the next page, just where it'll have everything ── */
+
+.onward-all {
+  position: absolute;
+  inset: 0;
   pointer-events: none;
 }
 
-.through-window {
-  --wide: min(52vw, calc(var(--window) * 0.86));
+.onward-next {
   position: absolute;
-  top: calc((var(--window) - var(--wide) * 0.783 - 6rem) / 2);
-  left: calc(50% - var(--wide) / 2);
-  width: var(--wide);
+  inset: 0;
 }
 
-.through-name {
+.onward-back,
+.onward-esc,
+.onward-page {
   position: absolute;
-  top: calc(100% + 1.2rem);
-  left: 0;
+  z-index: 1;
+}
+
+.onward-page {
   display: flex;
   flex-direction: column;
-  gap: 0.7rem;
-  width: 100%;
+  gap: 1.75rem;
   color: #fff;
-  opacity: var(--named, 1);
+  transform-origin: 0 0;
+}
+
+.onward-picture {
+  transform-origin: 0 0;
+}
+
+/* ── the grid, from further off ── */
+
+.onward-grid,
+.onward-mine,
+.onward-face {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 46rem;
+  transform-origin: 0 0;
+}
+
+.onward-grid-title {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  width: 100%;
+  margin-bottom: 5.5rem;
+  font-size: 5.5rem;
+  line-height: 0.8;
+  text-align: center;
+  text-transform: uppercase;
+  opacity: var(--others);
+}
+
+.onward-grid li {
+  opacity: var(--others);
+}
+
+.onward-grid [data-card="mine"] {
+  opacity: var(--mine);
+}
+
+.onward-grid [data-card="next"] {
+  opacity: var(--next);
+}
+
+/* (these two are the bigger, sharper ones over it. And the next one's name is
+   its page's) */
+.onward-grid [data-card] .proj-link > .relative,
+.onward-grid [data-card="next"] .proj-title {
+  visibility: hidden;
+}
+
+/* a window's light comes up and goes down */
+.onward :is(.onward-mine, .onward-page, .onward-face) .proj-window {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--proj-deep) var(--lit, 0%), var(--proj-frame)),
+    color-mix(in srgb, var(--glow) var(--lit, 0%), var(--proj-frame)) 45%,
+    color-mix(in srgb, var(--neon-core) var(--lit, 0%), var(--proj-frame))
+  );
+}
+
+.onward :is(.onward-mine, .onward-page, .onward-face) .proj-shade {
+  opacity: calc((1 - var(--light, 0)) * 0.25);
+}
+
+.onward .rotom-art {
+  filter: none;
+}
+
+.onward :is(.onward-page, .onward-face) .proj-window {
+  translate: calc(var(--hop, 0) * -2%) calc(var(--hop, 0) * -2.5%);
+  rotate: calc(var(--hop, 0) * -5deg);
+  transition: none;
+}
+
+/* (its page has none) */
+.onward :is(.onward-page, .onward-face) .proj-file {
+  opacity: var(--file, 0);
+}
+
+/* its screen's as black as the page is till it's a window again */
+.onward-mine .proj-shot {
+  opacity: var(--shown);
+}
+
+/* ── the name in empty letters, that fill up (`FillUp.tsx`) ── */
+
+.onward-fill .onward-page {
+  --lit: 100%;
+  --light: 1;
+}
+
+.onward-fill .onward-heading {
+  font-size: clamp(3rem, min(7vw, 11vh), 6rem);
+}
+
+.onward-big {
+  position: relative;
+  display: block;
+  margin-top: clamp(1.75rem, 5vh, 3.25rem);
+  line-height: 0.96;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  outline: none;
+}
+
+.onward-big:focus-visible {
+  outline: 2px solid var(--glow);
+  outline-offset: 24px;
+}
+
+.onward-big > [data-layer] {
+  position: absolute;
+  inset: 0;
+}
+
+.onward-big > [data-layer] > span {
+  position: absolute;
+}
+
+/* (the line's laid under the letters, so only the outer half of it shows) */
+[data-layer="empty"] {
+  color: #000;
+  -webkit-text-stroke: 8px #7b7b81;
+  paint-order: stroke fill;
+}
+
+[data-layer="surface"] {
+  color: var(--neon-core);
+}
+
+[data-layer="left"],
+[data-layer="right"] {
+  color: var(--glow);
+}
+
+/* how full, beside the surface */
+.onward-mark {
+  position: absolute;
+  top: 0;
+  left: calc(100% + 1.5rem);
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  height: 0;
+  font-family: var(--font-vt323), monospace;
+  font-size: 2.75rem;
+  line-height: 1;
+  letter-spacing: 0;
+  color: var(--glow-pale);
+}
+
+.onward-mark::before {
+  content: "";
+  width: 24px;
+  height: 6px;
+  background: currentColor;
+}
+
+.onward-mark b {
+  font-weight: 400;
 }
