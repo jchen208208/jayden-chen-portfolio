@@ -12,6 +12,7 @@ import { ProjectVideo } from "./projectVideo";
 import { ProjectWindow } from "./projects";
 import { RotomWindow } from "./rotomWindow";
 import { Bullets, CardLink } from "./shared";
+import { ProjectPageTrial } from "./trial";
 
 /** the window lights up this long after the page opens, once the page itself
  *  is in view */
@@ -134,6 +135,8 @@ export function ProjectPage({ slug }: { slug: string }) {
           </p>
         )}
       </article>
+      {/* on trial, and only in development */}
+      {ProjectPageTrial && <ProjectPageTrial slug={slug} />}
     </FocusFrame>
   );
 }

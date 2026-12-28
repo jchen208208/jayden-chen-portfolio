@@ -9,6 +9,7 @@ import { Panorama } from "./panorama";
 import { projectsCards } from "./projects";
 import type { CardOptions, SectionCard } from "./shared";
 import { SkillsMat, skillsCards } from "./skills";
+import { SkylineTrial } from "./trial";
 
 export type { CardLayout, CardOptions, SectionCard } from "./shared";
 
@@ -47,7 +48,8 @@ export function SectionTitle({ id }: { id: SectionId }) {
  *  ground closing it as usual. */
 const BACKDROPS: Partial<Record<SectionId, { draw: () => ReactNode; coversGround: boolean }>> = {
   skills: { draw: () => <SkillsMat />, coversGround: true },
-  experience: { draw: () => <Panorama />, coversGround: false },
+  // (in development, one that follows the scroll can be tried)
+  experience: { draw: () => (SkylineTrial ? <SkylineTrial /> : <Panorama />), coversGround: false },
 };
 
 export function hasBackdrop(id: SectionId) {

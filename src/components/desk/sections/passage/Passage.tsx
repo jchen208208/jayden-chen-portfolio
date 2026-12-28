@@ -5,6 +5,7 @@ import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { ContactSheet, type FilmControls } from "../contactSheet";
 import { Awards } from "../awards/Awards";
 import { further } from "../awards/inside";
+import { onScrolled, scrollerOf, useLast } from "../scroll/scrolled";
 import { burn } from "./burn";
 import { cup } from "./cup";
 import { curtain } from "./curtain";
@@ -32,8 +33,8 @@ import "./passage.css";
  * Where there's something further in, behind the awards, it's pinned a while
  * longer once they've been scrolled through, to get to it (`awards/inside.ts`).
  *
- * With reduced motion nothing's pinned: the awards follow the film. Either way
- * their room's the last thing on the page, and goes right to its end.
+ * With reduced motion nothing's pinned: the awards follow the film. Either way,
+ * where their room's the last thing on the page it goes right to its end.
  */
 
 const WAYS: Record<WayId, Way> = { cup, laurels, curtain, frame: throughFrame, burn };
@@ -52,16 +53,6 @@ const LIVE = 0.8;
  *  in begins): on a screen that's scaled, the page can
  *  stop scrolling a fraction of one before that */
 const NEAR_ENOUGH = 2;
-/** how many frames it goes on looking for once the page has stopped scrolling */
-const LINGER = 4;
-
-/** whatever scrolls `el`: the desk's section view, or a section's own page */
-function scrollerOf(el: HTMLElement) {
-  let at = el.parentElement;
-  while (at && !/auto|scroll/.test(getComputedStyle(at).overflowY)) at = at.parentElement;
-  return at;
-}
-
 /** the longest it waits for a quiet moment, ms. A busy computer might never
  *  have one, and what's under the film would never show */
 const PATIENCE = 300;
@@ -77,7 +68,7 @@ function whenIdle(work: IdleRequestCallback) {
     }, 30);
 }
 
-export function Passage({ active }: { active: boolean }) {
+export function Passage({ active, last }: { active: boolean; last: boolean }) {
   const reduced = usePrefersReducedMotion();
   const { way, room, inside } = useChoice();
   const rootRef = useRef<HTMLDivElement>(null);
@@ -92,23 +83,7 @@ export function Passage({ active }: { active: boolean }) {
   // keeps its place
   const place = useRef<number | null>(null);
 
-  // over whatever its ancestors leave empty under it (the desk's section view
-  // only settles how much as it opens)
-  useEffect(() => {
-    const root = rootRef.current;
-    const scroller = root && scrollerOf(root);
-    if (!root || !scroller) return;
-    const sink = () => {
-      let under = 0;
-      for (let at = root.parentElement; at && at !== scroller; at = at.parentElement) under += parseFloat(getComputedStyle(at).paddingBottom);
-      root.style.marginBottom = `${-under}px`;
-    };
-    sink();
-    const mo = new MutationObserver(sink);
-    const cards = root.closest("[data-cards-revealed]");
-    if (cards) mo.observe(cards, { attributes: true, attributeFilter: ["style"] });
-    return () => mo.disconnect();
-  }, []);
+  useLast(rootRef, last);
 
   useEffect(() => {
     const root = rootRef.current;
@@ -240,19 +215,7 @@ export function Passage({ active }: { active: boolean }) {
       scroller.scrollTo({ top: Math.ceil(start + runway + stayed), behavior: "instant" });
     }
 
-    // it's drawn in the same frame the page moves in, or it'd trail behind the
-    // film: whatever scrolls the page smoothly does it at the start of one
-    let raf = 0;
-    let still = 0;
-    const follow = () => {
-      draw();
-      raf = ++still < LINGER ? requestAnimationFrame(follow) : 0;
-    };
-    const onScroll = () => {
-      still = 0;
-      raf ||= requestAnimationFrame(follow);
-    };
-    scroller.addEventListener("scroll", onScroll, { passive: true });
+    const unfollow = onScrolled(scroller, draw);
     // the window, or anything that decides where the film is or how tall the
     // awards are, has changed size…
     const ro = new ResizeObserver(measure);
@@ -270,8 +233,7 @@ export function Passage({ active }: { active: boolean }) {
       gone = true;
       steps = null;
       stop();
-      scroller.removeEventListener("scroll", onScroll);
-      cancelAnimationFrame(raf);
+      unfollow();
       ro.disconnect();
       mo.disconnect();
       player.remove();

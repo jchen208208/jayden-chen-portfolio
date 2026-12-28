@@ -1,7 +1,7 @@
 /**
- * Setting the story: which words go on which line. The letters are all as wide
- * as each other, so it's worked out without a browser, in letters. No React in
- * here, so Node can load it.
+ * Setting the story: which words go on which line. It's worked out without a
+ * browser: in letters, for type whose letters are all as wide as each other, or
+ * by how wide each one is (`Face`). No React in here, so Node can load it.
  */
 
 /** a word, and whether it's in one of the stressed parts */
@@ -20,9 +20,13 @@ export function wordsOf(text: string, stressed: readonly string[]): Word[] {
 /** how long some words are on one line */
 export const lengthOf = (words: readonly Word[]) => words.reduce((sum, { text }) => sum + text.length + 1, -1);
 
+/** how wide a word is, and the space after it */
+export type Face = { of: (text: string) => number; space: number };
+const TYPED: Face = { of: (text) => text.length, space: 1 };
+
 /** the words in the least ragged set of lines there is, with `room(n)` letters
- *  on the `n`th */
-export function fit(words: readonly Word[], room: (line: number) => number): Word[][] {
+ *  on the `n`th (or that much of whatever `face` measures in) */
+export function fit(words: readonly Word[], room: (line: number) => number, face = TYPED): Word[][] {
   type Set = { cost: number; next: number };
   const known = new Map<string, Set>();
   /** the best way to go on from word `a` at line `line` */
@@ -32,8 +36,8 @@ export function fit(words: readonly Word[], room: (line: number) => number): Wor
     let best = known.get(key);
     if (best) return best;
     best = { cost: Infinity, next: a + 1 };
-    for (let b = a + 1, used = -1; b <= words.length; b++) {
-      used += words[b - 1].text.length + 1;
+    for (let b = a + 1, used = -face.space; b <= words.length; b++) {
+      used += face.of(words[b - 1].text) + face.space;
       if (used > room(line)) break;
       // (the last can be short, but not a word on its own)
       const spare = b === words.length ? Math.max(0, room(line) * 0.4 - used) : room(line) - used;

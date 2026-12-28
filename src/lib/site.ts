@@ -1022,6 +1022,49 @@ export const TENNIS: { story: readonly string[]; stressed: readonly string[]; aw
   ],
 };
 
+/* ── about: something else about me, after the tennis ────────────────────────── */
+
+/** one of the roll's photos */
+export const photoOf = (slug: string) => {
+  const shot = ROLL.find((one) => one.slug === slug);
+  if (!shot?.image) throw new Error(`no photo called ${slug}`);
+  return { slug, label: shot.label, image: shot.image };
+};
+
+export const KITCHEN = {
+  title: "KITCHEN",
+  line: "Away from the desk, I'm in the kitchen.",
+  /** left to right */
+  photos: ["pb-cookies", "pineapple-buns", "breakfast"],
+  // TODO — user: made up. What's really on the list
+  list: { title: "To buy", items: ["flour", "butter", "eggs", "peanut butter"] },
+  // TODO — user: made up, all three of them. How you really make each
+  recipes: [
+    { photo: "pb-cookies", needs: "peanut butter, butter, sugar, flour, an egg", steps: ["Stir it all together.", "Roll into balls and press them flat.", "Bake till the edges brown."] },
+    { photo: "pineapple-buns", needs: "flour, milk, yeast, butter, sugar, an egg", steps: ["Make the dough and let it rise.", "Lay the sweet crust on top and score it.", "Bake till golden."] },
+    { photo: "breakfast", needs: "a flatbread, eggs, peppers", steps: ["Fry the peppers.", "Scramble in the eggs.", "Pile it all on, and fold."] },
+  ],
+};
+
+export const PLACES = {
+  title: "PLACES",
+  // TODO — user: the order they come in is made up, and so's what's written on
+  // the back of each. `at`: longitude, latitude (the mountain's, a guess)
+  stops: [
+    { photo: "what-a-view", at: [-123.1, 49.4], back: "A long way up. Worth it." },
+    { photo: "shanghai-26", at: [121.5, 31.2], back: "The Bund, once the lights are on." },
+    { photo: "hunaglong-26", at: [103.8, 32.7], back: "Pools like this all the way down the mountain." },
+    { photo: "chongching-26", at: [106.5, 29.6], back: "It's brightest after dark." },
+    { photo: "florida-25", at: [-81.5, 27.2], back: "Stayed out till the sun was gone." },
+  ],
+};
+
+/** the songs are the speaker's (`lib/playlist.ts`) */
+export const MUSIC = {
+  title: "MUSIC",
+  line: "The songs on my desk speaker. Click one to hear it.",
+};
+
 /** a stretch of my week: which day (Monday's 0), its hours, and what it is */
 export type Slot = { day: number; from: number; to: number; what: string; tennis?: boolean };
 

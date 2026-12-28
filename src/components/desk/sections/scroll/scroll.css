@@ -1,0 +1,24 @@
+/* A stage that's pinned to the window (`Pinned.tsx`), the window's full width. */
+.pinned {
+  position: relative;
+  width: 100vw;
+  margin-inline: calc(50% - 50vw);
+}
+
+.pinned-stage {
+  position: sticky;
+  top: 0;
+  height: var(--window, 100svh);
+  overflow: clip;
+  isolation: isolate;
+  background: var(--paper);
+}
+
+/* the buttons that switch what's on it are only there while it is */
+.pinned [data-board] {
+  visibility: hidden;
+}
+
+.pinned[data-here] [data-board] {
+  visibility: visible;
+}

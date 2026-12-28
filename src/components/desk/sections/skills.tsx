@@ -7,6 +7,7 @@ import { mulberry32 } from "@/lib/svg";
 import { playPeel, playSlap } from "@/lib/stickerSound";
 import { SKILLS_BOX_ITEMS, SKILLS_BOX_TITLES, type SkillItem, type StickerArt } from "../skillItems";
 import type { CardLayout, CardOptions, SectionCard } from "./shared";
+import { SkillsTrial } from "./trial";
 
 /**
  * Skills is a cutting mat with stickers on it (after events.ycombinator.com/
@@ -500,11 +501,13 @@ function StickerBoard({ layout }: { layout: CardLayout }) {
 }
 
 export function skillsCards({ layout }: CardOptions): SectionCard[] {
+  const board = <StickerBoard layout={layout} />;
   return [
     {
       key: "stickers",
       title: "",
-      body: <StickerBoard layout={layout} />,
+      // (in development, the ways for them to get there)
+      body: SkillsTrial && layout === "row" ? <SkillsTrial>{board}</SkillsTrial> : board,
       bare: true,
       ownEntrance: true,
     },

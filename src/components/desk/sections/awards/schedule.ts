@@ -1,18 +1,17 @@
 import type { Slot } from "@/lib/site";
 import { Grid } from "../../pixel/grid";
-import { box } from "../awardShapes";
 
 /**
  * My week, laid out: a column a day, the hours down its side, and a block for
- * each stretch of it, in marker on a whiteboard or in pencil and highlighter in
- * a planner. Art px, from its top left. No React in here, so Node can draw it.
+ * each stretch of it: in marker on a whiteboard (`Week.tsx`), or by hand in a
+ * planner (`HandWeek.tsx`). Art px, from its top left. No React in here, so Node can draw it.
  */
 
 export const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
 
 /** how much of it the days' names take up, and the hours */
-const HEAD = 13;
-const SIDE = 13;
+export const HEAD = 13;
+export const SIDE = 13;
 
 export type Placed = { slot: Slot; x: number; y: number; w: number; h: number };
 
@@ -42,34 +41,22 @@ export function ruling(w: number, h: number) {
   return g;
 }
 
-/** what a block's drawn with */
-export type Pen = "marker" | "pencil";
-
 const chance = (n: number) => {
   const s = Math.sin(n * 91.7 + 4.1) * 43758.5453;
   return s - Math.floor(s);
 };
 
-/** one block, `lit` once it's hovered. Tennis's are in the light: in solid
- *  marker, or gone over in highlighter as the story's stressed parts are */
-export function block(w: number, h: number, pen: Pen, tennis: boolean, lit: boolean) {
+/** one block, `lit` once it's hovered, filled in in broad strokes across that
+ *  don't quite line up. Tennis's are in the light */
+export function block(w: number, h: number, tennis: boolean, lit: boolean) {
   const g = new Grid(w, h);
-  if (pen === "marker") {
-    // filled in, in broad strokes across that don't quite line up
-    const [ink, edge] = tennis ? (lit ? ["w", "v"] : ["u", "x"]) : lit ? ["b", "a"] : ["d", "b"];
-    for (let j = 0; j < h; j++) {
-      const stroke = Math.floor(j / 7);
-      const [short, late] = [chance(stroke + w) < 0.5 ? 1 : 0, chance(stroke + h + 9) < 0.5 ? 1 : 0];
-      g.rect(late, j, w - short - late, 1, j === 0 ? edge : ink);
-    }
-    return g;
+  const [ink, edge] = tennis ? (lit ? ["w", "v"] : ["u", "x"]) : lit ? ["b", "a"] : ["d", "b"];
+  for (let j = 0; j < h; j++) {
+    const stroke = Math.floor(j / 7);
+    const [short, late] = [chance(stroke + w) < 0.5 ? 1 : 0, chance(stroke + h + 9) < 0.5 ? 1 : 0];
+    g.rect(late, j, w - short - late, 1, j === 0 ? edge : ink);
   }
-  // boxed, and shaded in
-  const on = box(0, 0, w, h);
-  if (tennis) return lit ? g.shape(on, "u", "v", "v") : g.shape(on, "q", "u", "u");
-  if (lit) g.shape(on, "c", "a", "a");
-  else g.shape(on, ".", "b", "b");
-  return g.tint(on, (i, j) => ((i + j) % 4 === 0 ? (lit ? "b" : "c") : undefined));
+  return g;
 }
 
 const clock = (hour: number) => {

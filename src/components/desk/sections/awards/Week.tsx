@@ -1,22 +1,22 @@
 import { useMemo, type CSSProperties } from "react";
 import { SCHEDULE } from "@/lib/site";
 import { Drawn, px } from "./Drawn";
-import { block, hourOf, layOut, ruling, whenOf, type Pen } from "./schedule";
+import { block, hourOf, layOut, ruling, whenOf } from "./schedule";
 
 /**
- * My week (`schedule.ts`). Every block says what it is; hovering one goes over it
+ * My week (`schedule.ts`), on a whiteboard. Every block says what it is; hovering one goes over it
  * again in a brighter pen, and says when it is at the top.
  */
 
-export function Week({ x, y, w, h, pen }: { x: number; y: number; w: number; h: number; pen: Pen }) {
+export function Week({ x, y, w, h }: { x: number; y: number; w: number; h: number }) {
   const { wide, across, days, hours, slots } = useMemo(() => layOut(SCHEDULE, w, h), [w, h]);
   const lines = useMemo(() => ruling(w, h), [w, h]);
   const blocks = useMemo(
-    () => slots.map(({ slot, w: bw, h: bh }) => [false, true].map((lit) => block(bw, bh, pen, !!slot.tennis, lit))),
-    [slots, pen],
+    () => slots.map(({ slot, w: bw, h: bh }) => [false, true].map((lit) => block(bw, bh, !!slot.tennis, lit))),
+    [slots],
   );
   return (
-    <div className="week" data-pen={pen} style={{ left: px(x), top: px(y), width: px(w), height: px(h) }}>
+    <div className="week" data-pen="marker" style={{ left: px(x), top: px(y), width: px(w), height: px(h) }}>
       <h4 className="week-title">My week</h4>
       <Drawn art={lines} className="scene-thing" style={{ left: 0, top: 0 }} />
       {days.map((day) => (

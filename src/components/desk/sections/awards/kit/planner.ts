@@ -2,25 +2,11 @@ import { Grid } from "../../../pixel/grid";
 import { toPaths } from "../../pixelArt";
 import { box } from "../../awardShapes";
 import { DESK_GREYS } from "../../../pixel/palette";
-import { WALL_FILL } from "../ink";
 
 /**
- * An open planner: the rings its pages are bound by, and the pencil what's in
- * it is drawn with. (Its pages are CSS's: they're as
- * big as the window.) No React in here, so Node can draw it out.
+ * An open planner: the rings its pages are bound by. (The pages are CSS's:
+ * they're as big as the window.) No React in here, so Node can draw it out.
  */
-
-/** pencil: only what's an edge, and the balls in highlighter */
-export const PENCIL: Record<string, string> = {
-  a: WALL_FILL.a,
-  m: WALL_FILL.m,
-  b: WALL_FILL.m,
-  d: WALL_FILL.b,
-  n: WALL_FILL.n,
-  v: WALL_FILL.v,
-  x: WALL_FILL.x,
-  y: WALL_FILL.y,
-};
 
 /** one ring, from a hole in the left page to one in the right, and the room to
  *  the next */

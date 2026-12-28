@@ -11,6 +11,7 @@ import { RoleShot } from "./experience";
 import { GallerySection } from "./FigureList";
 import { ResearchSections } from "./research/ResearchSections";
 import { Bullets, CardLink } from "./shared";
+import { RolePageTrial } from "./trial";
 
 /** the picture comes up into colour this long after the page opens, once
  *  the page itself is in view */
@@ -150,6 +151,8 @@ export function RolePage({ slug }: { slug: string }) {
           )}
         </nav>
       </article>
+      {/* on trial, and only in development */}
+      {RolePageTrial && <RolePageTrial index={index} />}
     </FocusFrame>
   );
 }

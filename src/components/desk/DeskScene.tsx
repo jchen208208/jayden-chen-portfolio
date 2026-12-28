@@ -483,7 +483,9 @@ export default function DeskScene({
   // off for it — that attribute is read from the whole event path by *every*
   // Lenis, so leaving it on would mute this instance too; the wheel handler
   // below keeps the events off the page-level Lenis instead.
-  const smoothOverlay = zoomed && (content === "experience" || content === "about") && !reduced;
+  // (Projects' does too, while the ways it could arrive are on trial)
+  const scrolls = content === "experience" || content === "about" || (content === "projects" && process.env.NODE_ENV === "development");
+  const smoothOverlay = zoomed && scrolls && !reduced;
   useEffect(() => {
     const wrapper = overlayRef.current;
     const grid = cardGridRef.current;

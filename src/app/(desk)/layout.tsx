@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import DeskStage from "@/components/desk/DeskStage";
+import { SongsProvider } from "@/components/desk/sections/next/music/songs";
 import SiteFooter from "@/components/site/SiteFooter";
 import SmoothScroll from "@/components/site/SmoothScroll";
 import { getPlaylist } from "@/lib/itunes";
@@ -13,7 +14,7 @@ import { getPlaylist } from "@/lib/itunes";
  */
 export default async function DeskLayout({ children }: { children: ReactNode }) {
   const tracks = await getPlaylist();
-  return (
+  const desk = (
     <>
       <SmoothScroll />
       <DeskStage tracks={tracks} />
@@ -21,4 +22,7 @@ export default async function DeskLayout({ children }: { children: ReactNode }) 
       {children}
     </>
   );
+  // (on trial, and only in development: the music at the end of About plays them
+  // too)
+  return process.env.NODE_ENV === "development" ? <SongsProvider tracks={tracks}>{desk}</SongsProvider> : desk;
 }

@@ -1,0 +1,60 @@
+/* Development only: the end of a project's or a role's page, that goes on into
+   the next one (`onward.ts`). */
+
+/* just got to, and the wheel's still turning. (Its bar's kept, so that nothing
+   shifts) */
+[data-hold-scroll] {
+  overflow-y: hidden !important;
+  scrollbar-gutter: stable;
+}
+
+.onward {
+  margin-top: 5rem;
+}
+
+.onward-hint {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  translate: -50%;
+  font-family: var(--font-jetbrains), monospace;
+  font-size: 0.75rem;
+  letter-spacing: 0.025em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: rgb(255 255 255 / 0.5);
+}
+
+.onward-page {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 1.75rem;
+  color: #fff;
+  pointer-events: none;
+}
+
+.onward-back {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.onward canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.onward-shots {
+  position: relative;
+  display: grid;
+}
+
+.onward-shots > * {
+  grid-area: 1 / 1;
+}

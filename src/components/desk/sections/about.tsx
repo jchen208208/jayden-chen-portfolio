@@ -5,10 +5,10 @@ import type { CSSProperties } from "react";
 import crest from "@/assets/waterloo-crest.png";
 import { PROFILE } from "@/lib/site";
 import { ContactSheet } from "./contactSheet";
-import { Passage } from "./passage/Passage";
 import { PhotoTrail } from "./photoTrail";
 import type { CardOptions, SectionCard } from "./shared";
 import { TrophyShelf } from "./trophyShelf";
+import { AboutTrial } from "./trial";
 
 /**
  * About is a page in three parts, top to bottom: a few lines of intro, the
@@ -53,9 +53,9 @@ function About({ active }: CardOptions) {
         </div>
       </div>
       {/* on trial, and only in development: the ways from the film into the
-          awards as the page scrolls */}
-      {process.env.NODE_ENV === "development" ? (
-        <Passage active={active} />
+          awards as the page scrolls, and what comes after them */}
+      {AboutTrial ? (
+        <AboutTrial active={active} />
       ) : (
         <>
           <ContactSheet active={active} firstIndex={2} />

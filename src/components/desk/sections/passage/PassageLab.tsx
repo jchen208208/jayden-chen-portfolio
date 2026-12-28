@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { INSIDES, type InsideId } from "../awards/TrophyCase";
+import { BACK, bringBack, useNext } from "../next/Next";
 import { ROOMS } from "./Room";
 
 /**
@@ -74,11 +75,13 @@ function Row({ label, options, on, onPick }: { label: string; options: [id: stri
 
 export function PassageLab() {
   const { way, room, inside } = useChoice();
+  const bare = useNext() === "none";
   return (
     <div className="passage-lab">
       <Row label="Way in" options={Object.entries(WAY_NAMES)} on={way} onPick={(id) => pick({ way: id as WayId })} />
       <Row label="Room" options={Object.entries(ROOMS).map(([id, { name }]) => [id, name])} on={room} onPick={(id) => pick({ room: id })} />
       <Row label="Further in" options={Object.entries(INSIDES)} on={inside} onPick={(id) => pick({ inside: id as InsideId })} />
+      {bare && <Row label="After it" options={Object.entries(BACK)} on="" onPick={bringBack} />}
     </div>
   );
 }

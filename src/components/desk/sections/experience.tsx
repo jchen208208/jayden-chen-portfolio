@@ -9,6 +9,7 @@ import { useSlotReel, type ReelTiming } from "@/hooks/useSlotReel";
 import { castFor } from "./critters";
 import { Peeker, PixelBorder } from "./PixelFrame";
 import { ShotPlaceholder, type SectionCard } from "./shared";
+import { ExperienceTrial } from "./trial";
 
 /**
  * Experience is one column down the middle: a card per role, each just its
@@ -157,7 +158,12 @@ export function experienceCards(): SectionCard[] {
     {
       key: "experience",
       title: "",
-      body: <ExperienceList />,
+      body: (
+        <>
+          <ExperienceList />
+          {ExperienceTrial && <ExperienceTrial />}
+        </>
+      ),
       maxWidth: LIST_MAX_WIDTH,
       bare: true,
       fitContent: true,

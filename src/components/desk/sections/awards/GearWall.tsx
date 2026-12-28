@@ -37,7 +37,7 @@ export function GearWall({ still }: { still: boolean }) {
           />
         </div>
       ))}
-      <Week {...BOARD_WEEK} pen="marker" />
+      <Week {...BOARD_WEEK} />
     </Scene>
   );
 }

@@ -1,0 +1,79 @@
+/* Development only: ways for the projects to arrive (`ProjectsWays.tsx`). */
+
+.projects-ways[data-way="pile"] .projects-held {
+  position: sticky;
+}
+
+/* (the list's own entrance isn't wanted) */
+.projects-ways[data-way] .proj-card {
+  position: relative;
+  animation: projects-in 500ms ease-out backwards;
+}
+
+[data-cards-revealed="false"] .projects-ways[data-way] .proj-card {
+  animation: none;
+}
+
+@keyframes projects-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* a window in the pile's only a window: what it's called comes up once it's
+   been dealt */
+.projects-ways[data-way="pile"] .proj-card:not([data-dealt]) {
+  pointer-events: none;
+  will-change: transform;
+}
+
+.projects-ways[data-way="pile"] .proj-card :is(h3, h3 ~ *),
+.projects-ways[data-way="pile"] .proj-card .proj-link ~ * {
+  transition: opacity 300ms ease-out;
+}
+
+.projects-ways[data-way="pile"] .proj-card:not([data-dealt]) :is(h3, h3 ~ *),
+.projects-ways[data-way="pile"] .proj-card:not([data-dealt]) .proj-link ~ * {
+  opacity: 0;
+}
+
+/* ── through the screen ── */
+
+/* it's over the list, which starts where it stops */
+.through {
+  z-index: 2;
+}
+
+.projects-ways[data-way="through"] .projects-held {
+  position: relative;
+  margin-top: calc(-1 * var(--window, 0px));
+  padding-top: 6rem;
+}
+
+.through canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.through-window {
+  --wide: min(52vw, calc(var(--window) * 0.86));
+  position: absolute;
+  top: calc((var(--window) - var(--wide) * 0.783 - 6rem) / 2);
+  left: calc(50% - var(--wide) / 2);
+  width: var(--wide);
+}
+
+.through-name {
+  position: absolute;
+  top: calc(100% + 1.2rem);
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  width: 100%;
+  color: #fff;
+  opacity: var(--named, 1);
+}

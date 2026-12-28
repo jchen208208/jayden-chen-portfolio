@@ -1,0 +1,66 @@
+/* Development only: the ways the stickers get to their places
+   (`SkillsWays.tsx`). */
+
+.skills-ways {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.skills-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  overflow: clip;
+  pointer-events: none;
+}
+
+.skills-layer canvas.passage-layer {
+  visibility: visible;
+  position: absolute;
+  top: 0;
+  left: 0;
+  image-rendering: pixelated;
+}
+
+.skills-layer:first-child,
+.skills-layer:nth-child(2) {
+  z-index: auto;
+}
+
+/* what's left where one was: its shape, cut out of the sheet */
+.skills-shape {
+  position: absolute;
+  filter: brightness(0);
+  opacity: 0.42;
+}
+
+/* the board's own entrance isn't wanted, and nothing can be picked up till
+   it's all there */
+.skills-ways[data-way] .sticker-in,
+.skills-ways[data-way] .label-in {
+  animation: none !important;
+}
+
+.skills-ways[data-way]:not([data-playing]) .sticker {
+  will-change: auto;
+}
+
+.skills-ways[data-playing] .sticker {
+  will-change: transform;
+  pointer-events: none;
+}
+
+.skills-ways[data-way] h3 {
+  opacity: 0;
+  translate: 0 0.5em;
+  transition:
+    opacity 260ms ease-out,
+    translate 260ms ease-out;
+}
+
+.skills-ways[data-way] h3[data-up] {
+  opacity: 1;
+  translate: 0 0;
+}

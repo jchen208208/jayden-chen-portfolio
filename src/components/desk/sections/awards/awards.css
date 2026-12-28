@@ -110,8 +110,7 @@
   line-height: 1;
 }
 
-.week-title,
-.planner-title {
+.week-title {
   position: absolute;
   left: 0;
   font: 400 calc(11 * var(--px)) / 1 var(--font-vt323), monospace;
@@ -162,7 +161,7 @@
   color: rgb(255 255 255 / 0.92);
 }
 
-.week-slot[data-tennis]:is([data-pen="marker"] *, :hover) .week-what {
+[data-pen="marker"] .week-slot[data-tennis] .week-what {
   color: #17171b;
 }
 
@@ -288,8 +287,86 @@
   pointer-events: none;
 }
 
+/* (what's written in it is by hand: `hand/hand.css`) */
 .planner-title {
-  top: calc(4 * var(--px));
+  position: absolute;
+  top: calc(1 * var(--px));
+  left: 0;
+  font-size: calc(18 * var(--px));
+  line-height: 1;
+  color: var(--glow);
+}
+
+/* (clear of the days' names) */
+.week .planner-title {
+  top: calc(-24 * var(--px));
+}
+
+.planner-line {
+  --pen: var(--glow);
+  position: absolute;
+  top: 88%;
+  left: 0;
+  width: 100%;
+}
+
+.planner-story {
+  position: absolute;
+  inset: 0;
+  font-size: calc(var(--size) * var(--px));
+  line-height: calc(var(--leading) * var(--px));
+  color: rgb(255 255 255 / 0.94);
+}
+
+.planner-doodle,
+.week-lines {
+  position: absolute;
+}
+
+.week-lines {
+  inset: 0;
+}
+
+.week.hand {
+  font-family: var(--font-pen), cursive;
+}
+
+.week.hand .week-day {
+  top: calc(-1 * var(--px));
+  font-size: calc(12 * var(--px));
+  text-transform: none;
+  color: rgb(255 255 255 / 0.86);
+}
+
+.week.hand .week-hour {
+  font-size: calc(11 * var(--px));
+  color: rgb(255 255 255 / 0.8);
+}
+
+.week.hand .week-what {
+  font-size: calc(11.2 * var(--px));
+  color: #fff;
+}
+
+.week.hand .week-when {
+  top: calc(var(--back-y) - 17 * var(--px));
+  font-size: calc(13 * var(--px));
+  color: var(--glow-pale);
+}
+
+/* hovered: scribbled over again */
+.week-again .ink-line {
+  stroke-dashoffset: 1.001;
+  opacity: 0;
+  transition: none;
+}
+
+.week-slot:hover .week-again .ink-line {
+  stroke-dashoffset: 0;
+  opacity: 1;
+  transition:
+    stroke-dashoffset var(--lasts) linear var(--at),
+    opacity 1ms linear var(--at);
 }
 
 /* ── the trophy case ── */

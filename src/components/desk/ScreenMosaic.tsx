@@ -158,7 +158,7 @@ function touching(a: Tile, b: Tile) {
 }
 
 /** the glass's pieces, shaded and given their moves */
-function layPieces(cols: number, rows: number, seed: number): Piece[] {
+export function layPieces(cols: number, rows: number, seed: number): Piece[] {
   const rnd = mulberry32(seed);
   const tiles = cutGlass(cols, rows, rnd);
 

@@ -12,6 +12,9 @@ import { easeInOut, notches, share } from "../passage/stage";
 const DOORS = [0, 0.32] as const;
 const IN = [0.16, 0.88] as const;
 const LIGHT = [0.42, 0.8] as const;
+/** from when anything drawn by hand in there draws itself in, and until when,
+ *  going back, it's gone again */
+const [DRAWN, GONE] = [0.62, 0.45];
 /** how much bigger what's gone past gets, the case's frame more so, being
  *  nearer, and how small what's behind it starts */
 const [NEAR, NEARER, FAR] = [0.45, 0.9, 0.6];
@@ -31,6 +34,7 @@ export function further(hall: HTMLElement): Further | null {
   if (!inside || !whole || !upper || !lower || !frame || !title || !left || !right) return null;
   const front = [upper, lower, frame, title, left, right];
   let shown = 0;
+  inside.dataset.drawing = "no";
   const settle = () => {
     for (const el of [...front, whole, inside]) el.style.transform = el.style.visibility = el.style.willChange = el.style.opacity = el.style.pointerEvents = "";
   };
@@ -40,6 +44,8 @@ export function further(hall: HTMLElement): Further | null {
     play(q) {
       if (q === shown) return;
       shown = q;
+      if (q >= DRAWN) inside.dataset.drawing = "yes";
+      else if (q < GONE) inside.dataset.drawing = "no";
       if (!q) return settle();
       const t = easeInOut(share(q, ...IN));
       const past = t >= 1;
@@ -64,6 +70,9 @@ export function further(hall: HTMLElement): Further | null {
       inside.style.opacity = String(notches(share(q, ...LIGHT)));
       inside.style.pointerEvents = past ? "auto" : "";
     },
-    remove: settle,
+    remove() {
+      settle();
+      delete inside.dataset.drawing;
+    },
   };
 }
