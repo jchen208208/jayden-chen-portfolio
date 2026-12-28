@@ -7,7 +7,7 @@ import { box, oval, turned, type Inside } from "../../awardShapes";
  * No React in here, so Node can draw it out.
  */
 
-export type Art = { readonly w: number; readonly h: number; rows: () => readonly string[] };
+type Art = { readonly w: number; readonly h: number; rows: () => readonly string[] };
 
 const all =
   (...parts: readonly Inside[]): Inside =>
@@ -158,10 +158,7 @@ function spoon() {
   return g.rect(8, 6, 3, 1, "n").rect(5, 11, 2, 1, "n");
 }
 
-export const FOODS: Record<string, Art> = { flour: flour(), butter: butter(), eggs: eggs(), "peanut butter": peanutButter(), milk: milk(), pepper: pepper(), spoon: spoon() };
-
-/** how far down something that's stood on its foot goes */
-export const footOf = (art: Art) => art.rows().findLastIndex((row) => /[^.]/.test(row)) + 1;
+const FOODS: Record<string, Art> = { flour: flour(), butter: butter(), eggs: eggs(), "peanut butter": peanutButter(), milk: milk(), pepper: pepper(), spoon: spoon() };
 
 /** how far the scissors kept off it, and how small a dent they didn't follow */
 const [EDGE, DENT] = [3, 7];
@@ -185,7 +182,7 @@ function near(on: readonly boolean[], w: number, h: number, r: number) {
 }
 
 /** something cut out of paper, a little way off its edge all round */
-export function cutOut(art: Art): Art {
+function cutOut(art: Art): Art {
   const spare = EDGE + DENT + 1;
   const [w, h] = [art.w + spare * 2, art.h + spare * 2];
   const rows = art.rows();

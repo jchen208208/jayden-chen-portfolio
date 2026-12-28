@@ -1,11 +1,10 @@
 import lidPicture from "@/assets/skills/laptop/lid.webp";
 import drawings from "@/assets/skills/laptop/pixels.png";
 import plan from "@/assets/skills/laptop/spots.json";
-import withLogos from "@/assets/skills/laptop/with-logos.webp";
 import withPixels from "@/assets/skills/laptop/with-pixels.webp";
-import { easeInOut, share } from "../../passage/stage";
+import { easeInOut, share } from "../passage/stage";
 import { cutOf } from "./cuts";
-import { along, arriving, leftToRight, pastBy, underTitle, type SkillsWay, type Spot, type Stage, type There } from "./show";
+import { along, arriving, leftToRight, pastBy, underTitle, type Show, type Spot, type Stage, type There } from "./show";
 
 /**
  * The laptop lid: they're all on a shut MacBook that's covered in stickers, in
@@ -15,9 +14,9 @@ import { along, arriving, leftToRight, pastBy, underTitle, type SkillsWay, type 
  * it each of them is.
  *
  * Till it's peeled, one's just part of a picture: in the same light as all the
- * others, with some of them lying over its edges. It only stands out once it's
- * coming off, and in the air it turns from how it looked there to how it does on
- * the page.
+ * others, with some of them lying over its edges, and drawn in pixels as they
+ * are. It only stands out once it's coming off, and in the air it turns from how
+ * it looked there to how it does on the page.
  */
 
 /** the lid's height, and most of the width it can have, as shares of the window's */
@@ -47,9 +46,9 @@ const pictureOf = async (src: string) => {
 };
 
 /** each as it is on the lid, that being drawn `k` px to one of its own */
-async function onTheLid({ els, scale, look }: Stage, k: number): Promise<There[]> {
+async function onTheLid({ els, scale }: Stage, k: number): Promise<There[]> {
   const fine = Math.min(2, Math.max(1, window.devicePixelRatio));
-  const [among, pixels] = await Promise.all([pictureOf((look === "pixels" ? withPixels : withLogos).src), pictureOf(drawings.src)]);
+  const [among, pixels] = await Promise.all([pictureOf(withPixels.src), pictureOf(drawings.src)]);
   /** the picture's pixels to one of the lid's, and the canvas's */
   const saved = among.naturalWidth / (plan.w + plan.room * 2);
   const to = k * fine;
@@ -60,7 +59,7 @@ async function onTheLid({ els, scale, look }: Stage, k: number): Promise<There[]
     const px = scale / (spot.size * plan.life);
     const [x, w, h] = spot.drawn;
     const drawing = { from: pixels, x, w, h, dot: plan.dot * px, middle: [spot.middle[0] * scale, spot.middle[1] * scale] as const };
-    const cut = await cutOf(el, { close: CLOSE * scale, soft: plan.edge * px, slope: 14, less: 0.6 }, look === "pixels" ? drawing : undefined);
+    const cut = await cutOf(el, { close: CLOSE * scale, soft: plan.edge * px, slope: 14, less: 0.6 }, drawing);
     // cut from the picture along a box round it, turned as it is
     const turn = (spot.turn * Math.PI) / 180;
     const [cos, sin] = [Math.abs(Math.cos(turn)), Math.abs(Math.sin(turn))];
@@ -86,7 +85,7 @@ async function onTheLid({ els, scale, look }: Stage, k: number): Promise<There[]
   return all;
 }
 
-export const lid: SkillsWay = async (stage) => {
+export async function lid(stage: Stage): Promise<Show> {
   const { stickers, names, scale, w, h } = stage;
   const tall = Math.min(h * TALL, (w * WIDE * plan.h) / plan.w);
   /** px on the page to one of the picture's */
@@ -96,7 +95,6 @@ export const lid: SkillsWay = async (stage) => {
 
   const [el, there] = await Promise.all([pictureOf(lidPicture.src), onTheLid(stage, k)]);
   el.alt = "";
-  el.className = "skills-lid";
   const room = plan.room * k;
   el.style.cssText = `left:${cx - wide / 2 - room}px;top:${cy - tall / 2 - room}px;width:${wide + room * 2}px;height:${tall + room * 2}px`;
 
@@ -129,7 +127,6 @@ export const lid: SkillsWay = async (stage) => {
   const lasts = Math.max(...trips.map((trip) => trip.land), GONE) + 40;
 
   return {
-    opens: UP,
     lasts,
     named: names.map(({ x, w: long }, g) =>
       Math.max(Math.min(...trips.filter((_, i) => stickers[i].group === g).map((trip) => trip.land)) - 120, pastBy(leftEdge, x + long / 2 + 6, 0, GONE)),
@@ -148,4 +145,4 @@ export const lid: SkillsWay = async (stage) => {
     there,
     thing: { el, at: slid },
   };
-};
+}

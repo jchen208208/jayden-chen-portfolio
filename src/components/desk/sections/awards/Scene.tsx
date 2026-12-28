@@ -1,8 +1,8 @@
 import type { CSSProperties, ReactNode } from "react";
 import { AWARDS, TENNIS, type Award } from "@/lib/site";
 import { AWARD_ART, TALLEST } from "../awardArt";
-import { Label } from "../trophyShelf";
 import { Drawn, Gear, Moving, px, useMove } from "./Drawn";
+import { Label } from "./Label";
 import { UNDER, type Stand, type View } from "./layouts";
 
 /**

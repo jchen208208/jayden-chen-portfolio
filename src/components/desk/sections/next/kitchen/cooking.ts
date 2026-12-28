@@ -32,7 +32,7 @@ const TALLEST = 1.26;
  * dough that rises, has its crust laid on and scored, and bakes, which puffs it up
  * again and opens the crust along the lines
  */
-export function bun(easel: Easel, cx: number, foot: number, r: number, [rise, crust, bake]: Steps) {
+function bun(easel: Easel, cx: number, foot: number, r: number, [rise, crust, bake]: Steps) {
   const risen = 0.62 * easeInOut(rise) + 0.38 * easeInOut(share(bake, 0, 0.75));
   const wide = r * (0.74 + 0.26 * risen);
   const tall = r * (0.36 + (TALLEST - 0.36) * risen);
@@ -72,13 +72,10 @@ export function bun(easel: Easel, cx: number, foot: number, r: number, [rise, cr
 }
 
 /** a tray, its top at `y` */
-export function tray(easel: Easel, x: number, y: number, w: number) {
+function tray(easel: Easel, x: number, y: number, w: number) {
   easel.rect(x - 2, y, w + 4, 2, "a").rect(x - 2, y + 1, w + 4, 1, "m");
   return easel.box(x + 1, y + 2, w - 2, 4, "b", "m", "c");
 }
-/** and how deep it is */
-export const TRAY = 6;
-
 /** buns along a tray that's `w` wide with its top at `foot`, `many` of them. They
  *  don't all rise as one */
 export function buns(easel: Easel, x: number, foot: number, w: number, many: number, steps: Steps) {
@@ -122,32 +119,6 @@ export function cookies(easel: Easel, x: number, y: number, w: number, h: number
       return crumbs ? "m" : shade("bmmaan", light - (fork ? 0.24 : 0), i, j);
     });
   }
-}
-
-/** cookies again, from the front this time: `many` along a tray with its top at
- *  `foot`, that starts at `x` and is `w` wide */
-export function cookiesOn(easel: Easel, x: number, foot: number, w: number, many: number, [mix, press, bake]: Steps) {
-  const each = w / many;
-  for (let n = 0; n < many; n++) {
-    const on = easeInOut(share(mix * many, n, n + 1));
-    if (on <= 0) continue;
-    const late = [0.1, 0, 0.16, 0.05][n % 4];
-    const [flat, done] = [easeInOut(share(press, late, 0.8 + late)), share(bake, late, 0.84 + late)];
-    const wide = (each / 2 - 2) * (0.56 + 0.3 * flat + 0.14 * easeInOut(done)) * (0.5 + 0.5 * on);
-    const tall = (each / 2 - 2) * (1.12 - 0.56 * flat + 0.06 * done) * on;
-    const cx = x + each * (n + 0.5);
-    easel.shape(cx - wide - 1, foot - tall - 2, wide * 2 + 3, tall + 3, (i, j) => {
-      const [u, v] = [(i + 0.5 - cx) / wide, (foot - j - 0.5) / tall];
-      const lump = 1 + 0.05 * Math.sin(i * 0.9 + n * 2);
-      if (v < 0 || Math.abs(u) ** (2 + flat) + (Math.abs(v - 0.42) / (0.58 * lump)) ** (2 + flat) > 1) return;
-      // the fork's marks along its top
-      const fork = flat > 0.5 && v > 0.66 && Math.abs(u) < 0.6 && (Math.round(i - cx) + 60) % 5 === 0;
-      const light = 0.3 + 0.55 * v - 0.26 * u - (fork ? 0.4 : 0);
-      if (Easel.dots(i, j, share(done, 0.1, 0.95) * (0.7 + Math.abs(u) * 0.6))) return shade("szyyxv", light + 0.08, i, j);
-      return shade("bmmaan", light + 0.08, i, j);
-    });
-  }
-  tray(easel, x, foot, w);
 }
 
 /** a flatbread with peppers and eggs piled on it, that's folded over them */

@@ -1,8 +1,9 @@
 # Where the landscapes came from
 
 All from Wikimedia Commons, cropped and turned into grey pictures for the dots
-(`scripts/backdrop.py`). Stand-ins for now. If one marked CC BY goes live, its
-photographer has to be credited somewhere on the site.
+(`scripts/backdrop.py`). One that's marked CC BY has to have its photographer
+credited on the site: that's `credit` in `sections/landscapes.tsx`, at the foot of
+the role's page.
 
 | File | What it is | Photographer | Licence | Page |
 | --- | --- | --- | --- | --- |

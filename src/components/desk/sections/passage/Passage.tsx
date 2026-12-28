@@ -5,45 +5,36 @@ import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { ContactSheet } from "../contactSheet";
 import { Awards } from "../awards/Awards";
 import { further } from "../awards/inside";
-import { onScrolled, scrollerOf, useLast } from "../scroll/scrolled";
-import { cup } from "./cup";
-import { laurels } from "./laurels";
-import { useWay, type WayId } from "./ways";
-import { onRelight, readInks, share, type Box, type Showing, type Way } from "./stage";
+import { onScrolled, scrollerOf } from "../scroll/scrolled";
+import { SCREENS, laurels } from "./laurels";
+import { onRelight, readInks, share, type Box, type Showing } from "./stage";
 import "./passage.css";
 
 /**
  * About's film and its awards, and the way from one to the other as the page
- * scrolls. How the film gives way to them is one of a few (`Way`), each drawn
- * from how far the page has scrolled and nothing else, so it runs backwards
- * too and stops where the scroll does. By its end the awards have the window
- * to themselves.
+ * scrolls: in through a laurel wreath (`laurels.ts`), drawn from how far the
+ * page has scrolled and nothing else, so it runs backwards too and stops where
+ * the scroll does. By its end the awards have the window to themselves.
  *
- * They're on a stage the size of the window, pinned (`position: sticky`) for
- * as long as the page is made taller than it needs to be, and pulled up over
- * the intro so that it's under the film from the start: what a way in has
- * waiting below the film is on it, and comes up the page with the film. That
- * starts out exactly where it'd be without any of this, and is either held
- * where it is once the stage is pinned, or goes on up the page and out.
+ * The wreath and the awards are on a stage the size of the window, pinned
+ * (`position: sticky`) for as long as the page is made taller than it needs to
+ * be, and pulled up over the intro so that it's under the film from the start:
+ * the wreath waits below the film, and comes up the page with it. The film
+ * starts out exactly where it'd be without any of this, and goes on up the
+ * page and out.
  *
  * Where there's something further in, behind the awards, it's pinned a while
  * longer once they've been scrolled through, to get to it (`awards/inside.ts`).
  * And then for as long as whatever comes next wants it under it (`hold`).
  *
- * With reduced motion nothing's pinned: the awards follow the film. Either way,
- * where they're the last thing on the page they go right to its end.
+ * With reduced motion nothing's pinned: the awards follow the film.
  */
 
-const WAYS: Record<WayId, Way> = { cup, laurels };
-
 /** it starts as the film's bottom edge gets this far up the window (a share of
- *  its height, from the top), or for a film that's held, as it gets to the
- *  middle. In a window so tall the film's already past there it starts at once */
+ *  its height, from the top). In a window so tall the film's already past there
+ *  it starts at once */
 const UNDER = 0.75;
-/** once it's this far through, a film that's held can't be hovered, clicked or
- *  tabbed to */
-const LET_GO = 0.03;
-/** and from how far through the awards can be used: by then they're all there to
+/** from how far through the awards can be used: by then they're all there to
  *  see, if not quite still */
 const LIVE = 0.8;
 /** px short of its end that it's done (and past the awards that going further
@@ -67,9 +58,8 @@ function whenIdle(work: IdleRequestCallback) {
 
 /** `hold`: how much further, in windows, it stays pinned once it's all been got
  *  to. What comes next is scrolled on over it */
-export function Passage({ active, last, hold = 0 }: { active: boolean; last: boolean; hold?: number }) {
+export function Passage({ active, hold }: { active: boolean; hold: number }) {
   const reduced = usePrefersReducedMotion();
-  const way = useWay();
   const rootRef = useRef<HTMLDivElement>(null);
   const reelRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -77,13 +67,6 @@ export function Passage({ active, last, hold = 0 }: { active: boolean; last: boo
   const awardsRef = useRef<HTMLDivElement>(null);
   const hallRef = useRef<HTMLDivElement>(null);
   const layersRef = useRef<HTMLDivElement>(null);
-  // how far down the awards it is, once they've been got to: another way in
-  // keeps its place
-  const place = useRef<number | null>(null);
-  const held = useRef(hold);
-  const remeasure = useRef<(() => void) | null>(null);
-
-  useLast(rootRef, last);
 
   useEffect(() => {
     const root = rootRef.current;
@@ -96,11 +79,9 @@ export function Passage({ active, last, hold = 0 }: { active: boolean; last: boo
     const scroller = root && scrollerOf(root);
     if (reduced || !root || !holder || !stage || !film || !awards || !hall || !layers || !scroller) return;
 
-    const { screens, film: becomes, begin } = WAYS[way];
-    const stays = becomes === "held";
-    root.dataset.pinned = becomes;
+    root.dataset.pinned = "";
     let gone = false;
-    const player = begin({ layers, hall });
+    const player = laurels(layers, hall);
     let runway = 1;
     // how much taller than the window the awards are, scrolled through after
     let over = 0;
@@ -147,20 +128,16 @@ export function Passage({ active, last, hold = 0 }: { active: boolean; last: boo
       const p = share(past, 0, runway - NEAR_ENOUGH);
       if (p > 0 && p < 1) while (steps) step();
       if (shown?.p !== p) shown = { p, showing: player.play(p) };
-      const { film: filmOn, awards: awardsOn, moved, lit = 1 } = shown.showing;
-      root.style.setProperty("--hint", String(stays ? 1 - share(p, 0, 0.05) : 1));
-      film.inert = stays ? p > LET_GO : !filmOn;
+      const { film: filmOn, awards: awardsOn } = shown.showing;
+      film.inert = !filmOn;
       film.style.visibility = filmOn ? "" : "hidden";
       // unseen, but still there for a screen reader
       awards.style.opacity = awardsOn ? "" : "0";
       awards.style.pointerEvents = awardsOn && p >= LIVE ? "auto" : "";
-      hall.style.opacity = lit < 1 ? String(lit) : "";
       // promoted only while it moves, so it's drawn afresh, and sharp, once it stops
       hall.style.willChange = awardsOn && p < 1 ? "transform" : "";
-      hall.style.transform = moved ?? (over && past > runway ? `translateY(${-Math.min(over, past - runway)}px)` : "");
+      hall.style.transform = over && past > runway ? `translateY(${-Math.min(over, past - runway)}px)` : "";
       beyond?.play(share(past - runway - over, NEAR_ENOUGH, inward - NEAR_ENOUGH));
-      place.current = awardsOn && p >= LIVE ? Math.max(0, past - runway) : null;
-      root.toggleAttribute("data-arrived", p >= 1);
     };
 
     const measure = () => {
@@ -169,14 +146,13 @@ export function Passage({ active, last, hold = 0 }: { active: boolean; last: boo
       const [w, h] = [stage.clientWidth, scroller.clientHeight];
       root.style.setProperty("--window", `${h}px`);
       const natural = root.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop + down;
-      const top = stays ? (h - reel.offsetHeight) / 2 : h * UNDER - reel.offsetHeight;
-      down = Math.max(0, Math.round(Math.min(top - reel.offsetTop, natural)));
-      runway = Math.round(h * screens);
+      down = Math.max(0, Math.round(Math.min(h * UNDER - reel.offsetHeight - reel.offsetTop, natural)));
+      runway = Math.round(h * SCREENS);
       holder.style.height = stage.style.height = `${h}px`;
       stage.style.marginTop = `${-h}px`;
       over = Math.max(0, hall.offsetHeight - h);
       inward = beyond ? Math.round(h * beyond.screens) : 0;
-      root.style.height = `${h + runway + over + inward + Math.round(h * held.current)}px`;
+      root.style.height = `${h + runway + over + inward + Math.round(h * hold)}px`;
       root.style.marginTop = `${-down}px`;
       film.style.top = `${down}px`;
       hall.style.transformOrigin = `50% ${h / 2}px`;
@@ -196,19 +172,13 @@ export function Passage({ active, last, hold = 0 }: { active: boolean; last: boo
       draw();
     };
 
-    const stayed = place.current;
     measure();
-    remeasure.current = measure;
-    if (stayed !== null) {
-      const start = scroller.scrollTop + root.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
-      scroller.scrollTo({ top: Math.ceil(start + runway + stayed), behavior: "instant" });
-    }
 
     const unfollow = onScrolled(scroller, draw);
     // the window, or anything that decides where the film is or how tall the
     // awards are, has changed size…
     const ro = new ResizeObserver(measure);
-    for (const el of [scroller, film.firstElementChild, hall, root.previousElementSibling]) if (el) ro.observe(el);
+    for (const el of [scroller, film.firstElementChild, hall, root.parentElement?.previousElementSibling]) if (el) ro.observe(el);
     // …or the desk's section view has put its cards where they go
     const mo = new MutationObserver(measure);
     const cards = root.closest("[data-cards-revealed]");
@@ -221,7 +191,6 @@ export function Passage({ active, last, hold = 0 }: { active: boolean; last: boo
 
     return () => {
       gone = true;
-      remeasure.current = null;
       steps = null;
       stop();
       unfollow();
@@ -230,18 +199,12 @@ export function Passage({ active, last, hold = 0 }: { active: boolean; last: boo
       player.remove();
       beyond?.remove();
       delete root.dataset.pinned;
-      delete root.dataset.arrived;
       film.inert = false;
       root.style.height = root.style.marginTop = "";
-      for (const name of ["--hint", "--window"]) root.style.removeProperty(name);
+      root.style.removeProperty("--window");
       for (const el of [holder, stage, film, awards, hall]) el.style.cssText = "";
     };
-  }, [reduced, way]);
-
-  useEffect(() => {
-    held.current = hold;
-    remeasure.current?.();
-  }, [hold]);
+  }, [reduced, hold]);
 
   return (
     <div ref={rootRef} className="passage">

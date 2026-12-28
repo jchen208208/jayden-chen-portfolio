@@ -8,7 +8,7 @@ import { Drawn, px } from "../../awards/Drawn";
 import { Ink } from "../../hand/Ink";
 import { written } from "../../hand/letters";
 import { Writing, wordsIn } from "../../hand/Writing";
-import { Scene } from "../chain/Chain";
+import { Scene } from "../chain/Scene";
 import { Print } from "../Print";
 import { CUT_OUT } from "./foodArt";
 import { ring, tape, tick, tickBox, wisps } from "./marks";
@@ -17,7 +17,7 @@ import { FIRST, LIST, RECIPES } from "./notes";
 import { FOOD, STEAM, turning, type Turning } from "./turning";
 
 /**
- * The notebook's next page: my week turns over, and there's what to buy, with
+ * The kitchen, on the notebook's next page: my week turns over, and there's what to buy, with
  * pictures of it stuck in as each is ticked off, and the recipe it's for, whose
  * buns rise and brown on the page as its steps are gone through (`turning.ts`).
  * The tabs along the top turn to the other recipes.
@@ -117,7 +117,7 @@ const WISPS = RECIPES.map(({ slug }) => wisps(slug, STEAM.w, 3));
 const TITLE_LINE = underline(36);
 const LINES = RECIPES.map(({ label }) => underline(written(label) * 18));
 
-export function NextPage() {
+export function Kitchen() {
   const player = useRef<Turning>(null);
   const begin = useCallback((stage: HTMLElement) => (player.current = turning(stage, FIRST)), []);
   const turnTo = (n: number) => player.current?.turnTo(n);

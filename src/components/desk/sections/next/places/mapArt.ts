@@ -101,27 +101,3 @@ export function hop([ax, ay]: Pt, [bx, by]: Pt) {
 export const tape: Drawing = (pen) => {
   pen.scribble({ x: 1, y: 1, w: 26, h: 8 }, { gap: 1.7, slope: 0.4, ink: "color-mix(in srgb, var(--glow) 60%, transparent)", width: 1.5 });
 };
-
-/** what's printed on the back of it, a column's worth (72 by 180): the sea */
-export const reverse: Drawing = (pen) => {
-  for (let row = 0; row < 13; row++) for (let x = row % 2 ? -9 : 3; x < 72; x += 24) wave(pen, x, 8 + row * 14, 9, "rgb(255 255 255 / 0.17)");
-};
-
-/** what's on the front of it folded up: a compass rose, in 200 by 250 */
-export const cover: Drawing = (pen) => {
-  const [cx, cy] = [100, 104];
-  const at = (turn: number, r: number): Pt => [cx + Math.sin((turn * Math.PI) / 4) * r, cy - Math.cos((turn * Math.PI) / 4) * r];
-  pen.oval(cx, cy, 57, 57, { turns: 1.1, width: 2 });
-  pen.oval(cx, cy, 50, 50, { turns: 1.05, width: 1.2, ink: FAINT });
-  // the points between, behind the four
-  for (const n of [1, 3, 5, 7]) pen.zigzag([at(n - 0.42, 19), at(n, 42), at(n + 0.42, 19)], { width: 1.6, ink: COAST });
-  for (const n of [0, 2, 4, 6]) {
-    const [tip, one, other] = [at(n, 74), at(n - 1, 17), at(n + 1, 17)];
-    // (the half of each that's turned from the light is shaded in)
-    const side = (px: number, py: number, [ax, ay]: Pt, [bx, by]: Pt) => (bx - ax) * (py - ay) - (by - ay) * (px - ax);
-    const inside = (x: number, y: number) => side(x, y, [cx, cy], tip) > 0 && side(x, y, tip, other) > 0 && side(x, y, other, [cx, cy]) > 0;
-    pen.scribble({ x: cx - 76, y: cy - 76, w: 152, h: 152, inside }, { gap: 3.2, slope: 0.9, ink: "var(--glow)", width: 1.8 });
-    pen.zigzag([[cx, cy], one, tip, other, [cx, cy], tip], { width: 2.2 });
-  }
-  pen.zigzag([[94, 22], [94, 6], [106, 21], [106, 5]], { width: 2.2 });
-};

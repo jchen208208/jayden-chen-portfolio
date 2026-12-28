@@ -1,7 +1,4 @@
-/* The kitchen (`index.ts`). */
-
-/* ── the notebook's next page (`NextPage.tsx`) ──
-   Its pages lie over the notebook's own (`awards.css`), which is seen till
+/* The kitchen (`Kitchen.tsx`), on the notebook's next page. Its pages lie over the notebook's own (`awards.css`), which is seen till
    they've covered it. */
 .notes {
   --least: 0.7;
@@ -174,11 +171,12 @@
   pointer-events: none;
 }
 
-/* the tabs, from the page's top edge */
+/* the tabs, from the page's top edge, and clear of the section's own way out in
+   the corner */
 .notes-tabs {
   position: absolute;
   top: calc(-1 * var(--over));
-  right: 0;
+  right: calc(21 * var(--px));
   display: flex;
   gap: calc(3 * var(--px));
 }
@@ -218,193 +216,4 @@
 
 .notes[data-tall] .notes-tabs button {
   border-top-width: var(--px);
-}
-
-/* ── what to buy, torn out of it (`Torn.tsx`) ── */
-.torn {
-  /* (what's behind it can be clicked, once it's gone) */
-  pointer-events: none;
-}
-
-.torn > .planner-page {
-  pointer-events: auto;
-}
-
-.torn[data-over] {
-  background: none;
-  box-shadow: none;
-}
-
-/* its cover, which drops out of the window with the rest of it */
-.torn-cover {
-  position: absolute;
-  inset: 0;
-  background: var(--k);
-  box-shadow: inset 0 0 0 var(--px) var(--b), inset 0 0 0 calc(2 * var(--px)) var(--e);
-  visibility: hidden;
-}
-
-.torn[data-over] > .torn-cover {
-  visibility: inherit;
-}
-
-.torn > [data-part="sheet"] {
-  /* (there's paper right of the tear) */
-  mask:
-    var(--rag-paper) calc(var(--rag-from) * var(--px)) 0 / calc(var(--rag-w) * var(--px)) calc(var(--rag-h) * var(--px)) repeat-y,
-    linear-gradient(#000 0 0) calc((var(--rag-from) + var(--rag-w)) * var(--px)) 0 / 100% 100% no-repeat;
-  transform-origin: 0 0;
-}
-
-.torn[data-torn] > [data-part="sheet"] {
-  z-index: 6;
-}
-
-/* the tear, as far down as it's got: what's left in the book, and what's coming
-   away from it */
-.torn > [data-part="stub"]::before,
-.torn > [data-part="sheet"]::before {
-  content: "";
-  position: absolute;
-  inset-block: 0;
-  left: calc(var(--rag-from) * var(--px));
-  z-index: 2;
-  width: calc(var(--rag-w) * var(--px));
-  background: var(--rag-stub) 0 0 / 100% calc(var(--rag-h) * var(--px)) repeat-y;
-  clip-path: inset(0 0 calc((1 - var(--torn, 0)) * 100%) 0);
-}
-
-.torn > [data-part="sheet"]::before {
-  background-image: var(--rag-edge);
-}
-
-/* its other edges, once it's off */
-.torn[data-torn] > [data-part="sheet"] > .notes-shade {
-  inset: var(--cut-top) var(--cut-right) var(--cut-foot) 0;
-  border: solid var(--m);
-  border-width: var(--rim) var(--rim) var(--rim) 0;
-  background: none;
-  opacity: 1;
-}
-
-/* the tape it's stuck up with */
-.torn-tape {
-  top: 0;
-  left: 0;
-  z-index: 7;
-  pointer-events: none;
-}
-
-/* ── the kitchen itself ── */
-.kitchen-room {
-  position: absolute;
-  inset: 0;
-  overflow: clip;
-  background: var(--paper);
-}
-
-.kitchen-set {
-  --px: 3px;
-  position: absolute;
-}
-
-.kitchen-place,
-.kitchen-cards {
-  position: absolute;
-}
-
-.kitchen-steam {
-  z-index: 3;
-  pointer-events: none;
-}
-
-/* what there is of it, that's gone along */
-.kitchen-world {
-  position: absolute;
-  inset: 0;
-}
-
-/* something that's been bought is put down from over the worktop */
-.kitchen-good {
-  position: absolute;
-  opacity: var(--here, 1);
-  transform: translateY(calc(var(--up, 0) * -26 * var(--px)));
-}
-
-/* the worktop, right across the window (`TOP` in `boxArt.ts`) */
-.kitchen-top {
-  position: absolute;
-  left: -200vw;
-  width: 500vw;
-  height: calc(11 * var(--px));
-  background: linear-gradient(#9c9ca2 0 3px, #7b7b81 0 6px, #5a5a60 0 12px, #4a4a50 0 15px, #5a5a60 0 27px, #3a3a40 0 30px, #17171b 0);
-}
-
-/* what the cards come up in, as far down as the box's rim */
-.kitchen-cards {
-  overflow: clip;
-  overflow-clip-margin: 0;
-}
-
-.card {
-  position: absolute;
-  top: 0;
-  left: 0;
-  /* (the tabs of the ones behind are clear of it) */
-  pointer-events: none;
-}
-
-.card-tab,
-.card-face {
-  pointer-events: auto;
-}
-
-.card-face {
-  transition: background-color 120ms, border-color 120ms;
-  position: absolute;
-  inset: 0;
-  background: #26262b;
-  border: var(--px) solid #5a5a60;
-  border-color: #9c9ca2 #4a4a50 #4a4a50 #7b7b81;
-}
-
-.card:not([data-out]) > .card-face {
-  background: #1b1b20;
-  border-color: #5a5a60 #3a3a40 #3a3a40 #5a5a60;
-}
-
-.card-title {
-  position: absolute;
-  line-height: 1;
-  white-space: nowrap;
-  color: var(--glow);
-}
-
-.card-tab {
-  position: absolute;
-  z-index: 1;
-  border: solid #5a5a60;
-  border-width: var(--px) var(--px) 0;
-  background: #26262b;
-  line-height: 1;
-  white-space: nowrap;
-  color: rgb(255 255 255 / 0.86);
-  cursor: pointer;
-}
-
-.card-tab:hover {
-  color: var(--glow-pale);
-  border-color: #9c9ca2;
-}
-
-.card[data-out] > .card-tab {
-  border-color: var(--glow-pale);
-  background: var(--glow);
-  color: #17171b;
-  -webkit-text-stroke: 0.03em currentColor;
-}
-
-.card-tab:focus-visible {
-  outline: var(--px) solid var(--glow-pale);
-  outline-offset: calc(-2 * var(--px));
 }

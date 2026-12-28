@@ -1,63 +1,57 @@
-/* Development only: the ways the stickers get to their places
-   (`SkillsWays.tsx`). */
+/* The laptop the stickers come on (`Laptop.tsx`). `data-laptop` says how far it's
+   got: `waiting` for its pictures, `playing` or `done`. */
 
-.skills-ways {
+.laptop {
   display: flex;
   min-height: 0;
   flex: 1;
   flex-direction: column;
 }
 
-/* what they come on is under the board, and they're over it while they move */
-.skills-layer {
+/* it's under the board, and the stickers are over it while they move */
+.laptop-layer {
   position: fixed;
   inset: 0;
   overflow: clip;
   pointer-events: none;
 }
 
-.skills-moving {
+.laptop-moving {
   z-index: 5;
 }
 
-.skills-layer > * {
+.laptop-layer > * {
   position: absolute;
   top: 0;
   left: 0;
   max-width: none;
 }
 
-.skills-ways[data-playing] .skills-layer > * {
+.laptop[data-laptop="playing"] .laptop-layer > * {
   will-change: transform;
-}
-
-.skills-sheet canvas {
-  position: absolute;
-  max-width: none;
 }
 
 /* the board's own entrance isn't wanted, its stickers aren't seen till they've
    got there, and nothing can be picked up till they all have */
-.skills-ways[data-way] .sticker-in,
-.skills-ways[data-way] .label-in {
+.laptop[data-laptop] :is(.sticker-in, .label-in) {
   animation: none !important;
 }
 
-.skills-ways[data-way]:not([data-ready]) .sticker {
+.laptop[data-laptop="waiting"] .sticker {
   visibility: hidden;
 }
 
 /* (not quite see-through, so each has been drawn by the time it's needed) */
-.skills-ways[data-playing] .sticker {
+.laptop[data-laptop="playing"] .sticker {
   pointer-events: none;
   will-change: opacity;
 }
 
-.skills-ways .sticker[data-away] {
+.laptop .sticker[data-away] {
   opacity: 0.001;
 }
 
-.skills-ways[data-way] h3 {
+.laptop[data-laptop] h3 {
   opacity: 0;
   translate: 0 0.5em;
   transition:
@@ -65,7 +59,7 @@
     translate 260ms ease-out;
 }
 
-.skills-ways[data-way] h3[data-up] {
+.laptop[data-laptop] h3[data-up] {
   opacity: 1;
   translate: 0 0;
 }

@@ -34,14 +34,14 @@ export function onScrolled(scroller: HTMLElement, draw: () => void) {
   };
 }
 
-/** what's `last` on the page goes right to its end, over whatever its ancestors
+/** what's last on the page goes right to its end, over whatever its ancestors
  *  leave empty under it (the desk's section view only settles how much as it
  *  opens) */
-export function useLast(ref: RefObject<HTMLElement | null>, last: boolean) {
+export function useLast(ref: RefObject<HTMLElement | null>) {
   useEffect(() => {
     const root = ref.current;
     const scroller = root && scrollerOf(root);
-    if (!last || !root || !scroller) return;
+    if (!root || !scroller) return;
     const sink = () => {
       let under = 0;
       for (let at = root.parentElement; at && at !== scroller; at = at.parentElement) under += parseFloat(getComputedStyle(at).paddingBottom);
@@ -55,5 +55,5 @@ export function useLast(ref: RefObject<HTMLElement | null>, last: boolean) {
       mo.disconnect();
       root.style.marginBottom = "";
     };
-  }, [ref, last]);
+  }, [ref]);
 }

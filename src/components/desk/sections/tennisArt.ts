@@ -1,5 +1,5 @@
 /**
- * What stands on About's tennis shelf (`trophyShelf.tsx`), drawn as the rest
+ * What stands on the tennis shelf of About's trophy case, drawn as the rest
  * of its awards are (`awardArt.ts`).
  */
 

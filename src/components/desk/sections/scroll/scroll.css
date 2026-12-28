@@ -13,12 +13,3 @@
   isolation: isolate;
   background: var(--paper);
 }
-
-/* the buttons that switch what's on it are only there while it is */
-.pinned [data-board] {
-  visibility: hidden;
-}
-
-.pinned[data-here] [data-board] {
-  visibility: visible;
-}

@@ -10,19 +10,17 @@ import { getPlaylist } from "@/lib/itunes";
  * section route can render its `<FocusFrame>` as a fixed overlay on top of the
  * still-live desk, and the reverse morph has a real target to land on.
  *
- * The speaker's songs are fetched here, on the server, and handed down.
+ * The speaker's songs are fetched here, on the server, and handed down: to the
+ * speaker, and to the music at the end of About.
  */
 export default async function DeskLayout({ children }: { children: ReactNode }) {
   const tracks = await getPlaylist();
-  const desk = (
-    <>
+  return (
+    <SongsProvider tracks={tracks}>
       <SmoothScroll />
       <DeskStage tracks={tracks} />
       <SiteFooter />
       {children}
-    </>
+    </SongsProvider>
   );
-  // (on trial, and only in development: the music at the end of About plays them
-  // too)
-  return process.env.NODE_ENV === "development" ? <SongsProvider tracks={tracks}>{desk}</SongsProvider> : desk;
 }

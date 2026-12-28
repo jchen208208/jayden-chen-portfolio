@@ -100,17 +100,17 @@ export function movingOn(layer: HTMLElement) {
     ctx.restore();
   };
 
-  const sticker = (own: Cut, spot: Spot, there?: There) => {
+  const sticker = (own: Cut, spot: Spot, there: There) => {
     const { flat = 0, before = 0 } = spot;
     // (while it's changing from how it was there, that's drawn over how it is now)
-    const cut = there && before > 0.5 ? there.cut : own;
+    const cut = before > 0.5 ? there.cut : own;
     const [x, y] = [spot.x * fine, spot.y * fine];
     const reach = Math.ceil((Math.hypot(cut.w, cut.h) / 2) * spot.size * fine);
     if (x + reach < 0 || x - reach > canvas.width || y - reach > canvas.height) return;
     const fold = spot.curl && spot.curl.by > 0.004 ? foldOf(cut, spot.curl) : null;
     const [stuck, high] = [Math.min(1, spot.lift), Math.max(0, spot.lift - 1)];
     marked.push([x - reach - 14 * fine, y - reach - 14 * fine, (reach + 14 * fine) * 2, (reach + 24 * fine) * 2]);
-    if (there && flat) {
+    if (flat) {
       ctx.save();
       upright(ctx, spot, x, y);
       if (fold) keepTo(ctx, fold, -FAR, fold.at);
@@ -139,10 +139,10 @@ export function movingOn(layer: HTMLElement) {
       ctx.drawImage(cut.near, -cut.w / 2, -cut.h / 2 + 3, cut.w, cut.h);
       ctx.globalAlpha = 1 - flat;
     }
-    if (there && before === 1) whole(ctx, there.cut.front, there.cut);
+    if (before === 1) whole(ctx, there.cut.front, there.cut);
     else {
       whole(ctx, own.front, own);
-      if (there && before) {
+      if (before) {
         ctx.globalAlpha = before;
         whole(ctx, there.cut.front, there.cut);
       }
@@ -164,12 +164,12 @@ export function movingOn(layer: HTMLElement) {
       marked = [];
     },
     /** `spots` has nothing where one's already where it goes */
-    draw(cuts: readonly Cut[], spots: readonly (Spot | null)[], there?: readonly There[]) {
+    draw(cuts: readonly Cut[], spots: readonly (Spot | null)[], there: readonly There[]) {
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       for (const spot of marked) ctx.clearRect(...spot);
       marked = [];
       // those furthest off the board go over the rest
-      for (const over of [0, 1, 2]) spots.forEach((spot, i) => spot && spot.over === over && sticker(cuts[i], spot, there?.[i]));
+      for (const over of [0, 1, 2]) spots.forEach((spot, i) => spot && spot.over === over && sticker(cuts[i], spot, there[i]));
     },
   };
 }

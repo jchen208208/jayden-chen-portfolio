@@ -5,11 +5,10 @@ import { SECTIONS, type SectionId } from "@/lib/site";
 import ScreenCard from "../ScreenCard";
 import { aboutCards } from "./about";
 import { experienceCards } from "./experience";
-import { Panorama } from "./panorama";
+import { ExperienceBackdrop } from "./landscapes";
 import { projectsCards } from "./projects";
 import type { CardOptions, SectionCard } from "./shared";
 import { SkillsMat, skillsCards } from "./skills";
-import { BackdropTrial } from "./trial";
 
 export type { CardLayout, CardOptions, SectionCard } from "./shared";
 
@@ -39,7 +38,7 @@ export function SectionTitle({ id }: { id: SectionId }) {
 }
 
 /** What a section lays out under everything else, behind its header and
- *  cards — Skills' cutting mat, Experience's dotted Vancouver. Both the
+ *  cards — Skills' cutting mat, Experience's dotted views. Both the
  *  desktop overlay (`DeskScene`) and the stacked page (`FocusFrame`) draw it.
  *
  *  `coversGround`: the backdrop fills the view (the mat), so clicking around
@@ -48,8 +47,7 @@ export function SectionTitle({ id }: { id: SectionId }) {
  *  ground closing it as usual. */
 const BACKDROPS: Partial<Record<SectionId, { draw: () => ReactNode; coversGround: boolean }>> = {
   skills: { draw: () => <SkillsMat />, coversGround: true },
-  // (in development, a role's own page can have a landscape)
-  experience: { draw: () => (BackdropTrial ? <BackdropTrial /> : <Panorama />), coversGround: false },
+  experience: { draw: () => <ExperienceBackdrop />, coversGround: false },
 };
 
 export function hasBackdrop(id: SectionId) {

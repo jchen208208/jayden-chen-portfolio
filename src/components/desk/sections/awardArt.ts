@@ -1,5 +1,5 @@
 /**
- * What stands on About's trophy shelves (`trophyShelf.tsx`), drawn as the desk's
+ * What stands in About's trophy case (`awards/`), drawn as the desk's
  * objects are: solid bodies in its greys, lit from the upper left, each part
  * casting a shadow on what it stands in front of (`pixel/palette`,
  * `pixel/grid`). Each one's bottom row stands on the shelf.

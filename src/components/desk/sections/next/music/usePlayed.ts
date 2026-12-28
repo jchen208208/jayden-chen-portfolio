@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useRef } from "react";
-import type { Setting } from "../chain/links";
-import { players, type MusicPlayer } from "./music";
+import type { MusicPlayer } from "./winding";
 
 /** what's drawn on the stage (`make`), kept told of which song's on */
-export function usePlayed(make: (stage: HTMLElement, setting: Setting) => MusicPlayer, playing: number | null) {
+export function usePlayed(make: (stage: HTMLElement) => MusicPlayer, playing: number | null) {
   const player = useRef<MusicPlayer | null>(null);
   const now = useRef(playing);
   useEffect(() => {
@@ -11,10 +10,9 @@ export function usePlayed(make: (stage: HTMLElement, setting: Setting) => MusicP
     player.current?.playing(playing);
   }, [playing]);
   return useCallback(
-    (stage: HTMLElement, setting: Setting) => {
-      const made = make(stage, setting);
+    (stage: HTMLElement) => {
+      const made = make(stage);
       player.current = made;
-      players.set(stage, made);
       made.playing(now.current);
       return made;
     },

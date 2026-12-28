@@ -1,14 +1,16 @@
-import { BACK, SHINE_MS } from "../awardShine";
 import { STEPS } from "./ink";
 import { frameAt, type Mover } from "./moves";
 
 /**
  * The clockwork of an award, or a piece of gear: what it looks like from moment
- * to moment. Hovering
- * starts its move (`moves.ts`), which plays to its end whatever the pointer
- * does next. It's brighter (`ink.ts`) for as long as that lasts, and for as
- * long as the pointer's there.
+ * to moment. Hovering starts its move (`moves.ts`), which plays to its end
+ * whatever the pointer does next. It's brighter (`ink.ts`) for as long as that
+ * lasts, and for as long as the pointer's there.
  */
+
+/** how long the light takes to cross it, ms, and how much faster it goes back */
+const SHINE_MS = 520;
+const BACK = 1.7;
 
 /** which frame of its move it's on, and how far into its shine */
 export type Look = { frame: number | null; step: number };

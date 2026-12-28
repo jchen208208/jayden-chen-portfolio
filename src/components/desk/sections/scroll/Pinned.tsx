@@ -11,6 +11,7 @@ import "./scroll.css";
  * for a few windows more, with something on it that's drawn from how far that's
  * got (`Player.play`) and nothing else: it runs backwards too, and stops where
  * the scroll does. With reduced motion it isn't pinned, and is as it ends up.
+ * It's the last thing on its page, and goes right to the end of that.
  */
 
 export type Player = {
@@ -23,9 +24,9 @@ export type Player = {
 };
 
 /** takes it to `p` of the way through, from something on the stage: scrolls it
- *  there (or puts it there `at once`), or, where it isn't pinned, just shows it */
-export function goTo(from: HTMLElement, p: number, atOnce = false) {
-  from.closest(".pinned")?.dispatchEvent(new CustomEvent("pinned-go", { detail: { p, atOnce } }));
+ *  there, or, where it isn't pinned, just shows it */
+export function goTo(from: HTMLElement, p: number) {
+  from.closest(".pinned")?.dispatchEvent(new CustomEvent("pinned-go", { detail: p }));
 }
 
 /** px short of its end that it's done: on a screen that's scaled, the page can
@@ -37,21 +38,18 @@ export function Pinned({
   begin,
   className = "",
   label,
-  last = true,
   children,
 }: {
   screens: number;
   begin: (stage: HTMLElement, reduced: boolean) => Player;
   className?: string;
   label: string;
-  /** the last thing on its page, and goes right to the end of it */
-  last?: boolean;
   children?: ReactNode;
 }) {
   const reduced = usePrefersReducedMotion();
   const rootRef = useRef<HTMLElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
-  useLast(rootRef, last);
+  useLast(rootRef);
 
   useEffect(() => {
     const root = rootRef.current;
@@ -68,7 +66,6 @@ export function Pinned({
       const come = reduced ? 1 : share(past, -h, 0);
       if (shown === `${p} ${come}`) return;
       shown = `${p} ${come}`;
-      root.toggleAttribute("data-here", come > 0.5);
       player.play(p, come);
     };
     const measure = () => {
@@ -84,10 +81,10 @@ export function Pinned({
     measure();
     const stop = onScrolled(scroller, draw);
     const go = (e: Event) => {
-      const { p, atOnce } = (e as CustomEvent<{ p: number; atOnce: boolean }>).detail;
+      const p = (e as CustomEvent<number>).detail;
       if (reduced) return player.play(p, 1);
       const top = root.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop;
-      scroller.scrollTo({ top: top + p * h * screens, behavior: atOnce ? "instant" : "smooth" });
+      scroller.scrollTo({ top: top + p * h * screens, behavior: "smooth" });
     };
     root.addEventListener("pinned-go", go);
     const ro = new ResizeObserver(measure);
@@ -99,7 +96,6 @@ export function Pinned({
       ro.disconnect();
       player.remove?.();
       root.style.height = "";
-      root.removeAttribute("data-here");
     };
   }, [screens, begin, reduced]);
 

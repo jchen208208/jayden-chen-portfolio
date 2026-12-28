@@ -1,27 +1,36 @@
-import { easeInOut, share } from "../../passage/stage";
+import { share } from "../../passage/stage";
+import type { ScenePlayer } from "../chain/links";
 import { Easel, PX, easelOn } from "../easel";
-import { spinner } from "./disc";
-import { BECOMES, FOLDS, type MusicPlayer, type WayIn } from "./music";
+import { spinner } from "./spin";
 import { casing, hub, lid, paper, reelOf, shell, shine, tapeIn, wound, type Box, type Tape } from "./tapeArt";
 
 /**
  * The cassette, as it's scrolled: its tape's wound from one reel onto the other, and
  * goes from song to song. The one it's got to is gone over in highlighter, on the
- * paper in its case.
+ * paper in its case. It's brought in from the places by their route, which is wound
+ * up as its tape (`becomes.ts`), and the rest's drawn round that.
  */
+
+export type MusicPlayer = ScenePlayer & {
+  /** which song's on, if one is */
+  playing(id: number | null): void;
+};
+
+/** how far through the way in (0 to 1) what's when */
+export const BECOMES = {
+  /** the route runs on, from the map to where it's wound up */
+  run: [0.05, 0.42],
+  /** goes round and round there */
+  wind: [0.42, 0.78],
+  /** and the rest's drawn round it */
+  rest: [0.76, 0.95],
+} as const;
 
 /** when the first song's begun and the last's over */
 const [FROM, TO] = [0.08, 0.94];
 /** how much of a song goes by while it's gone over */
 const OVER = 0.3;
 export const shownAt = (n: number, many: number) => FROM + ((n + 0.6) * (TO - FROM)) / many;
-
-/** how much bigger the paper is while it's held over its case, px. (`tape`'s in art
- *  px; `held`: 1 over it, and 0 in it) */
-export function heldAt({ card: { x, y, w, h } }: Tape, held: number) {
-  const size = 1 + 0.1 * held;
-  return { x: (x + (w * (1 - size)) / 2) * PX, y: (y + (h * (1 - size)) / 2) * PX, w: w * size * PX, h: h * size * PX };
-}
 
 /** how far ahead of the rest its edges are drawn, how ragged that is, and how long
  *  after the cassette the case is, art px */
@@ -32,11 +41,10 @@ const inside = ({ x, y, w, h }: Box, i: number, j: number) => i >= x && j >= y &
 export const winding = ({ card, label, songs }: { card: HTMLElement; label: HTMLElement; songs: readonly HTMLElement[] }) => (stage: HTMLElement): MusicPlayer => {
   const many = songs.length;
   let last: [p: number, before: number] = [0, 1];
-  let way: WayIn = "becomes";
   let playing: number | null = null;
   let tape: Tape = tapeIn(1, 1);
-  /** what doesn't move, with the paper in the case and without */
-  let [full, empty]: (Uint32Array | null)[] = [null, null];
+  /** what doesn't move */
+  let full: Uint32Array | null = null;
   /** all of it as it starts, and how far out from the reel each px of that is */
   let whole: Uint32Array | null = null;
   let order = new Float32Array(0);
@@ -71,16 +79,15 @@ export const winding = ({ card, label, songs }: { card: HTMLElement; label: HTML
     stage,
     0,
     (at, p, before) => {
-      if (before < 1 && way === "becomes") return arriving(at, before);
-      at.paste((before < 1 && before < FOLDS.down[1] ? empty : full)!);
+      if (before < 1) return arriving(at, before);
+      at.paste(full!);
       reels(at, p);
     },
     (at) => {
       tape = tapeIn(at.w, at.h);
       casing(at, tape);
       shell(at, tape);
-      empty = at.copy();
-      paper(at, tape, tape.card.x, tape.card.y);
+      paper(at, tape);
       full = at.copy();
       reels(at, 0);
       whole = at.copy();
@@ -97,8 +104,6 @@ export const winding = ({ card, label, songs }: { card: HTMLElement; label: HTML
       at.clear();
     },
   );
-  /** the paper on its own, for while it's over the case */
-  const sheet = easelOn(card, 0, (at) => paper(at, tape, 0, 0));
   const cover = easelOn(stage, 2, (at) => lid(at, tape));
   const spin = spinner(() => main.play(...last));
 
@@ -117,8 +122,7 @@ export const winding = ({ card, label, songs }: { card: HTMLElement; label: HTML
   return {
     size(w, h) {
       for (const one of [main, cover]) one.size(w, h);
-      sheet.size(tape.card.w * PX, tape.card.h * PX);
-      for (const one of [sheet, cover]) one.play(0, 1);
+      cover.play(0, 1);
       const { k, card: paper, rows, spine, label: stuck, glass } = tape;
       const px = (n: number) => `${n * PX}px`;
       const set = (name: string, value: string) => stage.style.setProperty(`--tape-${name}`, value);
@@ -133,18 +137,11 @@ export const winding = ({ card, label, songs }: { card: HTMLElement; label: HTML
       last = [p, before];
       main.play(p, before);
       mark(p, before);
-      const [drawn, folded] = [before < 1 && way === "becomes", before < 1 && way === "folding"];
+      const drawn = before < 1;
       // what's written on them's written once they're there
       label.style.clipPath = drawn ? `inset(0 ${((1 - share(before, 0.85, 0.92)) * 100).toFixed(1)}% 0 0)` : "";
       card.style.clipPath = drawn ? `inset(0 0 ${((1 - share(before, 0.91, 0.985)) * 100).toFixed(1)}% 0)` : "";
-      cover.canvas.style.opacity = drawn ? share(before, 0.9, 1).toFixed(3) : folded ? share(before, FOLDS.down[0], FOLDS.down[1]).toFixed(3) : "";
-      // the map's other side, and that's put down in the case
-      const turned = share(before, ...FOLDS.turn);
-      const held = 1 - easeInOut(share(before, ...FOLDS.down));
-      card.style.visibility = folded && turned < 0.5 ? "hidden" : "";
-      card.style.transform = folded && held > 0 ? `scale(${1 + 0.1 * held}) scaleX(${Math.abs(Math.cos(easeInOut(turned) * Math.PI)).toFixed(4)})` : "";
-      card.style.zIndex = folded && held > 0 ? "3" : "";
-      sheet.canvas.style.display = folded && before < FOLDS.down[1] ? "" : "none";
+      cover.canvas.style.opacity = drawn ? share(before, 0.9, 1).toFixed(3) : "";
       card.inert = after > 0 || before < 1;
     },
     playing(id) {
@@ -153,21 +150,16 @@ export const winding = ({ card, label, songs }: { card: HTMLElement; label: HTML
       spin.set(playing !== null);
       mark(...last);
     },
-    arrive(next) {
-      if (way === next) return;
-      way = next;
-      main.play(...last);
-    },
     remove() {
       spin.stop();
-      for (const one of [main, sheet, cover]) one.remove();
+      for (const one of [main, cover]) one.remove();
     },
   };
 };
 
 /** how many times round the line goes as it's wound up */
-export const LAPS = 5;
+const LAPS = 5;
 /** `t` of the way through that: how far round it's got, in turns, and how big what's
  *  wound is by then. (Its first time round there's only that) */
-export const turnsAt = (t: number) => LAPS * t;
+const turnsAt = (t: number) => LAPS * t;
 export const reelAt = (tape: Tape, t: number) => (turnsAt(t) < 1 ? tape.least : reelOf(tape, (turnsAt(t) - 1) / (LAPS - 1)));

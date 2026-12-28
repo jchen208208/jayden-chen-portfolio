@@ -1129,6 +1129,29 @@ body {
   translate: 0 0;
 }
 
+/* a landscape behind a role's own page (`sections/landscapes.tsx`) fills more of
+   the window than the skyline, so it's dimmed more where the text is */
+.landscape .panorama {
+  --col: 50rem;
+  --under-col: rgb(0 0 0 / 0.22);
+}
+
+.landscape-credit {
+  font-size: 0.6875rem;
+  line-height: 1.5;
+  color: rgb(255 255 255 / 0.4);
+}
+
+.landscape-credit a {
+  text-decoration: underline;
+  text-decoration-color: rgb(255 255 255 / 0.2);
+  text-underline-offset: 0.2em;
+}
+
+.landscape-credit a:hover {
+  color: var(--glow);
+}
+
 @media (max-width: 767px) {
   .panorama {
     display: none;
@@ -2124,100 +2147,10 @@ body {
   color: rgb(255 255 255 / 0.35);
 }
 
-/* About's trophy shelf (`sections/trophyShelf.tsx`): pixel art like the desk,
-   on the desk's own pixel (`--px`) and in its greys (`pixel/palette.ts`). A
-   wall shelf of boards that meet end to end, one per award, a bracket under
-   each end of it; each award's object stands on its board, its label hangs
-   below. Five stand on a shelf, or six (`.shelf-six`), or three where it's too
-   narrow for that, the rest on another under it. Hovered (`--lit`), a band of
-   light crosses one and leaves it gold (`awardShine.ts`), and its rank with
-   it. */
-.shelf {
-  --px: 3px;
-  --cols: 5;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  row-gap: 3rem;
-}
-
-.award {
-  --lit: 0;
-  /* 1 on the award at a row's left end, and its right */
-  --start: 0;
-  --end: 0;
-  --award-pad: 0.5rem;
-  display: flex;
-  flex: 0 0 calc(100% / var(--cols));
-  flex-direction: column;
-  align-items: center;
-  min-width: 0;
-  padding-inline: var(--award-pad);
-}
-
-.award[data-lit] {
-  --lit: 1;
-}
-
-.award:last-child {
-  --end: 1;
-}
-
-@container (min-width: 60rem) {
-  .shelf:not(.shelf-six) .award:nth-child(5n + 1) {
-    --start: 1;
-  }
-  .shelf:not(.shelf-six) .award:nth-child(5n) {
-    --end: 1;
-  }
-}
-
-@container (min-width: 72rem) {
-  .shelf-six {
-    --cols: 6;
-  }
-  .shelf-six .award:nth-child(6n + 1) {
-    --start: 1;
-  }
-  .shelf-six .award:nth-child(6n) {
-    --end: 1;
-  }
-}
-
-@container (width < 72rem) {
-  .shelf-six {
-    --cols: 3;
-  }
-  .shelf-six .award:nth-child(3n + 1) {
-    --start: 1;
-  }
-  .shelf-six .award:nth-child(3n) {
-    --end: 1;
-  }
-}
-
-@container (width < 60rem) {
-  .shelf {
-    --cols: 3;
-  }
-  .award:nth-child(3n + 1) {
-    --start: 1;
-  }
-  .award:nth-child(3n) {
-    --end: 1;
-  }
-}
-
-@container (width < 32rem) {
-  .shelf {
-    --px: 2px;
-  }
-}
-
-/* the object: its box has the room over it that it rises into (`--rise`), but
-   only takes the space it stands in. It's redrawn as it shines, and a pointer
-   on a piece that's gone is never said to have left, so the award itself is
-   what's hovered */
+/* About's awards (`sections/awards/`): each one's drawing, on the desk's own pixel
+   (`--px`), with the room over it that it rises into (`--rise`), and its label.
+   It's redrawn as it moves, and a pointer on a piece that's gone is never said to
+   have left, so the award itself is what's hovered (`--lit`) */
 .award-art {
   display: block;
   pointer-events: none;
@@ -2229,33 +2162,6 @@ body {
 
 .award-art path {
   transition: fill 200ms ease-out;
-}
-
-/* the board under each object: lit along its top, dim along its bottom, and
-   rimmed at the shelf's two ends. Between them each runs a hair under the
-   next, so no seam shows where a column's edge falls mid-pixel. */
-.shelf-board {
-  align-self: stretch;
-  height: calc(7 * var(--px));
-  margin-inline: calc(-1 * var(--award-pad)) calc(-1 * var(--award-pad) - (1 - var(--end)) * 1px);
-  background:
-    linear-gradient(#9c9ca2 0 0) top / 100% var(--px) no-repeat,
-    linear-gradient(#9c9ca2 0 0) left / calc(var(--start) * var(--px)) 100% no-repeat,
-    linear-gradient(#5a5a60 0 0) right / calc(var(--end) * var(--px)) 100% no-repeat,
-    linear-gradient(#5a5a60 0 0) bottom / 100% var(--px) no-repeat,
-    #26262b;
-}
-
-/* a bracket under each end of the shelf — the tool wall's hanging frustum,
-   in the board's shadow at its top. Every award keeps the room for one, so
-   the labels start level. */
-.shelf-brackets {
-  --bracket: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 11' shape-rendering='crispEdges'%3E%3Cpath fill='%2317171b' d='M0 0h9v1h-9z'/%3E%3Cpath fill='%239c9ca2' d='M0 1h1v1h-1zM0 2h1v1h-1zM1 3h1v1h-1zM1 4h1v1h-1zM1 5h1v1h-1zM1 6h1v1h-1zM1 7h1v1h-1zM2 8h1v1h-1zM2 9h1v1h-1zM2 10h1v1h-1z'/%3E%3Cpath fill='%2326262b' d='M1 1h7v1h-7zM1 2h7v1h-7zM2 3h5v1h-5zM2 4h5v1h-5zM2 5h5v1h-5zM2 6h5v1h-5zM2 7h5v1h-5zM3 8h3v1h-3zM3 9h3v1h-3z'/%3E%3Cpath fill='%235a5a60' d='M8 1h1v1h-1zM8 2h1v1h-1zM7 3h1v1h-1zM7 4h1v1h-1zM7 5h1v1h-1zM7 6h1v1h-1zM7 7h1v1h-1zM6 8h1v1h-1zM6 9h1v1h-1zM3 10h4v1h-4z'/%3E%3C/svg%3E");
-  align-self: stretch;
-  height: calc(11 * var(--px));
-  background:
-    var(--bracket) 20% 0 / calc(var(--start) * 9 * var(--px)) 100% no-repeat,
-    var(--bracket) 80% 0 / calc(var(--end) * 9 * var(--px)) 100% no-repeat;
 }
 
 .award-label {
@@ -2334,8 +2240,7 @@ body {
     rotate: none !important;
   }
   /* About: everything is simply there; the film stands still (and scrolls
-     by hand instead), and a frame swaps to its print at once. An award
-     just turns gold: that's `awardFigure.tsx`'s */
+     by hand instead), and a frame swaps to its print at once */
   [data-cards-revealed="true"] .about-in,
   .film-track {
     animation: none !important;

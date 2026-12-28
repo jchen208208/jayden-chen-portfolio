@@ -2,8 +2,7 @@
  * The awards' colours on their shelves: silver, in the desk's greys, and what
  * can be coloured on them (`awardArt.ts`'s capitals) in the light's. While
  * one's hovered a slanted band of light crosses it, and what's coloured is
- * brighter behind that (as `awardShine.ts` has it). No React in here, so Node
- * can load it.
+ * brighter behind that. No React in here, so Node can load it.
  */
 
 import { DESK_FILL } from "../../pixel/palette";

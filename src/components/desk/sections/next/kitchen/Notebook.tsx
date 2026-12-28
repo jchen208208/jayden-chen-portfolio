@@ -8,16 +8,16 @@ import { drawn, type Drawing } from "../../hand/pen";
 import "./kitchen.css";
 
 /**
- * The notebook the kitchen's got into from, made again page by page to be turned
- * and torn: each lies exactly over the one that's under all this
+ * The notebook the kitchen's got into from, made again page by page to be turned:
+ * each lies exactly over the one that's under all this
  * (`awards/Planner.tsx`), so it's taken over from without a change.
  */
 
 const VARS = { "--rings": RINGS, "--ring-w": RING.w, "--ring-h": RING.h, ...Object.fromEntries(["a", "m", "b", "c", "e", "k"].map((ink) => [`--${ink}`, WALL_FILL[ink]])) } as CSSProperties;
 
 /** its cover, with whatever pages are given */
-export const Book = ({ children, className = "", style }: { children: ReactNode; className?: string; style?: CSSProperties }) => (
-  <div className={`planner notes ${className}`} style={{ ...VARS, ...style }}>
+export const Book = ({ children }: { children: ReactNode }) => (
+  <div className="planner notes" style={VARS}>
     {children}
     <div aria-hidden className="planner-rings" />
   </div>

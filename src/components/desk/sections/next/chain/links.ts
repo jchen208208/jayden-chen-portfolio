@@ -1,4 +1,3 @@
-import type { ComponentType } from "react";
 import { share } from "../../passage/stage";
 
 /**
@@ -9,6 +8,14 @@ import { share } from "../../passage/stage";
  */
 
 export type SceneId = "kitchen" | "places" | "music";
+/** the way from one of them to the next */
+export type JoinId = "kitchen-places" | "places-music";
+
+/** how many windows of scrolling each takes */
+const SCREENS: Record<SceneId | JoinId, number> = { kitchen: 3.6, "kitchen-places": 1.2, places: 3, "places-music": 1.8, music: 2.2 };
+
+/** how many of them are over the notebook: till the kitchen's gone */
+export const HOLD = SCREENS.kitchen + SCREENS["kitchen-places"];
 
 export type ScenePlayer = {
   /** it's `w` by `h` px now. Always called before anything's played */
@@ -20,70 +27,57 @@ export type ScenePlayer = {
   remove?(): void;
 };
 
-/** what a scene's told about where it is */
-export type Setting = {
-  /** with reduced motion nothing's pinned: a scene's a window tall, after the one
-   *  before it, and only ever as it ends up */
-  reduced: boolean;
-  /** the open notebook that's under all this, till it's covered */
-  notebook: HTMLElement | null;
-};
-
-/** `View` is one `Scene` (`Chain.tsx`), and `screens` how many windows of
- *  scrolling its stretch is */
-export type SceneKind = { name: string; screens: number; View: ComponentType };
-
 export type JoinParts = {
   /** its own layer, over everything: a window tall and wide */
   layer: HTMLElement;
-  /** the scene that's going and the one that's coming, whatever's in them */
+  /** the scene that's going and the one that's coming */
   from: HTMLElement;
   to: HTMLElement;
-  /** which kitchen and which music are on */
-  kitchen: string;
-  music: string;
 };
 /** drawn `q` of the way through, 0 to 1. Both scenes are there all the while, the
  *  one that's going as it ended up and the one that's coming as it starts. What it
  *  does to them it undoes at 0 and at 1 */
 export type JoinPlayer = { size?(w: number, h: number): void; play(q: number): void; remove?(): void };
-export type Join = { screens: number; begin(parts: JoinParts): JoinPlayer };
+export type Join = (parts: JoinParts) => JoinPlayer;
 
 /** takes it to `p` of the way through the scene `from` is in */
 export function goTo(from: HTMLElement, p: number) {
   from.closest("[data-scene]")?.dispatchEvent(new CustomEvent("chain-go", { detail: p, bubbles: true }));
 }
 
+/** a stretch of it, in windows from its start: a scene's or a join's */
+export type Span = { id: SceneId | JoinId; from: number; to: number };
+
+/** each one's stretch, one after another */
+export function spansOf(ids: readonly Span["id"][]): Span[] {
+  let at = 0;
+  return ids.map((id) => ({ id, from: at, to: (at += SCREENS[id]) }));
+}
+
 type Part = { el: HTMLElement; player: ScenePlayer; shown?: string };
 type Joined = { el: HTMLElement; player: JoinPlayer; shown?: string };
-/** a stretch of it, in windows from its start: a scene's or a join's */
-export type Span = { id: string; from: number; to: number };
 
 export class Links {
   private readonly scenes = new Map<string, Part>();
   private readonly joins = new Map<string, Joined>();
-  private spans: readonly Span[] = [];
   private at: number | null = null;
   private box: readonly [number, number] | null = null;
   private still = false;
-  /** where it's to be put back to, once it's been laid out otherwise */
-  wanted: number | null = null;
+
+  constructor(private readonly spans: readonly Span[]) {}
 
   get total() {
     return this.spans.at(-1)?.to ?? 0;
   }
 
-  span(id: string) {
-    return this.spans.find((one) => one.id === id);
+  /** with reduced motion nothing's pinned: each scene's a window tall, after the
+   *  one before it, and only ever as it ends up */
+  keepStill(still: boolean) {
+    this.still = still;
   }
 
-  /** its stretches. If they've changed, how far it was through one's kept */
-  lay(spans: readonly Span[], still: boolean) {
-    const on = this.at ? this.spans.find(({ to }) => this.at! < to) ?? this.spans.at(-1) : undefined;
-    const now = on && spans.find(({ id }) => id === on.id);
-    this.wanted = on && now ? now.from + share(this.at!, on.from, on.to) * (now.to - now.from) : null;
-    this.spans = spans;
-    this.still = still;
+  span(id: string) {
+    return this.spans.find((one) => one.id === id);
   }
 
   add(id: SceneId, el: HTMLElement, player: ScenePlayer) {
@@ -96,7 +90,7 @@ export class Links {
     };
   }
 
-  join(id: string, el: HTMLElement, player: JoinPlayer) {
+  join(id: JoinId, el: HTMLElement, player: JoinPlayer) {
     const joined: Joined = { el, player };
     this.joins.set(id, joined);
     if (this.box) player.size?.(...this.box);

@@ -15,27 +15,24 @@ function steamOf(layer: HTMLElement, kitchen: HTMLElement): Source {
   return { x: (left - stage.left) / PX, y: (Math.min(...all.map((one) => one.top)) - stage.top) / PX, w: (right - left) / PX };
 }
 
-export const becomes: Join = {
-  screens: 1.2,
-  begin({ layer, from, to }) {
-    let sky: Sky | null = null;
-    const easel = easelOn(
-      layer,
-      1,
-      (at, q) => at.paste(sky!.draw(q, steamOf(layer, from))),
-      (at) => (sky = clouds(at.w, at.h)),
-    );
-    return {
-      size: easel.size,
-      play(q) {
-        easel.play(q, 0);
-        // the map's there from when there's nothing but clouds to be seen
-        to.style.opacity = q > 0 && q < (SHUT[0] + SHUT[1]) / 2 ? "0" : "";
-      },
-      remove() {
-        easel.remove();
-        to.style.opacity = "";
-      },
-    };
-  },
+export const intoPlaces: Join = ({ layer, from, to }) => {
+  let sky: Sky | null = null;
+  const easel = easelOn(
+    layer,
+    1,
+    (at, q) => at.paste(sky!.draw(q, steamOf(layer, from))),
+    (at) => (sky = clouds(at.w, at.h)),
+  );
+  return {
+    size: easel.size,
+    play(q) {
+      easel.play(q, 0);
+      // the map's there from when there's nothing but clouds to be seen
+      to.style.opacity = q > 0 && q < (SHUT[0] + SHUT[1]) / 2 ? "0" : "";
+    },
+    remove() {
+      easel.remove();
+      to.style.opacity = "";
+    },
+  };
 };

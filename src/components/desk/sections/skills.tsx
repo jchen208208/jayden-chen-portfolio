@@ -7,7 +7,7 @@ import { mulberry32 } from "@/lib/svg";
 import { playPeel, playSlap } from "@/lib/stickerSound";
 import { SKILLS_BOX_ITEMS, SKILLS_BOX_TITLES, type SkillItem, type StickerArt } from "../skillItems";
 import type { CardLayout, CardOptions, SectionCard } from "./shared";
-import { SkillsTrial } from "./trial";
+import { Laptop } from "./laptop/Laptop";
 
 /**
  * Skills is a cutting mat with stickers on it (after events.ycombinator.com/
@@ -506,8 +506,8 @@ export function skillsCards({ layout }: CardOptions): SectionCard[] {
     {
       key: "stickers",
       title: "",
-      // (in development, the ways for them to get there)
-      body: SkillsTrial && layout === "row" ? <SkillsTrial>{board}</SkillsTrial> : board,
+      // (from the desk, they come on a laptop. On the stacked page they're just there)
+      body: layout === "row" ? <Laptop>{board}</Laptop> : board,
       bare: true,
       ownEntrance: true,
     },

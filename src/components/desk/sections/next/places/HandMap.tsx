@@ -5,10 +5,10 @@ import { PLACES } from "@/lib/site";
 import { Ink } from "../../hand/Ink";
 import { Writing, wordsIn } from "../../hand/Writing";
 import { easeInOut, share } from "../../passage/stage";
-import { Scene } from "../chain/Chain";
+import { Scene } from "../chain/Scene";
 import type { ScenePlayer } from "../chain/links";
 import { Print } from "../Print";
-import { MAP, coasts, cover, hop, reverse, ring, tape, tie } from "./mapArt";
+import { MAP, coasts, hop, ring, tape, tie } from "./mapArt";
 import { STOPS } from "./stops";
 import "./places.css";
 
@@ -61,14 +61,11 @@ const begin = (stage: HTMLElement): ScenePlayer => {
   };
 };
 
-const pct = (n: number, of: number) => `${((n / of) * 100).toFixed(3)}%`;
-const [END] = STOPS.slice(-1);
-
 export function HandMap() {
   const start = useCallback((stage: HTMLElement) => begin(stage), []);
   return (
     <Scene begin={start} label="Places I've been" className="map">
-      <div data-map className="map-board">
+      <div className="map-board">
         <Ink drawing={coasts} w={MAP.w} h={MAP.h} seed={8} step={2.2} takes={1500} className="map-layer" />
         <p aria-hidden className="hand map-sea">
           <Writing words={wordsIn("Pacific Ocean")} seed={3} />
@@ -81,7 +78,6 @@ export function HandMap() {
             <path d="M5,0L-4,-3.6L-1.6,0L-4,3.6ZM-1.6,0L5,0" />
           </g>
         </svg>
-        <i data-end className="map-end" style={{ left: pct(END.spot[0], MAP.w), top: pct(END.spot[1], MAP.h) }} />
         <h3 className="hand map-title">
           <Writing words={TITLE} />
           <span className="sr-only">{PLACES.title}</span>
@@ -100,21 +96,10 @@ export function HandMap() {
           </div>
         ))}
       </div>
-      {/* (these two are only there to be copied: see `fold.ts`) */}
-      <div hidden className="map-reverse">
-        <Ink drawing={reverse} w={72} h={180} seed={4} step={2} />
-      </div>
-      <div hidden className="map-cover">
-        <Ink drawing={cover} w={200} h={250} seed={5} step={5} nib={BOLD} />
-        <p className="hand">
-          <Writing words={TITLE} />
-        </p>
-      </div>
     </Scene>
   );
 }
 
 const TITLE = [{ text: "Places", heavy: true }];
-const BOLD = { ink: "#ececee", width: 2 };
 const RING = { ink: "var(--glow)", width: 0.7 };
 const LINES = STOPS.map(({ spot, wide, tall }) => ({ ring: ring(spot), wide: tie(...wide.tie), tall: tie(...tall.tie) }));

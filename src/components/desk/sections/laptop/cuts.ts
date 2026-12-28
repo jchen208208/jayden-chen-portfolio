@@ -1,4 +1,4 @@
-import { clamp } from "../../passage/stage";
+import { clamp } from "../passage/stage";
 
 /**
  * Pictures of each sticker, for while it's on the move, and of the shape it's cut

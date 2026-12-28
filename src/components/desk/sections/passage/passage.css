@@ -32,10 +32,9 @@
   position: relative;
 }
 
-/* pinned: a stage the size of the window, with whatever a way in draws on it
-   and the awards (`stage.ts` has the order). The film's under it, in a holder
-   the same size, which either sticks to the window with it or goes on up the
-   page */
+/* pinned: a stage the size of the window, with the wreath on it and the awards
+   (`stage.ts` has the order). The film's under it, in a holder the same size,
+   which goes on up the page */
 .passage[data-pinned] {
   display: block;
 }
@@ -50,7 +49,7 @@
   pointer-events: none;
 }
 
-.passage[data-pinned="passing"] .passage-reel {
+.passage[data-pinned] .passage-reel {
   position: relative;
 }
 
@@ -65,15 +64,12 @@
   position: absolute;
   inset: 0;
   z-index: 3;
+  /* (the film's seen past them till it's gone) */
+  background: none;
 }
 
 .passage[data-pinned] .passage-hall {
   min-height: 100%;
-}
-
-/* a film that goes on up the page is seen past the awards till it's gone */
-.passage[data-pinned="passing"] .passage-awards {
-  background: none;
 }
 
 .passage-layer {
@@ -83,9 +79,4 @@
   visibility: hidden;
   image-rendering: pixelated;
   pointer-events: none;
-}
-
-/* what the film says you can do with it, gone once you can't */
-.passage .film-hint {
-  opacity: var(--hint, 1);
 }

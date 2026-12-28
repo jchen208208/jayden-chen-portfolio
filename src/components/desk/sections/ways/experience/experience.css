@@ -1,6 +1,0 @@
-/* A landscape behind a role's own page: it's the skyline's drawing (`.panorama`),
-   but it fills more of the window, so it's dimmed more where the text is. */
-.xp-land .panorama {
-  --col: 50rem;
-  --under-col: rgb(0 0 0 / 0.22);
-}

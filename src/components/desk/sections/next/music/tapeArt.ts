@@ -1,5 +1,5 @@
 import { Easel } from "../easel";
-import { turnOf } from "./disc";
+import { turnOf } from "./spin";
 
 /**
  * A cassette and the case it's come out of, side by side (one over the other in a
@@ -108,7 +108,7 @@ export function hub(easel: Easel, cx: number, cy: number, angle: number, k: numb
   });
 }
 
-/** the case, with nothing in it */
+/** the case */
 export function casing(easel: Easel, { case: { x, y, w, h } }: Tape) {
   easel.shape(x, y, w, h, (i, j) => {
     const [dx, dy] = [Math.min(i - x, x + w - 1 - i), Math.min(j - y, y + h - 1 - j)];
@@ -119,14 +119,14 @@ export function casing(easel: Easel, { case: { x, y, w, h } }: Tape) {
   });
 }
 
-/** the paper that goes in it, by its top left: a spine, and a line to each song */
-export function paper(easel: Easel, { k, card: { y: top, w, h }, spine, rows }: Tape, x: number, y: number) {
+/** the paper in it: a spine, and a line to each song */
+export function paper(easel: Easel, { k, card: { x, y, w, h }, spine, rows }: Tape) {
   const stripe = Math.max(2, Math.round(3 * k));
   const edge = x + Math.round(3 * k);
   easel.box(x, y, w, h, "4", "c", "3");
   easel.rect(edge, y, stripe, h, "y").rect(edge + stripe + 1, y, 1, h, "z");
   easel.rect(x + spine - 2, y, 1, h, "k").rect(x + spine - 1, y, 1, h, "c");
-  for (let n = 1; n < ROWS; n++) easel.rect(x + spine + Math.round(7 * k), y + rows.y - top + rows.h * n, w - spine - Math.round(14 * k), 1, "c");
+  for (let n = 1; n < ROWS; n++) easel.rect(x + spine + Math.round(7 * k), rows.y + rows.h * n, w - spine - Math.round(14 * k), 1, "c");
 }
 
 /** the light on its lid, and what that's hung on: over the card */

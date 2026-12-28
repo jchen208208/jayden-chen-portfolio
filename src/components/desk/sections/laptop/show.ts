@@ -1,10 +1,9 @@
-import { clamp, easeInOut, share } from "../../passage/stage";
+import { clamp, easeInOut, share } from "../passage/stage";
 import type { Cut } from "./cuts";
 
 /**
- * How the stickers get to their places in Skills. Whichever way it is, it's all
- * known beforehand (`Show`): where every sticker is, `t` ms in. So it can play by
- * itself or be scrolled through, and backwards too.
+ * How the stickers get to their places in Skills. It's all known beforehand
+ * (`Show`): where every sticker is, `t` ms in.
  */
 
 /** a sticker, and where it ends up: its middle, px from the window's top left,
@@ -21,14 +20,9 @@ export type Stage = {
   /** the page's own, and pictures of each */
   els: readonly HTMLElement[];
   cuts: readonly Cut[];
-  /** what they look like till they've been peeled off, if they've a choice */
-  look: Look;
   /** the groups' names' middles */
   names: readonly { x: number; y: number; w: number; h: number }[];
 };
-
-/** drawn in pixels, as the stickers round them are, or as they are on the page */
-export type Look = "pixels" | "logos";
 
 /** a corner that's come up and folded over: how much of the sticker has, 0 to 1,
  *  and which way that corner is from its middle, degrees round the sticker */
@@ -57,20 +51,17 @@ export type Spot = {
 export type There = { patch: HTMLCanvasElement; x: number; y: number; cut: Cut };
 
 export type Show = {
-  /** ms, till what they come on has arrived: scrolling takes it on from there */
-  opens: number;
+  /** ms */
   lasts: number;
   /** where each of them is, or nothing once it's where it goes */
   at(t: number): readonly (Spot | null)[];
   /** when each group's name comes up */
   named: readonly number[];
-  /** if they look any different there */
-  there?: readonly There[];
+  /** what they look like there */
+  there: readonly There[];
   /** what they come on, and how far that's moved, px */
   thing: { el: HTMLElement; at(t: number): { x: number; y: number } };
 };
-
-export type SkillsWay = (stage: Stage) => Promise<Show>;
 
 /** the groups from left to right */
 export const leftToRight = ({ names }: Stage) => names.map((_, g) => g).sort((a, b) => names[a].x - names[b].x);

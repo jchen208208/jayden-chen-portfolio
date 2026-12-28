@@ -6,7 +6,7 @@ import { buns, cookies, snip, wrap, type Steps } from "./cooking";
 import { goThrough } from "./recipe";
 
 /**
- * How the notebook's next page plays (`NextPage.tsx`): the page turns over, the
+ * How the notebook's next page plays (`Kitchen.tsx`): the page turns over, the
  * list's ticked off, the recipe's gone through a step at a time and its photo's
  * taped in. All of it's from how far the page has scrolled, but for turning to
  * another recipe, which is by its tab.
@@ -27,7 +27,7 @@ export const FOOD = { w: 215, h: 68 };
 export const STEAM = { x: 8, y: 180, w: 199, h: 16 };
 
 /** how far the cover goes past the pages, px */
-export const COVER = 15;
+const COVER = 15;
 /** and the furthest up the tabs go */
 const FURTHEST = 78;
 
@@ -44,7 +44,7 @@ const across = (t: number) => Math.cos(t * Math.PI);
 
 /** turns a page of a notebook over (`Notebook.tsx`), `wide()` px of it: what's on
  *  its back is the part that's called that */
-export function turner(stage: HTMLElement, wide: () => number) {
+function turner(stage: HTMLElement, wide: () => number) {
   const back = stage.querySelector<HTMLElement>("[data-part=back]")!;
   const edge = stage.querySelector<HTMLElement>("[data-edge]")!;
   return (leaf: HTMLElement, t: number) => {

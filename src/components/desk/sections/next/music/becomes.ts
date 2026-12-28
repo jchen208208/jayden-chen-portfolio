@@ -1,16 +1,14 @@
 import { easeInOut, share } from "../../passage/stage";
 import type { Join } from "../chain/links";
 import { PX } from "../easel";
-import { crateIn } from "./crateArt";
-import { ONTO } from "./disc";
-import { BECOMES, players } from "./music";
+import { ONTO } from "./spin";
 import { tapeIn } from "./tapeArt";
-import { reelAt } from "./winding";
+import { BECOMES, reelAt } from "./winding";
 
 /**
  * The places become the music: the route on the map runs on past the last of them
- * as one line, off across the paper, and is wound up. On a reel it's the cassette's
- * tape, and round a record it's its groove.
+ * as one line, off across the paper, and is wound up on a reel: it's the
+ * cassette's tape.
  */
 
 type Pt = readonly [x: number, y: number];
@@ -106,50 +104,39 @@ function runOf(route: readonly Pt[], { x, y, r }: Spool, w: number) {
 
 const svg = <K extends "svg" | "path">(name: K) => document.createElementNS("http://www.w3.org/2000/svg", name) as SVGElementTagNameMap[K];
 
-export const becomes: Join = {
-  screens: 1.8,
-  begin({ layer, from, to, music }) {
-    const sheet = svg("svg");
-    const line = svg("path");
-    sheet.classList.add("ink", "route-on");
-    sheet.append(line);
-    layer.append(sheet);
-    const player = () => players.get(to);
-    player()?.arrive("becomes");
-    let [w, h] = [1, 1];
-    let route: ReturnType<typeof routeOf> | null = null;
+export const intoMusic: Join = ({ layer, from }) => {
+  const sheet = svg("svg");
+  const line = svg("path");
+  sheet.classList.add("ink", "route-on");
+  sheet.append(line);
+  layer.append(sheet);
+  let [w, h] = [1, 1];
+  let route: ReturnType<typeof routeOf> | null = null;
 
-    const spool = (q: number): Spool => {
-      const [across, down] = [Math.ceil(w / PX), Math.ceil(h / PX)];
-      if (music === "crate") {
-        const { record } = crateIn(across, down);
-        return { x: record.x * PX, y: record.y * PX, r: record.r * PX - 2 };
-      }
-      const tape = tapeIn(across, down);
-      return { x: tape.hubs[0] * PX, y: tape.hubY * PX, r: reelAt(tape, share(q, ...BECOMES.wind)) * PX - 2 };
-    };
-    return {
-      size(nw, nh) {
-        [w, h] = [nw, nh];
-        route = null;
-      },
-      play(q) {
-        player()?.arrive("becomes");
-        from.style.opacity = q > 0 && q < 1 ? (1 - easeInOut(share(q, ...GONE))).toFixed(3) : "";
-        if (q <= 0 || q >= TAKEN[1]) return line.setAttribute("d", "");
-        route ??= routeOf(layer, from);
-        const run = runOf(route.points, spool(0), w);
-        const known = lineOf(route.points).long;
-        const whole = lineOf([...route.points, ...run.points, ...run.onto(spool(q))]);
-        const head = known + easeInOut(share(q, ...BECOMES.run)) * (whole.long - known);
-        const t = share(q, ...TAKEN);
-        line.style.strokeWidth = `${route.thick}px`;
-        line.setAttribute("d", whole.drawn(whole.long * t * t * (3 - 2 * t), head));
-      },
-      remove() {
-        from.style.opacity = "";
-        sheet.remove();
-      },
-    };
-  },
+  const spool = (q: number): Spool => {
+    const tape = tapeIn(Math.ceil(w / PX), Math.ceil(h / PX));
+    return { x: tape.hubs[0] * PX, y: tape.hubY * PX, r: reelAt(tape, share(q, ...BECOMES.wind)) * PX - 2 };
+  };
+  return {
+    size(nw, nh) {
+      [w, h] = [nw, nh];
+      route = null;
+    },
+    play(q) {
+      from.style.opacity = q > 0 && q < 1 ? (1 - easeInOut(share(q, ...GONE))).toFixed(3) : "";
+      if (q <= 0 || q >= TAKEN[1]) return line.setAttribute("d", "");
+      route ??= routeOf(layer, from);
+      const run = runOf(route.points, spool(0), w);
+      const known = lineOf(route.points).long;
+      const whole = lineOf([...route.points, ...run.points, ...run.onto(spool(q))]);
+      const head = known + easeInOut(share(q, ...BECOMES.run)) * (whole.long - known);
+      const t = share(q, ...TAKEN);
+      line.style.strokeWidth = `${route.thick}px`;
+      line.setAttribute("d", whole.drawn(whole.long * t * t * (3 - 2 * t), head));
+    },
+    remove() {
+      from.style.opacity = "";
+      sheet.remove();
+    },
+  };
 };

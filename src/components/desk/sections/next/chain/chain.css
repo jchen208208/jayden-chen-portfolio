@@ -44,16 +44,6 @@
   pointer-events: none;
 }
 
-/* its buttons are there from when the awards are */
-.about-trial [data-board] {
-  visibility: hidden;
-}
-
-.about-trial:has(> .passage[data-arrived]) [data-board],
-.about-trial:has(> .chain[data-here]) [data-board] {
-  visibility: visible;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .chain {
     margin-top: 0;

@@ -1,10 +1,11 @@
 import { DESK_GREYS } from "../../pixel/palette";
 
 /**
- * What the ways from the film into the awards have in common. `Passage` pins
- * a stage to the window for them, and as the page scrolls on it asks
- * whichever way's in use to draw itself so far through (`Player.play`).
- * Nothing runs by itself: where the scroll is, is all there is to know.
+ * What the way from the film into the awards (`laurels.ts`) is made with, and
+ * what comes after them: layers drawn in art pixels, the desk's colours, and
+ * movement. `Passage` pins a stage to the window, and as the page scrolls on
+ * it asks for it to be drawn so far through (`Player.play`). Nothing runs by
+ * itself: where the scroll is, is all there is to know.
  */
 
 /** the stage's measurements, px */
@@ -19,22 +20,8 @@ export type Box = {
   reel: { top: number; bottom: number };
 };
 
-export type Parts = {
-  /** where a way in puts its own layers */
-  layers: HTMLElement;
-  /** what the awards are in: their title and their shelf */
-  hall: HTMLElement;
-};
-
-/** which of the two can be seen, and how the awards look on the way */
-export type Showing = {
-  film: boolean;
-  awards: boolean;
-  /** what's to be done to the awards' hall (a CSS transform), if anything */
-  moved?: string;
-  /** how far the light's come up on them, 0 to 1 */
-  lit?: number;
-};
+/** which of the two can be seen */
+export type Showing = { film: boolean; awards: boolean };
 
 export type Player = {
   /** gets it ready for a stage that measures `box`, in this light. That can
@@ -45,36 +32,19 @@ export type Player = {
   remove(): void;
 };
 
-export type Way = {
-  /** how much scrolling it takes, in windows */
-  screens: number;
-  /** what becomes of the film: `held` in the middle of the window till it's
-   *  done with, or `passing` out of the top like the rest of the page, over
-   *  something that's been under it all along */
-  film: "held" | "passing";
-  begin(parts: Parts): Player;
-};
-
-/** the film's under everything and the awards are on layer 3: a way's own go
- *  between the two, or in front of both */
-export const BETWEEN = 2;
+/** the film's under everything and the awards are on layer 3: this is in front
+ *  of both */
 export const IN_FRONT = 4;
-
-/** a canvas of its own */
-function addLayer(layers: HTMLElement, z: number) {
-  const canvas = document.createElement("canvas");
-  canvas.className = "passage-layer";
-  canvas.style.zIndex = String(z);
-  layers.append(canvas);
-  return canvas;
-}
 
 /** art pixels, row by row, each a `packed` colour: 0's see-through */
 export type Raster = { w: number; h: number; pixels: Uint32Array };
 
 /** a layer that's drawn in art pixels: one of the canvas's to each */
 export function addPixels(layers: HTMLElement, z: number) {
-  const canvas = addLayer(layers, z);
+  const canvas = document.createElement("canvas");
+  canvas.className = "passage-layer";
+  canvas.style.zIndex = String(z);
+  layers.append(canvas);
   const ctx = canvas.getContext("2d");
   let image: ImageData | null = null;
   return {
@@ -92,15 +62,6 @@ export function addPixels(layers: HTMLElement, z: number) {
       if (image) ctx?.putImageData(image, 0, 0);
     },
   };
-}
-
-/** the same, for what's under the film from the start: it's there before any
- *  of this begins, and arrives with the rest of the page */
-export function addArt(layers: HTMLElement, z: number) {
-  const art = addPixels(layers, z);
-  art.canvas.classList.add("about-in");
-  art.canvas.style.setProperty("--i", "3");
-  return art;
 }
 
 /* ── colours, for a canvas: it can't read CSS's ────────────────────────────── */
