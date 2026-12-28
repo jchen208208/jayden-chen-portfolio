@@ -13,7 +13,7 @@
 let ctx: AudioContext | null = null;
 let noise: AudioBuffer | null = null;
 
-function audio() {
+export function audio() {
   if (typeof window === "undefined") return null;
   if (!ctx) {
     const AC =
@@ -30,14 +30,14 @@ function audio() {
 }
 
 /** a noise source starting at a random point in the buffer */
-function noiseSource(ac: AudioContext) {
+export function noiseSource(ac: AudioContext) {
   const src = ac.createBufferSource();
   src.buffer = noise;
   return src;
 }
 
 /** an envelope: up to `peak` in `attack` s, then away to silence by `end` s */
-function envelope(ac: AudioContext, t: number, peak: number, attack: number, end: number) {
+export function envelope(ac: AudioContext, t: number, peak: number, attack: number, end: number) {
   const g = ac.createGain();
   g.gain.setValueAtTime(0.0001, t);
   g.gain.exponentialRampToValueAtTime(peak, t + attack);

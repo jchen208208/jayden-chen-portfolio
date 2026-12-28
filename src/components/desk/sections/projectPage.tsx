@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import FocusFrame from "@/components/focus/FocusFrame";
@@ -12,7 +13,10 @@ import { ProjectVideo } from "./projectVideo";
 import { ProjectWindow } from "./projects";
 import { RotomWindow } from "./rotomWindow";
 import { Bullets, CardLink } from "./shared";
-import { ProjectPageTrial } from "./trial";
+
+/** the way on to the next one's page: its things are only fetched with a project's
+ *  page, not with the desk */
+const NextProject = dynamic(() => import("./nextProject/NextProject").then((m) => m.NextProject));
 
 /** the window lights up this long after the page opens, once the page itself
  *  is in view */
@@ -30,7 +34,7 @@ const LIGHT_ON_DELAY_MS = 320;
  * picture here (`ZoomButton`). (RotomShell's is its app's own window, the
  * Rotom Dex.) Then the name and dates, the demo video if there is one,
  * what was done, its sets of pictures, the tools, and links out if there are
- * any.
+ * any. At its end there's the way on to the next project (`nextProject/`).
  */
 export function ProjectPage({ slug }: { slug: string }) {
   const router = useRouter();
@@ -135,8 +139,7 @@ export function ProjectPage({ slug }: { slug: string }) {
           </p>
         )}
       </article>
-      {/* on trial, and only in development */}
-      {ProjectPageTrial && <ProjectPageTrial slug={slug} />}
+      <NextProject slug={slug} />
     </FocusFrame>
   );
 }

@@ -1,9 +1,10 @@
 import { addPixels, packed, readInks, onRelight, type Inks, type Rgb, type Raster } from "../passage/stage";
 
 /**
- * What the pixel art in About's last section is painted on: a canvas as big as
- * its stage, painted afresh whenever the page has scrolled, in the desk's greys
- * and the light's shades (`Inks`' letters) on the desk's own pixel.
+ * What the pixel art in About's last section, and the next project's things
+ * (`nextProject/`), are painted on: a canvas that's painted afresh whenever it's
+ * asked to be, in the desk's greys and the light's shades (`Inks`' letters) on the
+ * desk's own pixel.
  */
 
 /** px to an art pixel */
@@ -71,6 +72,13 @@ export class Easel {
     const [l, r] = [Math.max(0, Math.round(x)), Math.min(this.w, Math.round(x + w))];
     const colour = this.inks[ink];
     for (let j = Math.max(0, Math.round(y)); j < Math.min(this.h, Math.round(y + h)); j++) this.pixels.fill(colour, j * this.w + l, Math.max(j * this.w + l, j * this.w + r));
+    return this;
+  }
+
+  /** nothing there any more */
+  erase(x: number, y: number, w: number, h: number) {
+    const [l, r] = [Math.max(0, Math.round(x)), Math.min(this.w, Math.round(x + w))];
+    for (let j = Math.max(0, Math.round(y)); j < Math.min(this.h, Math.round(y + h)); j++) this.pixels.fill(0, j * this.w + l, Math.max(j * this.w + l, j * this.w + r));
     return this;
   }
 
