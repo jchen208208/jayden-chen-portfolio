@@ -1,14 +1,14 @@
 import { CHAIR } from "../pixel/deskArt";
 import { onRelight, placeIn } from "../sections/passage/stage";
-import { across, AWAY, down, EYE, FRONT, MIDDLE, put, seen, small, type Eye } from "./camera";
+import { AWAY, EYE, FRONT, MIDDLE, put, seen, small, type Eye } from "./camera";
+import { models, type Model } from "./cubes";
 import { begin, type How } from "./gl";
 import type { Parts } from "./move";
 import { DESK_POSE, deskWidth } from "./now";
-import { chairFrame, GLASS } from "./picture";
+import { chairFrame } from "./picture";
 import { COLS, ROWS } from "./room";
-import { SOLID_SHEET } from "../pixel/solidArt";
-import { solidRoom } from "./solid";
-import { POST } from "./things";
+import { PANES, solidRoom, spotOf } from "./solid";
+import { THINGS, type Thing } from "./things";
 import { inTo } from "./view";
 import "./solid.css";
 
@@ -18,23 +18,16 @@ import "./solid.css";
  * and whatever else there is to press.
  */
 
-let sheet: Promise<HTMLImageElement | null> | null = null;
-let there: HTMLImageElement | null = null;
-/** the sheet it's cut from, or nothing if there's no drawing it here */
-export const solidSheet = async () => {
-  sheet ??= (async () => {
-    const tried = begin(document.createElement("canvas"));
-    tried?.gl.getExtension("WEBGL_lose_context")?.loseContext();
-    if (!tried) return null;
-    const img = new Image();
-    img.src = SOLID_SHEET.src;
-    await img.decode();
-    return (there = img);
-  })();
-  return sheet;
+let there: Model[] | null = null;
+/** the models, or nothing if there's no drawing them here */
+export const solidModels = async () => {
+  if (there) return there;
+  const tried = begin(document.createElement("canvas"));
+  tried?.lose();
+  return tried && (there = await models());
 };
-/** gets it ready: whether it can be done */
-export const solidReady = async () => !!(await solidSheet());
+/** gets them ready: whether it can be done */
+export const solidReady = async () => !!(await solidModels());
 
 /** dots to each px of what it's drawn on, at the most, dots across it, and of it
  *  altogether */
@@ -69,39 +62,37 @@ export function standing({ stage, frame, desk }: Pick<Parts, "stage" | "frame" |
   let laid = { x: 0, y: 0 };
 
   /* ── what goes with it ── */
-  type Hit = { el: HTMLElement; x: number; y: number; w: number; h: number; z: number; screen: number };
+  type Hit = { el: HTMLElement; x: number; y: number; w: number; h: number; of: Thing; z: number; screen: number };
   let hits: Hit[] = [];
-  /** how far out what's there to press is, by what's in its name */
-  const OUT: readonly (readonly [string, number])[] = [["lamp", 12.5], ["PC", 46], ["3D", 84]];
+  /** what's there to press is on, by what's in its name, and how far out */
+  const ON: readonly (readonly [says: string, of: string, z: number])[] = [["lamp", "lamp", 7], ["PC", "pc", 46], ["3D", "printer", 60]];
+  const thing = (of: string) => THINGS.find((one) => one.of === of)!;
   const find = () => {
     const buttons = [...box.querySelectorAll<HTMLElement>(":scope > button, :scope > [data-off] > *, :scope > div:not([data-off])")].filter((el) => !(el instanceof SVGElement));
     hits = buttons.map((el) => {
       const { x, y, w, h } = placeIn(box, el);
       const says = el.getAttribute("aria-label") ?? "";
-      const z = OUT.find(([name]) => says.includes(name))?.[1] ?? ("speaker" in el.dataset ? 24 : POST.z);
-      return { el, x, y, w, h, z, screen: GLASS.findIndex(({ id }) => id === el.dataset.screen) };
+      const [, of, z] = ON.find(([name]) => says.includes(name)) ?? ("speaker" in el.dataset ? ["", "speaker", 24] : ["", "chair", 126]);
+      return { el, x, y, w, h, of: thing(of), z, screen: PANES.findIndex(({ id }) => id === el.dataset.screen) };
     });
   };
-  const follow = (eye: Eye, { thick }: How) => {
+  const follow = (eye: Eye, how: How) => {
     const { px } = is;
     const far: { el: HTMLElement; far: number }[] = [];
-    for (const { el, x, y, w, h, z, screen } of hits) {
+    for (const { el, x, y, w, h, of, z, screen } of hits) {
       if (screen >= 0) {
-        // wider than the hole there is for it, whose edges are in whole pixels once
-        // it's not square on, so there's no gap round it
-        const { x: gx, y: gy, w: gw, h: gh } = GLASS[screen];
-        const [k, flat, over] = [small(20), 20, 0.12 + 0.78 * Math.min(1, thick * 4)];
-        const [dx, dy] = [(gw + over * 2) / gw, (gh + over * 2) / gh];
-        const from = [across(gx - over, flat), down(gy - over, flat), flat] as const;
-        const [each, up] = [((gw * k) / w) * dx, ((gh * k) / h) * dy];
+        // a bit wider than the hole there is for it, so there's no gap round it
+        const { thing, x: gx, y: gy, w: gw, h: gh, z: gz } = PANES[screen];
+        const [k, over] = [small(thing.flat), 0.12 + 0.3 * how.thick];
+        const from = spotOf(thing, gx - over, gy - over, gz, how);
+        const [each, up] = [(k * (gw + over * 2)) / w, (k * (gh + over * 2)) / h];
         el.style.transformOrigin = "0 0";
         el.style.transform = put(eye, from, [each, 0, 0], [0, up, 0], { x: laid.x + x, y: laid.y + y });
-        const [a, b] = [seen(eye, from), seen(eye, [across(gx + gw, flat), from[1], flat])];
-        far.push({ el, far: Math.min(a.far, b.far) });
+        far.push({ el, far: Math.min(...[gx, gx + gw].map((side) => seen(eye, spotOf(thing, side, gy, gz, how)).far)) });
         continue;
       }
-      const at = seen(eye, [across((x + w / 2) / px, z), down((y + h / 2) / px, z), z]);
-      el.style.transform = `translate(${(at.x - laid.x - x - w / 2).toFixed(2)}px, ${(at.y - laid.y - y - h / 2).toFixed(2)}px) scale(${((small(z) * eye.lens) / at.far / px).toFixed(5)})`;
+      const at = seen(eye, spotOf(of, (x + w / 2) / px, (y + h / 2) / px, z, how));
+      el.style.transform = `translate(${(at.x - laid.x - x - w / 2).toFixed(2)}px, ${(at.y - laid.y - y - h / 2).toFixed(2)}px) scale(${((small(of.flat) * eye.lens) / at.far / px).toFixed(5)})`;
     }
     // whichever's nearest is on top
     far.sort((a, b) => b.far - a.far).forEach(({ el }, i) => (el.style.zIndex = String(i + 1)));

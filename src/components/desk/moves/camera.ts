@@ -33,8 +33,7 @@ export type Spot = readonly [across: number, down: number, out: number];
 /** how much smaller something `z` out from the wall is than it's drawn, so that
  *  from the top of the page it looks just as it is */
 export const small = (z: number) => 1 - (z - FRONT) / AWAY;
-/** where in the room a thing drawn at `x` or `y` is, if it's `z` out */
-export const across = (x: number, z: number) => MIDDLE + (x - MIDDLE) * small(z);
+/** how far down the room a thing drawn at `y` is, if it's `z` out */
 export const down = (y: number, z: number) => EYE + (y - EYE) * small(z);
 
 /** where on the page something is, and how far off */

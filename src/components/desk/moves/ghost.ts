@@ -3,7 +3,6 @@ import { STAGE } from "@/components/site/souvenir/wall/stage";
 import { WORDS_H } from "../SignOffWords";
 import { CAP } from "../name/art";
 import { onRelight, placeIn } from "../sections/passage/stage";
-import { chairSpin, SPUN } from "./chairSpin";
 import { drawGhost, GHOST, type Pose } from "./ghostArt";
 import { lampSway } from "./lampSway";
 import { AWAY } from "./camera";
@@ -11,6 +10,8 @@ import { along, easeInOut, lerp, type Move } from "./move";
 import { DESK_POSE, deskWidth } from "./now";
 import { GLASS } from "./picture";
 import { canvas, COLS, ROOM_OF, ROWS, roomSheet } from "./room";
+import { chairAlone } from "./solid";
+import { solidModels } from "./standing";
 import { POST } from "./things";
 import { besides, EYE, inTo, PASSING, viewer } from "./view";
 import "./ghost.css";
@@ -69,6 +70,9 @@ const BEHIND = [0.36, 0.513] as const;
 const LEAVES = [0, 0.297] as const;
 /** when it's got hold of the chain, and the lamp comes on, and the chain's up again; */
 const PULLS = [0.306, 0.347, 0.36] as const;
+/** the part of the room the chair has to turn in, how sharp that is, a dot of its canvas
+ *  to an art pixel, and how far round it is once it has all of its depth, in degrees */
+const SPUN = { x: 156, y: 94, w: 88, h: 78, dots: 8, fills: 60 } as const;
 /** when the fans start: it's going down past them */
 const FANS_AT = 0.88;
 /** art pixels from the foot of the desk to the top of what's under it, by the end */
@@ -321,18 +325,23 @@ export const GHOSTLY: Move = {
   begin(parts) {
     const { frame, hero, desk, next } = parts;
     const box = desk.querySelector<HTMLElement>("[data-desk]")!;
-    // the chair going round, over the chair (`chairSpin`)
-    const spin = canvas(SPUN.w, SPUN.h);
+    // the chair going round, over the chair
     const spins = document.createElement("div");
     spins.dataset.off = "front";
     spins.className = "mv-spin";
-    spin.el.setAttribute("aria-hidden", "true");
-    Object.assign(spin.el.style, { left: `${(SPUN.x / COLS) * 100}%`, top: `${(SPUN.y / ROWS) * 100}%`, width: `${(SPUN.w / COLS) * 100}%`, height: `${(SPUN.h / ROWS) * 100}%` });
-    spins.append(spin.el);
     box.append(spins);
-    let turns: HTMLCanvasElement | null = null;
+    let chairs: ReturnType<typeof chairAlone> = null;
     let gone = false;
-    void chairSpin().then((strip) => (turns = strip));
+    void solidModels().then((models) => {
+      if (gone || !models) return;
+      chairs = chairAlone(models, SPUN);
+      if (!chairs) return;
+      const { el } = chairs;
+      el.setAttribute("aria-hidden", "true");
+      [el.width, el.height] = [SPUN.w * SPUN.dots, SPUN.h * SPUN.dots];
+      Object.assign(el.style, { left: `${(SPUN.x / COLS) * 100}%`, top: `${(SPUN.y / ROWS) * 100}%`, width: `${(SPUN.w / COLS) * 100}%`, height: `${(SPUN.h / ROWS) * 100}%` });
+      spins.append(el);
+    });
     let shade: ReturnType<typeof lampSway> | null = null;
 
     const view = viewer(parts);
@@ -390,15 +399,11 @@ export const GHOSTLY: Move = {
       lit = now;
       fans(p >= FANS_AT);
       const turned = turnedBy(p);
-      const turn = Math.round((turned / 360) * SPUN.many) % SPUN.many;
-      const turning = turn !== 0 && !!turns;
+      const turning = turned > 0 && turned < TURNS.all && !!chairs;
       spins.style.visibility = turning ? "visible" : "hidden";
       chair.style.visibility = turning ? "hidden" : "";
-      if (turning && spun !== turn) {
-        spin.ctx.clearRect(0, 0, SPUN.w, SPUN.h);
-        spin.ctx.drawImage(turns!, -turn * SPUN.w, 0);
-      }
-      spun = turn;
+      if (turning && spun !== turned) chairs!.turn((turned * Math.PI) / 180, easeInOut(clamp(Math.min(turned, TURNS.all - turned) / SPUN.fills, 0, 1)));
+      spun = turned;
       if (!p) return it.gone();
 
       const t = clamp((p - LEAVES[0]) / (LEAVES[1] - LEAVES[0]), 0, 1);
@@ -486,6 +491,7 @@ export const GHOSTLY: Move = {
         lamp(false);
         fans(false);
         chair.style.visibility = "";
+        chairs?.remove();
         spins.remove();
         shade?.remove();
         stop();

@@ -4,179 +4,117 @@
  * change that and re-run it rather than editing this.
  *
  * Whatever turns by itself, or is further out from the wall than the rest of its
- * object, is a piece, whole. Drawn in the order they're in here, each with what's
- * cast on it, and then the marks, they make `DESK_ART` exactly. In art pixels, as
+ * object, is a piece, whole, without the shadows on it. In art pixels, as
  * `roomArt`'s are.
  */
 import type { Cut } from "./roomArt";
 
-export const SOLID_SHEET = { w: 400, h: 154, src: "data:image/png;base64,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" } as const;
+export const SOLID_SHEET = { w: 400, h: 147, src: "data:image/png;base64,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" } as const;
 
 export const PIECES = {
   toolwall: {
-    all: { x: 23, y: 23, w: 52, h: 48, sx: 264, sy: 0 },
-    shelf: { x: 27, y: 27, w: 45, h: 18, sx: 188, sy: 114 },
-    tools: { x: 27, y: 41, w: 44, h: 23, sx: 136, sy: 114 },
+    all: { x: 23, y: 23, w: 52, h: 48, sx: 235, sy: 0 },
+    shelf: { x: 27, y: 27, w: 45, h: 18, sx: 100, sy: 111 },
+    tools: { x: 27, y: 41, w: 44, h: 23, sx: 56, sy: 111 },
   },
   bookshelf: {
-    all: { x: 169, y: 9, w: 36, h: 37, sx: 126, sy: 69 },
+    all: { x: 169, y: 9, w: 36, h: 37, sx: 76, sy: 69 },
   },
   plant: {
-    leaf0: { x: 348, y: 84, w: 10, h: 44, sx: 40, sy: 69 },
-    leaf1: { x: 352, y: 97, w: 10, h: 31, sx: 253, sy: 69 },
-    leaf2: { x: 350, y: 72, w: 11, h: 56, sx: 212, sy: 0 },
-    leaf3: { x: 343, y: 74, w: 13, h: 54, sx: 223, sy: 0 },
-    leaf4: { x: 354, y: 76, w: 12, h: 52, sx: 236, sy: 0 },
-    leaf5: { x: 334, y: 83, w: 21, h: 45, sx: 316, sy: 0 },
-    leaf6: { x: 355, y: 86, w: 21, h: 42, sx: 50, sy: 69 },
-    leaf7: { x: 356, y: 79, w: 16, h: 49, sx: 248, sy: 0 },
-    leaf8: { x: 334, y: 100, w: 21, h: 29, sx: 319, sy: 69 },
-    leaf9: { x: 356, y: 100, w: 21, h: 29, sx: 340, sy: 69 },
-    leaf10: { x: 346, y: 88, w: 10, h: 41, sx: 71, sy: 69 },
-    leaf11: { x: 354, y: 100, w: 8, h: 29, sx: 361, sy: 69 },
-    pot: { x: 334, y: 121, w: 42, h: 45, sx: 337, sy: 0 },
+    leaf0: { x: 348, y: 84, w: 10, h: 44, sx: 390, sy: 0 },
+    leaf1: { x: 352, y: 97, w: 10, h: 31, sx: 203, sy: 69 },
+    leaf2: { x: 350, y: 72, w: 11, h: 56, sx: 183, sy: 0 },
+    leaf3: { x: 343, y: 74, w: 13, h: 54, sx: 194, sy: 0 },
+    leaf4: { x: 354, y: 76, w: 12, h: 52, sx: 207, sy: 0 },
+    leaf5: { x: 334, y: 83, w: 21, h: 45, sx: 287, sy: 0 },
+    leaf6: { x: 355, y: 86, w: 21, h: 42, sx: 0, sy: 69 },
+    leaf7: { x: 356, y: 79, w: 16, h: 49, sx: 219, sy: 0 },
+    leaf8: { x: 334, y: 100, w: 21, h: 29, sx: 269, sy: 69 },
+    leaf9: { x: 356, y: 100, w: 21, h: 29, sx: 290, sy: 69 },
+    leaf10: { x: 346, y: 88, w: 10, h: 41, sx: 21, sy: 69 },
+    leaf11: { x: 354, y: 100, w: 8, h: 29, sx: 311, sy: 69 },
+    pot: { x: 334, y: 121, w: 42, h: 45, sx: 308, sy: 0 },
   },
   printer: {
-    gantry: { x: 30, y: 100, w: 34, h: 35, sx: 213, sy: 69 },
-    spool: { x: 13, y: 100, w: 21, h: 17, sx: 268, sy: 114 },
-    base: { x: 24, y: 138, w: 46, h: 28, sx: 34, sy: 114 },
-    bed: { x: 29, y: 135, w: 38, h: 3, sx: 0, sy: 151 },
-    cage: { x: 25, y: 99, w: 45, h: 39, sx: 81, sy: 69 },
-    handle: { x: 63, y: 116, w: 1, h: 6, sx: 344, sy: 143 },
+    gantry: { x: 30, y: 100, w: 34, h: 35, sx: 163, sy: 69 },
+    spool: { x: 13, y: 100, w: 21, h: 17, sx: 180, sy: 111 },
+    base: { x: 24, y: 138, w: 46, h: 28, sx: 353, sy: 69 },
+    bed: { x: 29, y: 135, w: 38, h: 3, sx: 301, sy: 137 },
+    cage: { x: 25, y: 99, w: 45, h: 39, sx: 31, sy: 69 },
+    handle: { x: 63, y: 116, w: 1, h: 6, sx: 276, sy: 137 },
   },
   desk: {
-    leftFar: { x: 77, y: 105, w: 21, h: 61, sx: 73, sy: 0 },
-    left: { x: 80, y: 105, w: 21, h: 61, sx: 94, sy: 0 },
-    rightFar: { x: 306, y: 105, w: 21, h: 61, sx: 115, sy: 0 },
-    right: { x: 302, y: 105, w: 21, h: 61, sx: 136, sy: 0 },
-    top: { x: 70, y: 99, w: 261, h: 7, sx: 63, sy: 143 },
+    leftFar: { x: 77, y: 105, w: 21, h: 61, sx: 61, sy: 0 },
+    left: { x: 80, y: 105, w: 21, h: 61, sx: 82, sy: 0 },
+    rightFar: { x: 306, y: 105, w: 21, h: 61, sx: 103, sy: 0 },
+    right: { x: 302, y: 105, w: 21, h: 61, sx: 124, sy: 0 },
+    top: { x: 70, y: 99, w: 261, h: 7, sx: 0, sy: 137 },
   },
   soldering: {
-    all: { x: 35, y: 81, w: 29, h: 18, sx: 233, sy: 114 },
+    all: { x: 35, y: 81, w: 29, h: 18, sx: 145, sy: 111 },
   },
   cactus: {
-    armLeft: { x: 73, y: 81, w: 5, h: 8, sx: 388, sy: 114 },
-    armRight: { x: 82, y: 79, w: 5, h: 8, sx: 393, sy: 114 },
-    trunk: { x: 77, y: 79, w: 6, h: 18, sx: 262, sy: 114 },
-    spines: { x: 72, y: 81, w: 16, h: 8, sx: 0, sy: 143 },
-    flower: { x: 78, y: 77, w: 4, h: 3, sx: 38, sy: 151 },
-    pot: { x: 75, y: 91, w: 10, h: 8, sx: 16, sy: 143 },
+    armLeft: { x: 73, y: 81, w: 5, h: 8, sx: 258, sy: 111 },
+    armRight: { x: 82, y: 79, w: 5, h: 8, sx: 263, sy: 111 },
+    trunk: { x: 77, y: 79, w: 6, h: 18, sx: 174, sy: 111 },
+    spines: { x: 72, y: 81, w: 16, h: 8, sx: 268, sy: 111 },
+    flower: { x: 78, y: 77, w: 4, h: 3, sx: 339, sy: 137 },
+    pot: { x: 75, y: 91, w: 10, h: 8, sx: 284, sy: 111 },
   },
   speaker: {
-    all: { x: 313, y: 73, w: 13, h: 26, sx: 80, sy: 114 },
+    all: { x: 313, y: 73, w: 13, h: 26, sx: 0, sy: 111 },
   },
   lamp: {
-    base: { x: 251, y: 96, w: 13, h: 3, sx: 42, sy: 151 },
+    base: { x: 251, y: 96, w: 13, h: 3, sx: 343, sy: 137 },
     post: { x: 244, y: 28, w: 15, h: 69, sx: 0, sy: 0 },
-    elbow: { x: 256, y: 28, w: 4, h: 3, sx: 55, sy: 151 },
-    bulb: { x: 242, y: 39, w: 7, h: 7, sx: 324, sy: 143 },
-    head: { x: 238, y: 30, w: 15, h: 13, sx: 312, sy: 114 },
-    joint: { x: 243, y: 28, w: 4, h: 3, sx: 59, sy: 151 },
+    elbow: { x: 256, y: 28, w: 4, h: 3, sx: 356, sy: 137 },
+    bulb: { x: 242, y: 39, w: 7, h: 7, sx: 261, sy: 137 },
+    head: { x: 238, y: 30, w: 15, h: 13, sx: 209, sy: 111 },
+    joint: { x: 243, y: 28, w: 4, h: 3, sx: 360, sy: 137 },
   },
   screen1: {
-    all: { x: 92, y: 59, w: 51, h: 36, sx: 162, sy: 69 },
-    neck: { x: 111, y: 94, w: 13, h: 3, sx: 63, sy: 151 },
-    foot: { x: 109, y: 96, w: 18, h: 3, sx: 76, sy: 151 },
+    all: { x: 92, y: 59, w: 51, h: 36, sx: 112, sy: 69 },
+    neck: { x: 111, y: 94, w: 13, h: 3, sx: 364, sy: 137 },
+    foot: { x: 109, y: 96, w: 18, h: 3, sx: 377, sy: 137 },
   },
   screen2: {
-    all: { x: 148, y: 72, w: 43, h: 26, sx: 93, sy: 114 },
-    foot: { x: 146, y: 96, w: 47, h: 3, sx: 94, sy: 151 },
+    all: { x: 148, y: 72, w: 43, h: 26, sx: 13, sy: 111 },
+    foot: { x: 146, y: 96, w: 47, h: 3, sx: 0, sy: 144 },
   },
   screen3: {
-    all: { x: 197, y: 67, w: 56, h: 30, sx: 263, sy: 69 },
-    foot: { x: 195, y: 96, w: 61, h: 3, sx: 141, sy: 151 },
+    all: { x: 197, y: 67, w: 56, h: 30, sx: 213, sy: 69 },
+    foot: { x: 195, y: 96, w: 61, h: 3, sx: 47, sy: 144 },
   },
   screen4: {
-    all: { x: 262, y: 32, w: 46, h: 63, sx: 27, sy: 0 },
-    neck: { x: 281, y: 95, w: 9, h: 2, sx: 247, sy: 151 },
-    foot: { x: 278, y: 97, w: 14, h: 2, sx: 256, sy: 151 },
+    all: { x: 262, y: 32, w: 46, h: 63, sx: 15, sy: 0 },
+    neck: { x: 281, y: 95, w: 9, h: 2, sx: 140, sy: 144 },
+    foot: { x: 278, y: 97, w: 14, h: 2, sx: 149, sy: 144 },
   },
   pc: {
-    all: { x: 103, y: 108, w: 38, h: 58, sx: 174, sy: 0 },
+    all: { x: 103, y: 108, w: 38, h: 58, sx: 145, sy: 0 },
   },
   bin: {
-    all: { x: 264, y: 121, w: 40, h: 45, sx: 0, sy: 69 },
+    all: { x: 264, y: 121, w: 40, h: 45, sx: 350, sy: 0 },
   },
   chair: {
-    postLeft: { x: 180, y: 129, w: 4, h: 14, sx: 304, sy: 114 },
-    postRight: { x: 216, y: 129, w: 4, h: 14, sx: 308, sy: 114 },
-    padLeft: { x: 177, y: 127, w: 10, h: 3, sx: 202, sy: 151 },
-    padRight: { x: 213, y: 127, w: 10, h: 3, sx: 212, sy: 151 },
-    seat: { x: 183, y: 135, w: 34, h: 10, sx: 336, sy: 114 },
-    back: { x: 183, y: 96, w: 34, h: 29, sx: 0, sy: 114 },
-    works: { x: 194, y: 144, w: 12, h: 3, sx: 222, sy: 151 },
-    post: { x: 198, y: 147, w: 4, h: 7, sx: 331, sy: 143 },
-    spine: { x: 197, y: 109, w: 6, h: 32, sx: 247, sy: 69 },
-    legLeft: { x: 182, y: 153, w: 17, h: 8, sx: 26, sy: 143 },
-    legRight: { x: 201, y: 153, w: 17, h: 8, sx: 43, sy: 143 },
-    legFront: { x: 198, y: 155, w: 4, h: 5, sx: 361, sy: 143 },
-    hub: { x: 196, y: 152, w: 8, h: 4, sx: 367, sy: 143 },
-    wheelFront: { x: 198, y: 159, w: 4, h: 7, sx: 335, sy: 143 },
-    wheelLeft: { x: 180, y: 160, w: 6, h: 6, sx: 345, sy: 143 },
-    wheelRight: { x: 214, y: 160, w: 6, h: 6, sx: 351, sy: 143 },
+    postLeft: { x: 180, y: 129, w: 4, h: 14, sx: 201, sy: 111 },
+    postRight: { x: 216, y: 129, w: 4, h: 14, sx: 205, sy: 111 },
+    padLeft: { x: 177, y: 127, w: 10, h: 3, sx: 108, sy: 144 },
+    padRight: { x: 213, y: 127, w: 10, h: 3, sx: 118, sy: 144 },
+    seat: { x: 183, y: 135, w: 34, h: 10, sx: 224, sy: 111 },
+    back: { x: 183, y: 96, w: 34, h: 29, sx: 319, sy: 69 },
+    works: { x: 194, y: 144, w: 12, h: 3, sx: 128, sy: 144 },
+    post: { x: 198, y: 147, w: 4, h: 7, sx: 268, sy: 137 },
+    spine: { x: 197, y: 109, w: 6, h: 32, sx: 197, sy: 69 },
+    legLeft: { x: 182, y: 153, w: 17, h: 8, sx: 294, sy: 111 },
+    legRight: { x: 201, y: 153, w: 17, h: 8, sx: 311, sy: 111 },
+    legFront: { x: 198, y: 155, w: 4, h: 5, sx: 289, sy: 137 },
+    hub: { x: 196, y: 152, w: 8, h: 4, sx: 293, sy: 137 },
+    wheelFront: { x: 198, y: 159, w: 4, h: 7, sx: 272, sy: 137 },
+    wheelLeft: { x: 180, y: 160, w: 6, h: 6, sx: 277, sy: 137 },
+    wheelRight: { x: 214, y: 160, w: 6, h: 6, sx: 283, sy: 137 },
   },
 } as const satisfies Record<string, Record<string, Cut>>;
-
-/** what's on them from what's in front of them, seen from the front: its shadow, and
- *  no rim where it hides one */
-export const CASTS: Record<string, Record<string, Cut>> = {
-  plant: {
-    leaf0: { x: 350, y: 90, w: 1, h: 2, sx: 270, sy: 151 },
-    leaf2: { x: 351, y: 92, w: 4, h: 17, sx: 289, sy: 114 },
-    leaf3: { x: 349, y: 88, w: 2, h: 5, sx: 365, sy: 143 },
-    leaf4: { x: 361, y: 100, w: 1, h: 3, sx: 234, sy: 151 },
-    leaf5: { x: 345, y: 113, w: 3, h: 8, sx: 60, sy: 143 },
-    leaf6: { x: 364, y: 100, w: 5, h: 13, sx: 327, sy: 114 },
-    leaf7: { x: 362, y: 103, w: 1, h: 17, sx: 293, sy: 114 },
-    leaf9: { x: 362, y: 120, w: 1, h: 1, sx: 271, sy: 151 },
-    leaf10: { x: 347, y: 97, w: 8, h: 23, sx: 180, sy: 114 },
-    leaf11: { x: 355, y: 104, w: 7, h: 16, sx: 294, sy: 114 },
-  },
-  printer: {
-    base: { x: 26, y: 138, w: 43, h: 1, sx: 272, sy: 151 },
-  },
-  desk: {
-    leftFar: { x: 93, y: 106, w: 3, h: 1, sx: 315, sy: 151 },
-    left: { x: 96, y: 106, w: 5, h: 1, sx: 318, sy: 151 },
-    rightFar: { x: 307, y: 106, w: 17, h: 60, sx: 157, sy: 0 },
-    right: { x: 302, y: 106, w: 5, h: 1, sx: 323, sy: 151 },
-    top: { x: 217, y: 99, w: 1, h: 7, sx: 339, sy: 143 },
-  },
-  cactus: {
-    armLeft: { x: 73, y: 83, w: 4, h: 4, sx: 375, sy: 143 },
-    armRight: { x: 83, y: 81, w: 4, h: 6, sx: 357, sy: 143 },
-    trunk: { x: 77, y: 79, w: 6, h: 10, sx: 370, sy: 114 },
-  },
-  lamp: {
-    base: { x: 254, y: 96, w: 6, h: 3, sx: 235, sy: 151 },
-    post: { x: 247, y: 28, w: 12, h: 69, sx: 15, sy: 0 },
-    bulb: { x: 242, y: 43, w: 7, h: 1, sx: 328, sy: 151 },
-    head: { x: 244, y: 31, w: 3, h: 1, sx: 335, sy: 151 },
-  },
-  screen1: {
-    all: { x: 112, y: 94, w: 12, h: 1, sx: 338, sy: 151 },
-  },
-  screen2: {
-    foot: { x: 183, y: 98, w: 1, h: 1, sx: 350, sy: 151 },
-  },
-  screen3: {
-    foot: { x: 214, y: 96, w: 3, h: 3, sx: 241, sy: 151 },
-  },
-  screen4: {
-    all: { x: 281, y: 94, w: 8, h: 1, sx: 351, sy: 151 },
-    neck: { x: 282, y: 96, w: 7, h: 1, sx: 359, sy: 151 },
-  },
-  chair: {
-    postLeft: { x: 180, y: 130, w: 4, h: 7, sx: 340, sy: 143 },
-    postRight: { x: 216, y: 130, w: 4, h: 13, sx: 332, sy: 114 },
-    seat: { x: 194, y: 135, w: 12, h: 10, sx: 376, sy: 114 },
-    back: { x: 201, y: 109, w: 3, h: 16, sx: 301, sy: 114 },
-    works: { x: 198, y: 146, w: 4, h: 1, sx: 366, sy: 151 },
-    legLeft: { x: 196, y: 156, w: 2, h: 1, sx: 370, sy: 151 },
-    legRight: { x: 202, y: 154, w: 3, h: 3, sx: 244, sy: 151 },
-    legFront: { x: 198, y: 156, w: 4, h: 4, sx: 379, sy: 143 },
-  },
-};
 
 /** what's marked on the round things, by letter (`palette`), as it's seen from
  *  the front: "." where there's nothing */

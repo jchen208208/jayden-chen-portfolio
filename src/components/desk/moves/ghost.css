@@ -9,14 +9,16 @@
   will-change: transform;
   pointer-events: none;
 }
-/* what's over the desk's own pixels, in the same ones: its lamp (`lampSway.ts`), and
-   its chair going round (`chairSpin.ts`) */
+/* what's over the desk's own pixels: its lamp, in the same ones (`lampSway.ts`), and its
+   chair going round (`solid.ts`) */
 .mv-sway,
 .mv-spin canvas {
   position: absolute;
   max-width: none;
-  image-rendering: pixelated;
   pointer-events: none;
+}
+.mv-sway {
+  image-rendering: pixelated;
 }
 .mv-spin {
   position: absolute;
