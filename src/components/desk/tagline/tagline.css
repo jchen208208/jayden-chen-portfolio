@@ -6,8 +6,20 @@
   align-items: center;
   justify-content: center;
   gap: 1rem;
-  margin-top: 1.75rem;
+  margin-top: 2rem;
   white-space: nowrap;
+}
+/* a short window: less room over it, and as much less over the buttons under it
+   (`.hl-row`), which would come down on the desk's bookshelf */
+@container (height < 800px) {
+  .hsub {
+    margin-top: 1.5rem;
+  }
+}
+@container (height < 770px) {
+  .hsub {
+    margin-top: 1rem;
+  }
 }
 .hsub-study {
   font-size: 1.75rem;

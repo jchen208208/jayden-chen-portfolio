@@ -20,8 +20,7 @@ export type Eye = {
   /** where you are: across, and out from the wall */
   x: number;
   z: number;
-  /** which way you're facing: 0's square on to the desk's wall, and a quarter turn
-   *  the wall on its right */
+  /** which way you're facing: 0's square on to the desk's wall, and more's to its right */
   yaw: number;
   /** px of the frame that what's right in front of you, level with your eye, is at */
   at: { x: number; y: number };

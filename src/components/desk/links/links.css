@@ -1,0 +1,73 @@
+/* ── the hero's buttons (`HeroLinks`) ───────────────────────────────────────
+   Three in a row, level with each other. The logos and the folder have their
+   own files. */
+.hl-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 1.25rem 1.5rem;
+  /* 8px more than the gap over the tagline (`.hsub`): the name's art keeps 8px
+     of its own under the letters, so the two look the same */
+  margin-top: 2.5rem;
+}
+/* a short window: less room over it, and as much less over the tagline */
+@container (height < 800px) {
+  .hl-row {
+    margin-top: 2rem;
+  }
+}
+@container (height < 770px) {
+  .hl-row {
+    margin-top: 1.5rem;
+  }
+}
+
+/* it's hidden till it's waited (`--wait`), and then its art comes in, each in its
+   own way (`logos.css`, `folder.css`) */
+.hl {
+  position: relative;
+  display: block;
+  border-radius: 4px;
+  outline: 2px solid transparent;
+  outline-offset: 7px;
+  animation: hl-wait var(--wait) step-end;
+}
+@keyframes hl-wait {
+  from {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+/* (got to with the keyboard before that, it's there at once) */
+.hl:focus-visible {
+  outline-color: var(--glow);
+  opacity: 1 !important;
+}
+.hl:focus-visible > * {
+  transform: none !important;
+  clip-path: none !important;
+}
+
+/* a bit more room to press than there is to see */
+.hl::before {
+  content: "";
+  position: absolute;
+  inset: -8px;
+}
+.hl > * {
+  display: block;
+  max-width: none;
+  overflow: visible;
+}
+/* pressed, it gives by a pixel */
+.hl:active > * {
+  translate: 0 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hl,
+  .hl * {
+    animation: none !important;
+  }
+}

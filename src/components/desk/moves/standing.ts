@@ -7,7 +7,7 @@ import { DESK_POSE, deskWidth } from "./now";
 import { chairFrame, GLASS } from "./picture";
 import { COLS, ROWS } from "./room";
 import { SOLID_SHEET } from "../pixel/solidArt";
-import { solidRoom, type Extra } from "./solid";
+import { solidRoom } from "./solid";
 import { POST } from "./things";
 import { inTo } from "./view";
 import "./solid.css";
@@ -41,8 +41,6 @@ export const solidReady = async () => !!(await solidSheet());
 const MOST = { each: 2, wide: 2880, dots: 8.4e6 } as const;
 /** ms between looks at what's lit and moving */
 const LOOK = 66;
-/** the screens can be pressed till they're turned this far from you: how narrow */
-const PRESSED = 0.62;
 
 export type Stood = {
   /** the frame, what's seen of it, and px to an art pixel at the top of the page */
@@ -84,14 +82,15 @@ export function standing({ stage, frame, desk }: Pick<Parts, "stage" | "frame" |
       return { el, x, y, w, h, z, screen: GLASS.findIndex(({ id }) => id === el.dataset.screen) };
     });
   };
-  const follow = (eye: Eye) => {
+  const follow = (eye: Eye, { thick }: How) => {
     const { px } = is;
     const far: { el: HTMLElement; far: number }[] = [];
     for (const { el, x, y, w, h, z, screen } of hits) {
       if (screen >= 0) {
-        // a hair wider than the hole there is for it, so there's no gap round it
+        // wider than the hole there is for it, whose edges are in whole pixels once
+        // it's not square on, so there's no gap round it
         const { x: gx, y: gy, w: gw, h: gh } = GLASS[screen];
-        const [k, flat, over] = [small(20), 20, 0.12];
+        const [k, flat, over] = [small(20), 20, 0.12 + 0.78 * Math.min(1, thick * 4)];
         const [dx, dy] = [(gw + over * 2) / gw, (gh + over * 2) / gh];
         const from = [across(gx - over, flat), down(gy - over, flat), flat] as const;
         const [each, up] = [((gw * k) / w) * dx, ((gh * k) / h) * dy];
@@ -99,13 +98,10 @@ export function standing({ stage, frame, desk }: Pick<Parts, "stage" | "frame" |
         el.style.transform = put(eye, from, [each, 0, 0], [0, up, 0], { x: laid.x + x, y: laid.y + y });
         const [a, b] = [seen(eye, from), seen(eye, [across(gx + gw, flat), from[1], flat])];
         far.push({ el, far: Math.min(a.far, b.far) });
-        // as wide as it'd be for how tall it is, if it were square on
-        el.style.pointerEvents = (b.x - a.x) / (((gw * k * eye.lens) / (a.far + b.far)) * 2) < PRESSED ? "none" : "";
         continue;
       }
       const at = seen(eye, [across((x + w / 2) / px, z), down((y + h / 2) / px, z), z]);
       el.style.transform = `translate(${(at.x - laid.x - x - w / 2).toFixed(2)}px, ${(at.y - laid.y - y - h / 2).toFixed(2)}px) scale(${((small(z) * eye.lens) / at.far / px).toFixed(5)})`;
-      el.style.pointerEvents = Math.abs(eye.yaw) > 0.9 ? "none" : "";
     }
     // whichever's nearest is on top
     far.sort((a, b) => b.far - a.far).forEach(({ el }, i) => (el.style.zIndex = String(i + 1)));
@@ -113,14 +109,18 @@ export function standing({ stage, frame, desk }: Pick<Parts, "stage" | "frame" |
 
   /* ── in its place, or not ── */
   let up = false;
-  let last: { eye: Eye; how: How; extra?: Extra } | null = null;
+  let last: { eye: Eye; how: How } | null = null;
   let looked = 0;
   let ticking = 0;
   /** how far the chair's turned by itself, in degrees, following how it's drawn */
   let swivel = 0;
   const angle = () => CHAIR.angles[chairFrame(desk)] ?? 0;
+  /** something in it's changed since it was drawn, and when you last moved */
+  let owed = false;
+  let moved = 0;
   const draw = () => {
-    if (last) room!.draw(last.eye, is.sees, last.how, (swivel * Math.PI) / 180, last.extra);
+    owed = false;
+    if (last) room!.draw(last.eye, is.sees, last.how, (swivel * Math.PI) / 180);
   };
   const tick = (now: number) => {
     ticking = requestAnimationFrame(tick);
@@ -131,7 +131,9 @@ export function standing({ stage, frame, desk }: Pick<Parts, "stage" | "frame" |
     if (turns) swivel += (to - swivel) * 0.35;
     const due = now - looked >= LOOK;
     if (due) looked = now;
-    if ((due && room!.look(desk)) || turns || last?.extra?.moves?.(now)) draw();
+    if ((due && room!.look(desk)) || turns) owed = true;
+    // (while you're moving it's drawn for that anyway, and once a frame's enough)
+    if (owed && now - moved > 12) draw();
   };
   const swap = (is: boolean) => {
     if (is === up) return;
@@ -139,7 +141,7 @@ export function standing({ stage, frame, desk }: Pick<Parts, "stage" | "frame" |
     room!.el.style.display = is ? "block" : "none";
     for (const el of art) el.style.visibility = is ? "hidden" : "";
     for (const el of box.querySelectorAll<HTMLElement>(":scope > div[data-off]")) el.style.transform = "";
-    if (!is) for (const { el } of hits) el.style.transform = el.style.transformOrigin = el.style.pointerEvents = el.style.zIndex = el.style.willChange = "";
+    if (!is) for (const { el } of hits) el.style.transform = el.style.transformOrigin = el.style.zIndex = el.style.willChange = "";
     cancelAnimationFrame(ticking);
     if (!is) return;
     swivel = angle();
@@ -150,7 +152,6 @@ export function standing({ stage, frame, desk }: Pick<Parts, "stage" | "frame" |
 
   return {
     is,
-    kit: () => room?.kit() ?? null,
     size() {
       // (a frame's not always a whole number of px)
       const [w, h] = [getComputedStyle(frame)].flatMap((is) => [parseFloat(is.width), parseFloat(is.height)]);
@@ -175,15 +176,16 @@ export function standing({ stage, frame, desk }: Pick<Parts, "stage" | "frame" |
       if (up) draw();
     },
     /** the room from there. A number: the desk as it is, that far under the middle */
-    see(eye: Eye | number, how: How = { thick: 0, level: 0 }, extra?: Extra) {
+    see(eye: Eye | number, how: How = { thick: 0, level: 0 }) {
       if (!room) return;
       const flat = typeof eye === "number";
-      last = flat ? null : { eye, how, extra };
+      last = flat ? null : { eye, how };
       swap(!flat);
       desk.style.transform = flat ? `translate3d(0, ${eye}px, 0)` : "none";
       if (flat) return;
       draw();
-      follow(eye);
+      moved = performance.now();
+      follow(eye, how);
     },
     moving(moves: boolean) {
       for (const { el, screen } of hits) if (screen >= 0) el.style.willChange = moves && up ? "transform" : "";

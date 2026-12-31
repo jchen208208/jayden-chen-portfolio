@@ -28,6 +28,9 @@ export type Slab = {
   sides?: true;
   /** it goes toward you from the chair's post, and not across: or away, for -1 */
   out?: 1 | -1;
+  /** it's in pixels of its own (`gl.ts`), and so's what's after it: so that it stays
+   *  as it's drawn, whatever else there is to it goes round it */
+  apart?: true;
 };
 
 /** a round piece: the same from anywhere, but for what's marked on it */
@@ -43,16 +46,14 @@ export type Round = {
   turned?: {
     /** its shading goes round it as you do */
     sun?: true;
-    /** its steps are its own, and not just for being drawn in pixels */
-    steps?: true;
-    mouth?: { from: "over" | "under"; rim: string; edge: string; wall: string; deep: number; floor: string };
+    mouth?: { from: "over" | "under"; rim: string; wall: string; deep: number; floor: string };
     /** how far round its ribs are, either way, in degrees: the first are the ones
      *  in its picture */
     ribs?: readonly number[];
   };
-  ball?: true;
   /** a leaf: how much further out its foot is than the middle, and its tip than that */
   leaf?: readonly [foot: number, tip: number];
+  apart?: true;
 };
 
 export type Thing = {
@@ -61,6 +62,8 @@ export type Thing = {
   flat: number;
   /** …and what it's standing on the floor by */
   stands?: number;
+  /** it's on the desk, and none of it's behind the top of that */
+  up?: true;
   parts: readonly (Slab | Round)[];
 };
 
@@ -100,40 +103,40 @@ const POT = 98;
 export const THINGS: readonly Thing[] = [
   { of: "toolwall", flat: 3, parts: [{ of: "all", z: [0, 3] }, { of: "shelf", z: [2, 13] }, { of: "tools", z: [3, 5] }] },
   { of: "bookshelf", flat: 11, parts: [{ of: "all", z: [0, 11] }] },
-  { of: "lamp", flat: 12, parts: [
+  { of: "lamp", flat: 12, up: true, parts: [
     { of: "base", round: 12 },
     { of: "post", rows: [0, 3], z: [11, 13] },
     { of: "post", rows: [3, 69], cols: [11, 15], round: 12 },
     { of: "elbow", round: 12 },
-    { of: "bulb", round: 12, ball: true },
-    { of: "head", round: 12, turned: { mouth: { from: "under", rim: "b", edge: "b", wall: "k", deep: 7, floor: "k" } } },
+    { of: "bulb", round: 12, apart: true },
+    { of: "head", round: 12, turned: { sun: true, mouth: { from: "under", rim: "b", wall: "k", deep: 7, floor: "k" } } },
     { of: "joint", round: 12 },
   ] },
-  { of: "screen1", flat: 20, parts: [{ of: "all", z: [16, 20], glass: true }, { of: "neck", z: [14, 18] }, { of: "foot", z: [8, 28] }] },
-  { of: "screen2", flat: 20.6, parts: [{ of: "all", z: [14, 17], glass: true }, { of: "foot", z: [14, 40] }] },
-  { of: "screen3", flat: 21.2, parts: [{ of: "all", z: [14, 17], glass: true }, { of: "foot", z: [14, 42] }] },
-  { of: "screen4", flat: 21.8, parts: [{ of: "all", z: [16, 20], glass: true }, { of: "neck", z: [14, 18] }, { of: "foot", z: [8, 28] }] },
-  { of: "speaker", flat: 24, parts: [{ of: "all", round: 24, turned: { steps: true } }] },
-  { of: "cactus", flat: 24, parts: [
+  { of: "screen1", flat: 20, up: true, parts: [{ of: "all", z: [16, 20], glass: true }, { of: "neck", z: [14, 18] }, { of: "foot", z: [8, 28] }] },
+  { of: "screen2", flat: 20.6, up: true, parts: [{ of: "all", z: [14, 17], glass: true }, { of: "foot", z: [14, 40] }] },
+  { of: "screen3", flat: 21.2, up: true, parts: [{ of: "all", z: [14, 17], glass: true }, { of: "foot", z: [14, 42] }] },
+  { of: "screen4", flat: 21.8, up: true, parts: [{ of: "all", z: [16, 20], glass: true }, { of: "neck", z: [14, 18] }, { of: "foot", z: [8, 28] }] },
+  { of: "speaker", flat: 24, up: true, parts: [{ of: "all", round: 24, turned: {} }] },
+  { of: "cactus", flat: 24, up: true, parts: [
     { of: "armLeft", cols: [3, 5], z: [23, 25] },
     { of: "armLeft", cols: [0, 3], round: 24 },
     { of: "armRight", cols: [0, 2], z: [23, 25] },
     { of: "armRight", cols: [2, 5], round: 24 },
-    { of: "trunk", round: 24 },
+    { of: "trunk", round: 24, apart: true },
     { of: "spines", z: [24, 24], left: false, right: false },
     { of: "flower", round: 24 },
     { of: "pot", round: 24 },
   ] },
   { of: "bin", flat: 28, stands: 28, parts: [
-    { of: "all", round: 28, turned: { sun: true, mouth: { from: "over", rim: "a", edge: "b", wall: "k", deep: 10, floor: "k" }, ribs: [47, 78, 108, 138, 168] } },
+    { of: "all", round: 28, turned: { sun: true, mouth: { from: "over", rim: "a", wall: "k", deep: 10, floor: "k" }, ribs: [47, 78, 108, 138, 168] } },
   ] },
   { of: "pc", flat: 46, stands: 46, parts: [{ of: "all", z: [6, 46], left: tower }] },
   { of: "desk", flat: 48, parts: [
     { of: "leftFar", z: [8, 12], left: leg },
-    { of: "left", z: [44, 48], left: leg },
-    { of: "rightFar", z: [8, 12], left: leg },
-    { of: "right", z: [44, 48], left: leg },
-    { of: "top", z: [4, 50] },
+    { of: "left", z: [44, 48], left: leg, apart: true },
+    { of: "rightFar", z: [8, 12], left: leg, apart: true },
+    { of: "right", z: [44, 48], left: leg, apart: true },
+    { of: "top", z: [4, 50], apart: true },
   ] },
   { of: "soldering", flat: 64, stands: 84, parts: [{ of: "all", z: [58, 64] }] },
   { of: "printer", flat: 82, stands: 84, parts: [
@@ -160,7 +163,7 @@ export const THINGS: readonly Thing[] = [
     { of: "leaf9", round: POT, x: 355, leaf: [3, 9] },
     { of: "leaf10", round: POT, x: 355, leaf: [4, 14] },
     { of: "leaf11", round: POT, x: 355, leaf: [5, 15] },
-    { of: "pot", round: POT, turned: { sun: true, mouth: { from: "over", rim: "a", edge: "c", wall: "k", deep: 2.5, floor: "e" } } },
+    { of: "pot", round: POT, apart: true, turned: { sun: true, mouth: { from: "over", rim: "a", wall: "k", deep: 2.5, floor: "e" } } },
   ] },
   { of: "chair", flat: POST.z, stands: POST.z, parts: [
     { of: "legRight", z: [POST.z - 1.5, POST.z + 1.5], out: -1 },

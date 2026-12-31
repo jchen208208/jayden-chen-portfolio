@@ -3,9 +3,9 @@ import { DESK_GREYS } from "../pixel/palette";
 import { CASTS, MARKS, PIECES, SOLID_SHEET } from "../pixel/solidArt";
 import type { Cut } from "../pixel/roomArt";
 import { packed, parse } from "../sections/passage/stage";
-import { across, AWAY, down, EYE, FRONT, small, type Eye } from "./camera";
-import { begin, EACH, type Gl, type How } from "./gl";
-import { ball, dips, ROUND, turn, type Lathe } from "./lathe";
+import { across, AWAY, down, EYE, FRONT, seen, small, type Eye } from "./camera";
+import { begin, EACH, type Box, type Gl, type How } from "./gl";
+import { dips, turn, type Lathe } from "./lathe";
 import { copyLive, GLASS } from "./picture";
 import { canvas, COLS, ROOM_OF, ROWS } from "./room";
 import { POST, SIDES, SWIVELS, THINGS, type Round, type Side, type Slab, type Thing } from "./things";
@@ -15,7 +15,8 @@ import { POST, SIDES, SWIVELS, THINGS, type Round, type Side, type Slab, type Th
  * Square on from the top of the page it's the same picture as ever, pixel for pixel:
  * each piece of that (`pixel/solidArt`) is cut out and put where it is in the room
  * (`things.ts`), and has sides if it has corners. If it's round it always faces you,
- * as it looks the same from anywhere, and only what's marked on it goes round.
+ * as it looks the same from anywhere, and only what's marked on it goes round. And
+ * wherever you are it's in pixels, each thing's its own (`gl.ts`).
  *
  * The screens aren't in it: they're the page's own, and it has holes where they are.
  */
@@ -92,7 +93,7 @@ type Put = (x: number, y: number, z: number, u: number, v: number, light?: numbe
 /** `grid` cut out, from (0, 0) at its corner: its front, and its sides back from
  *  there. No two bits of it have a gap between them, whichever way it's seen: they
  *  meet at the same corners */
-function cutOut(grid: Grid, on: { u: number; v: number }, { z: [z0, z1], left, right, sides, dim }: Pick<Slab, "z" | "left" | "right" | "sides" | "dim">, sheet: Sheet, put: Put) {
+function cutOut(grid: Grid, on: { u: number; v: number }, { z: [z0, z1], left, right, sides, dim, glass }: Pick<Slab, "z" | "left" | "right" | "sides" | "dim" | "glass">, sheet: Sheet, put: Put) {
   const deep = Math.max(1, Math.round(z1 - z0));
   const light = dim ? 0.62 : 1;
   const face = (side: Side | false | undefined, plain: Side) => {
@@ -122,8 +123,10 @@ function cutOut(grid: Grid, on: { u: number; v: number }, { z: [z0, z1], left, r
   bands.forEach(({ y0, y1, runs }, i) => {
     const [over, under] = [bands[i - 1]?.runs ?? [], bands[i + 1]?.runs ?? []];
     runs.forEach(([a, b], n) => {
-      if (!sides || n === 0) upright(lit, a, y0, y1);
-      if (!sides || n === runs.length - 1) upright(unlit, b, y0, y1);
+      // (what's round a hole for a screen isn't to be seen: that comes up to its front)
+      const outer = sides || glass;
+      if (!outer || n === 0) upright(lit, a, y0, y1);
+      if (!outer || n === runs.length - 1) upright(unlit, b, y0, y1);
       if (sides) return;
       const cuts = (others: Runs) => [a, ...others.flat().filter((x) => x > a && x < b), b];
       const [top, foot] = [cuts(over), cuts(under)];
@@ -145,7 +148,8 @@ function cutOut(grid: Grid, on: { u: number; v: number }, { z: [z0, z1], left, r
       for (const [edge, y, others, letter] of [[top, y0, over, "c"], [foot, y1, under, "k"]] as const)
         for (let p = 0; p < edge.length - 1; p++) {
           const mid = (edge[p] + edge[p + 1]) / 2;
-          if (others.some(([from, to]) => mid > from && mid < to)) continue;
+          const there = (some: Runs) => some.some(([from, to]) => mid > from && mid < to);
+          if (there(others) || (glass && (letter === "c" ? bands.slice(0, i) : bands.slice(i + 1)).some((band) => there(band.runs)))) continue;
           const { u, v } = sheet.flat[letter];
           quad([edge[p], y, z0, u, v, light], [edge[p + 1], y, z0, u, v, light], [edge[p + 1], y, z1, u, v, light], [edge[p], y, z1, u, v, light]);
         }
@@ -168,9 +172,28 @@ type Turned = {
   on: { u: number; v: number };
   rings: Ring[];
   lathe: Lathe | null;
-  ball: boolean;
   leaf: { mid: number[]; half: number[]; foot: number; tip: number } | null;
 };
+
+/** a picture's colours with its outline left out, and what it goes round there instead:
+ *  but for a line all along the top of it, which is a line and not just its edge */
+function withoutOutline({ w, h, px }: Grid) {
+  const at = (x: number, y: number) => (x < 0 || y < 0 || x >= w || y >= h ? 0 : px[y * w + x]);
+  const bare = px.map((c, i) => {
+    const [x, y] = [i % w, Math.floor(i / w)];
+    return at(x - 1, y) && at(x + 1, y) && at(x, y - 1) && at(x, y + 1) ? c : 0;
+  });
+  for (let y = 0; y < h; y++) {
+    const left = Array.from({ length: w }, (_, x) => x).filter((x) => bare[y * w + x]);
+    for (let x = 0; x < w; x++) {
+      const i = y * w + x;
+      if (!px[i] || bare[i]) continue;
+      if (left.length) bare[i] = bare[y * w + left.reduce((best, one) => (Math.abs(one - x) < Math.abs(best - x) ? one : best))];
+      else bare[i] = (y && bare[i - w]) || px[i];
+    }
+  }
+  return bare;
+}
 
 /** how far round something at `x` of `r` is */
 const roundTo = (x: number, r: number) => Math.asin(clamp(x / r, -1, 1));
@@ -198,7 +221,6 @@ function roundOf(thing: Thing, flat: number, part: Round, { x, y, sx, sy }: Cut,
       .filter(({ runs }) => runs.length)
       .map(({ y0, y1, runs }) => ({ y0: top + y0, y1: top + y1, left: left + runs[0][0] - mid, right: left + runs[runs.length - 1][1] - mid })),
     lathe: null,
-    ball: !!part.ball,
     leaf: null,
   };
   if (part.leaf !== undefined) {
@@ -213,12 +235,13 @@ function roundOf(thing: Thing, flat: number, part: Round, { x, y, sx, sy }: Cut,
     turned.leaf = { mid: smooth(turned.rings.map((r) => (r.left + r.right) / 2)), half: smooth(turned.rings.map((r) => (r.right - r.left) / 2)), foot: part.leaf[0], tip: part.leaf[1] };
   }
   if (part.turned) {
-    const { sun, mouth, ribs, steps } = part.turned;
+    const { sun, mouth, ribs } = part.turned;
     const bands: Lathe["bands"] = [];
+    const bare = sun ? withoutOutline(grid) : grid.px;
     let was = "";
     for (let j = 0; j < grid.h; j++) {
-      const row = [...grid.px.subarray(j * grid.w, (j + 1) * grid.w)];
-      const [runs] = [runsOf(grid, j)];
+      const row = [...bare.subarray(j * grid.w, (j + 1) * grid.w)];
+      const runs = runsOf(grid, j);
       if (!runs.length) continue;
       if (String(row) === was && bands[bands.length - 1].y1 === top + j) {
         bands[bands.length - 1].y1++;
@@ -241,7 +264,7 @@ function roundOf(thing: Thing, flat: number, part: Round, { x, y, sx, sy }: Cut,
       const y0 = marked.y + j;
       const { r, off } = bands.find((b) => y0 >= b.y0 && y0 < b.y1)!;
       // (as wide as it is halfway down it, really, and no wider or narrower with it)
-      const whole = bands.find((b) => marked.y + 12 >= b.y0 && marked.y + 12 < b.y1)!.r;
+      const whole = bands.find((b) => marked.y + 15 >= b.y0 && marked.y + 15 < b.y1)!.r;
       const rib = (at: number, to: number, is: number) => marks.push({ y0, y1: y0 + 1, at, to, is: rad(is) - 0.55 / r, till: rad(is) + 0.55 / r, ink: null });
       const seen = new Set<number>();
       for (let i = 0; i < row.length; i++) {
@@ -262,10 +285,8 @@ function roundOf(thing: Thing, flat: number, part: Round, { x, y, sx, sy }: Cut,
     turned.lathe = {
       bands,
       marks,
-      mouth: mouth ? { ...mouth, rim: INK[mouth.rim], edge: INK[mouth.edge], wall: INK[mouth.wall], floor: INK[mouth.floor] } : null,
+      mouth: mouth ? { ...mouth, rim: INK[mouth.rim], wall: INK[mouth.wall], floor: INK[mouth.floor] } : null,
       sun: !!sun,
-      sides: [INK.a, INK.b],
-      steps: !!steps,
       lighter: LIGHTER,
     };
   }
@@ -285,13 +306,37 @@ const MOST = 24000;
 /** the lamp's bulb: its middle, how far out it is while it's flat, the row under the
  *  shade, how far in that goes, a pixel of the bulb once it's lit, and how far over the
  *  chain is */
-const LAMP = { x: 245.5, flat: 12.7, foot: 43, wide: 6, lit: [245.5, 46.5], chain: 5 } as const;
+const LAMP = { x: 245.5, flat: 12.7, foot: 43, wide: 6, lit: [245.5, 45.5], chain: 5 } as const;
 /** the notes off the speaker, from the live picture's row `ROWS` on */
 const NOTES = { x: 305, y: 45, w: 48, h: 34 } as const;
+/** pixels there's room for, of all of them, each thing by itself */
+const BOARD = { w: 512, h: 256 } as const;
 
-/** more for it to draw (`city.ts`), off a sheet of its own. `moves`: whether it's any
- *  different by itself since last time */
-export type Extra = { draw(gl: Gl, eye: Eye, how: How): void; moves?(now: number): boolean };
+/** some of a thing that's in the same pixels */
+type Bit = {
+  name: string;
+  /** its corners, and those of what's cast on it: the first of them, and how many */
+  solid: [number, number];
+  cast: [number, number];
+  round: Turned[];
+  /** corners it's all within, but for what's round, `HULL` numbers to each */
+  hull: number[];
+  /** its middle, how far out it is while it's flat, and how much further that comes */
+  x: number;
+  flat: number;
+  comes: number;
+  /** it goes round with the chair's top */
+  swivels: boolean;
+  /** there's a hole in it */
+  glass: boolean;
+  /** how much nearer than it is it counts as, next to other things */
+  lift: number;
+};
+/** what's on the desk is a pixel or so lower than the top of that is in places, once
+ *  they're both in pixels: so it counts as this much nearer, and stands on it whole */
+const LIFT = 24;
+/** to a corner of what a thing's within: as `EACH`, without its colour */
+const HULL = 5;
 
 export function solidRoom(sheet: HTMLImageElement) {
   const el = document.createElement("canvas");
@@ -303,59 +348,89 @@ export function solidRoom(sheet: HTMLImageElement) {
 
   /* ── what there is ── */
   const on = sheetOf();
-  /** which of `still` the chair's foot is, and what of it's round */
-  const base = [0, 0];
-  const stem: Turned[] = [];
-  const [still, swivels, casts, rounds]: [number[], number[], number[], Turned[]] = [[], [], [], []];
+  const all: number[] = [];
+  const bits: Bit[] = [];
+  const gridOf = ({ w, h, sx, sy }: Cut, c0 = 0, r0 = 0): Grid => ({ w, h, px: Uint32Array.from({ length: w * h }, (_, i) => from[(sy + r0 + Math.floor(i / w)) * SOLID_SHEET.w + sx + c0 + (i % w)]) });
+  const cornersOf = (add: () => void): [number, number] => {
+    const first = all.length / EACH;
+    add();
+    return [first, all.length / EACH - first];
+  };
+  /** the four corners of something flat, twice over: `[0, 0]` to `[w, h]` */
+  const both = (w: number, h: number) => [[0, 0], [w, 0], [w, h], [0, 0], [w, h], [0, h]] as const;
   for (const thing of THINGS) {
-    if (thing.of === "chair") base[0] = still.length / EACH;
+    const falls = thing.stands === undefined ? 0 : fallen(thing.stands);
+    // which of its pieces go together
+    const groups: { swivels: boolean; of: { part: Slab | Round; i: number }[] }[] = [];
+    let last: (typeof groups)[number] | null = null;
     thing.parts.forEach((part, i) => {
-      const cut = PIECES[thing.of as keyof typeof PIECES][part.of as never] as Cut;
-      const flat = thing.flat + i * APART;
-      if (isRound(part)) return void rounds.push(roundOf(thing, flat, part, cut, from, on));
-      const [[c0, c1], [r0, r1]] = [part.cols ?? [0, cut.w], part.rows ?? [0, cut.h]];
-      const grid: Grid = { w: c1 - c0, h: r1 - r0, px: new Uint32Array((c1 - c0) * (r1 - r0)) };
-      for (let y = 0; y < grid.h; y++) for (let x = 0; x < grid.w; x++) grid.px[y * grid.w + x] = from[(cut.sy + r0 + y) * SOLID_SHEET.w + cut.sx + c0 + x];
-      const to = thing.of === "chair" && (SWIVELS as readonly string[]).includes(part.of) ? swivels : still;
-      const falls = thing.stands === undefined ? 0 : fallen(thing.stands);
-      const put: Put = (x, y, z, u, v, light = 1) => {
-        let [a, out] = [across(cut.x + c0 + x, flat), z];
-        if (part.out) [a, out] = [POST.x - (z - POST.z) * part.out, POST.z + (a - POST.x) * part.out];
-        to.push(a, down(cut.y + r0 + y, flat), flat, out - flat, falls, u, v, light);
-      };
-      cutOut(grid, on.add(grid), part, on, put);
-      if (part.glass) {
-        // nothing, in front of whatever's behind it
-        const { x, y, w, h } = GLASS[Number(thing.of.slice(6)) - 1];
-        const { u, v } = on.flat[""];
-        const z = flat - 0.06;
-        for (const [a, d] of [[0, 0], [w, 0], [w, h], [0, 0], [w, h], [0, h]]) still.push(across(x + a, flat), down(y + d, flat), z, part.z[1] - 0.5 - z, falls, u, v, 1);
-      }
+      const swivels = thing.of === "chair" && (SWIVELS as readonly string[]).includes(part.of);
+      const group = thing.of === "chair" ? groups.find((g) => g.swivels === swivels) : part.apart ? null : last;
+      if (group) group.of.push({ part, i });
+      else groups.push((last = { swivels, of: [{ part, i }] }));
     });
-    if (thing.of === "chair") {
-      base[1] = still.length / EACH - base[0];
-      stem.push(...rounds.slice(-thing.parts.filter(isRound).length));
-    }
+    groups.forEach(({ swivels, of }, n) => {
+      const bit: Bit = { name: `${thing.of}${n || ""}`, solid: [0, 0], cast: [0, 0], round: [], hull: [], x: 0, flat: thing.flat + of[0].i * APART, comes: 0, swivels, glass: false, lift: thing.up ? LIFT : 0 };
+      const [wide, deep] = [[Infinity, -Infinity], [Infinity, -Infinity]];
+      const within = (is: number[], ...some: number[]) => ([is[0], is[1]] = [Math.min(is[0], ...some), Math.max(is[1], ...some)]);
+      bit.solid = cornersOf(() => {
+        for (const { part, i } of of) {
+          const cut = PIECES[thing.of as keyof typeof PIECES][part.of as never] as Cut;
+          const flat = thing.flat + i * APART;
+          const [[c0, c1], [r0, r1]] = [part.cols ?? [0, cut.w], part.rows ?? [0, cut.h]];
+          within(wide, cut.x + c0, cut.x + c1);
+          if (isRound(part)) {
+            within(deep, part.round);
+            bit.round.push(roundOf(thing, flat, part, cut, from, on));
+            continue;
+          }
+          within(deep, ...part.z);
+          const grid = gridOf({ ...cut, w: c1 - c0, h: r1 - r0 }, c0, r0);
+          /** where it is there */
+          const at = (x: number, y: number, z: number) => {
+            let [a, out] = [across(cut.x + c0 + x, flat), z];
+            if (part.out) [a, out] = [POST.x - (z - POST.z) * part.out, POST.z + (a - POST.x) * part.out];
+            return [a, down(cut.y + r0 + y, flat), flat, out - flat, falls];
+          };
+          cutOut(grid, on.add(grid), part, on, (x, y, z, u, v, light = 1) => all.push(...at(x, y, z), u, v, light));
+          for (const x of [0, grid.w]) for (const y of [0, grid.h]) for (const z of part.z) bit.hull.push(...at(x, y, z));
+          if (!part.glass) continue;
+          // nothing, in front of whatever's behind it: and as far forward as it goes, so
+          // there's none of how deep that is to see
+          bit.glass = true;
+          const { x, y, w, h } = GLASS[Number(thing.of.slice(6)) - 1];
+          const { u, v } = on.flat[""];
+          const z = flat - 0.06;
+          for (const [a, d] of both(w, h)) all.push(across(x + a, flat), down(y + d, flat), z, part.z[1] - 0.05 - z, falls, u, v, 1);
+        }
+      });
+      // what's cast on them, just in front of what it's on
+      bit.cast = cornersOf(() => {
+        for (const [name, cut] of Object.entries(CASTS[thing.of] ?? {})) {
+          const i = thing.parts.findLastIndex((part) => part.of === name && !("out" in part));
+          const part = of.find((one) => one.i === i)?.part;
+          if (!part) continue;
+          const flat = thing.flat + i * APART + 0.05;
+          const out = (isRound(part) ? part.round : part.z[1]) + 0.05;
+          const grid = gridOf(cut);
+          cutOut(grid, on.add(grid), { z: [0, 0] }, on, (x, y, _, u, v) => all.push(across(cut.x + x, flat), down(cut.y + y, flat), flat, out - flat, falls, u, v, 1));
+        }
+      });
+      bit.x = (wide[0] + wide[1]) / 2;
+      bit.comes = (deep[0] + deep[1]) / 2 - bit.flat;
+      bits.push(bit);
+    });
   }
-  const gridOf = ({ w, h, sx, sy }: Cut): Grid => ({ w, h, px: Uint32Array.from({ length: w * h }, (_, i) => from[(sy + Math.floor(i / w)) * SOLID_SHEET.w + sx + (i % w)]) });
   // the edge of the floor
   {
     const { x, y, w, h } = ROOM_OF.floor;
     const { u, v } = on.flat.c;
-    for (const [a, d] of [[0, 0], [w, 0], [w, h], [0, 0], [w, h], [0, h]]) still.push(across(x + a, 0), down(y + d, 0), 0, 0, fallen(0), u, v, 1);
+    const hull = both(w, h).flatMap(([a, d]) => [across(x + a, 0), down(y + d, 0), 0, 0, fallen(0)]);
+    const solid = cornersOf(() => both(w, h).forEach((_, i) => all.push(...hull.slice(i * HULL, (i + 1) * HULL), u, v, 1)));
+    bits.push({ name: "floor", solid, cast: [0, 0], round: [], hull, x: x + w / 2, flat: 0, comes: 0, swivels: false, glass: false, lift: 0 });
   }
-  // what's cast on them, just in front of what it's on
-  for (const thing of THINGS)
-    for (const [name, cut] of Object.entries(CASTS[thing.of] ?? {})) {
-      const i = thing.parts.findLastIndex((part) => part.of === name && !("out" in part));
-      const part = thing.parts[i];
-      const flat = thing.flat + i * APART + 0.05;
-      const out = ("round" in part ? part.round : part.z[1]) + 0.05;
-      const falls = thing.stands === undefined ? 0 : fallen(thing.stands);
-      const grid = gridOf(cut);
-      cutOut(grid, on.add(grid), { z: [0, 0] }, on, (x, y, _, u, v) => casts.push(across(cut.x + x, flat), down(cut.y + y, flat), flat, out - flat, falls, u, v, 1));
-    }
-  const all = new Float32Array([...still, ...swivels, ...casts]);
+  // and what comes out of the speaker
+  bits.push({ name: "notes", solid: [0, 0], cast: [0, 0], round: [], hull: [], x: NOTES.x + NOTES.w / 2, flat: 24.2, comes: 0, swivels: false, glass: false, lift: LIFT });
 
   const flats = new Map(Object.entries(INK).map(([letter, ink]) => [ink, on.flat[letter]]));
 
@@ -365,15 +440,16 @@ export function solidRoom(sheet: HTMLImageElement) {
   let was = new Uint32Array(0);
 
   /* ── drawing it ── */
-  let kit: { gl: Gl; still: ReturnType<Gl["corners"]>; fresh: ReturnType<Gl["corners"]>; sheet: ReturnType<Gl["sheet"]>; live: ReturnType<Gl["sheet"]> } | null = null;
+  let kit: { gl: Gl; kept: ReturnType<Gl["corners"]>; fresh: ReturnType<Gl["corners"]>; sheet: ReturnType<Gl["sheet"]>; live: ReturnType<Gl["sheet"]>; things: ReturnType<Gl["things"]> } | null = null;
   const start = () => {
     const gl = begin(el);
     kit = gl && {
       gl,
-      still: gl.corners(all),
+      kept: gl.corners(new Float32Array(all)),
       fresh: gl.corners(MOST),
       sheet: gl.sheet(SHEET, SHEET, new Uint8Array(on.px.buffer)),
       live: gl.sheet(COLS, ROWS + NOTES.h, null),
+      things: gl.things(BOARD.w, BOARD.h),
     };
     was = new Uint32Array(0);
     return !!kit;
@@ -430,7 +506,7 @@ export function solidRoom(sheet: HTMLImageElement) {
     };
   };
   const allRound = (some: readonly Turned[], about: ReturnType<typeof seenFrom>, thick: number) => {
-    for (const { flat, comes, x, falls, on: { u, v }, rings, lathe, leaf, ball: isBall } of some) {
+    for (const { flat, comes, x, falls, on: { u, v }, rings, lathe, leaf } of some) {
       const { angle, at, strip, on: put } = about(x, flat, comes, falls);
       if (leaf) {
         // (the steps it's drawn in go up it across the way it leans, so there's less
@@ -452,57 +528,107 @@ export function solidRoom(sheet: HTMLImageElement) {
         continue;
       }
       if (lathe) {
-        turn(lathe, angle, thick, (ink) => flats.get(ink)!, (o, y) => ({ u: u + o, v: v + y }), (o, near, y, is, lift) => put(o, near, y, is.u, is.v, lift));
-        continue;
-      }
-      if (isBall && thick > ROUND) {
-        // its picture's rims, round it
-        const [{ y0 }, { y1 }] = [rings[0], rings[rings.length - 1]];
-        const [r, y] = [(y1 - y0) / 2, (y0 + y1) / 2];
-        const discs = [["b", 0, 0, r], ["a", -0.5, -0.35, r - 0.55], ["c", 0.1, 0.1, r - 0.95], ["b", -1.1, -1.1, 0.7]] as const;
-        discs.forEach(([ink, across, down, size], i) => ball(size, y + down, (l, w, from, to) => strip(across + l, across + w, from, to, [flats.get(INK[ink])!.u, flats.get(INK[ink])!.u, flats.get(INK[ink])!.v, flats.get(INK[ink])!.v], i * 0.02)));
+        turn(lathe, angle, thick, (ink) => flats.get(ink)!, (o, y) => ({ u: u + o, v: v + y }), (o, near, y, is, lift) => put(o, near, y, is.u, is.v, lift, lathe.sun && thick ? -1 : 1));
         continue;
       }
       for (const { y0, y1, left, right } of rings) strip(left, right, y0, y1, [u + left, u + right, v + y0, v + y1]);
     }
   };
 
-  /** what's worked out again for wherever you are: what's round, and what's live.
-   *  Gives how many corners the first is */
-  const work = (eye: Eye, how: How) => {
-    many = 0;
-    const { thick, level } = how;
-    const about = seenFrom(eye, how);
-    allRound(rounds, about, thick);
-    const solids = many;
-
-    /* what's lit or moving, over all that */
+  /** what's lit or moving on some of it, over the rest */
+  const lights = (name: string, about: ReturnType<typeof seenFrom>, { thick, level }: How) => {
     const flatly = (x: number, y: number, w: number, h: number, flat: number, z: number, falls: number) => {
-      const [x0, x1, y0, y1, out] = [across(x, flat), across(x + w, flat), down(y, flat) + falls * level, down(y + h, flat) + falls * level, flat + (z - flat) * thick];
-      for (const [i, j] of [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]) corner(i ? x1 : x0, j ? y1 : y0, out, x + w * i, y + h * j);
+      const out = flat + (z - flat) * thick;
+      for (const [a, d] of both(w, h)) corner(across(x + a, flat), down(y + d, flat) + falls * level, out, x + a, y + d);
     };
-    const { pc, printer } = ROOM_OF;
-    flatly(pc.x, pc.y, pc.w, pc.h, 46.05, 46.05, fallen(46));
-    const foot = PIECES.printer.base;
-    // (behind its glass, and on its front)
-    flatly(printer.x, printer.y, printer.w, foot.y - printer.y, 82.85, 60, fallen(84));
-    flatly(foot.x, foot.y, foot.w, foot.h, 82.65, 84.05, fallen(84));
-    // the lamp's chain, round where it hangs; its light up inside the shade; and the bulb
-    const lamp = about(LAMP.x, LAMP.flat, 0, 0);
-    const chain = [LAMP.chain * Math.cos(lamp.angle), -LAMP.chain * Math.sin(lamp.angle) * thick] as const;
-    lamp.strip(chain[0] - 0.5, chain[0] + 0.5, 43, 52, [250, 251, 43, 52], chain[1] + 0.05);
-    const { foot: end, wide, lit: [lu, lv] } = LAMP;
-    for (let k = 9; k < 27; k++) {
-      const [p, q] = [k, k + 1].map((n) => [Math.sin((n * Math.PI) / 18) * wide, Math.cos((n * Math.PI) / 18) * wide]);
-      for (const [[o, near], y] of [[p, end - 1], [q, end - 1], [q, end - 6], [p, end - 1], [q, end - 6], [p, end - 6]] as const) lamp.on(o, near, y, lu, lv, 0.03, 0.5);
+    if (name === "pc") {
+      const { x, y, w, h } = ROOM_OF.pc;
+      flatly(x, y, w, h, 46.05, 46.05, fallen(46));
     }
-    if (thick > ROUND)
-      for (const [size, x, y] of [[3.65, 242.5, 43.5], [1.7, 245.5, 45]] as const) ball(size, end + 1.5, (l, r, y0, y1) => lamp.strip(l, r, y0, y1, [x, x, y, y], 0.1));
-    else lamp.strip(-3.5, 3.5, end, 48, [242, 249, end, 48], 0.05);
-    const speaker = about(319.5, 24.2, 0, 0);
-    const { x, y, w, h } = NOTES;
-    speaker.strip(x - 319.5, x + w - 319.5, y, y + h, [x, x + w, ROWS, ROWS + h]);
-    return solids;
+    if (name === "printer") {
+      const { x, y, w } = ROOM_OF.printer;
+      const foot = PIECES.printer.base;
+      // (behind its glass, and on its front)
+      flatly(x, y, w, foot.y - y, 82.85, 60, fallen(84));
+      flatly(foot.x, foot.y, foot.w, foot.h, 82.65, 84.05, fallen(84));
+    }
+    if (name === "lamp1") {
+      // its chain, round where it hangs; the light up inside the shade; and the bulb
+      const lamp = about(LAMP.x, LAMP.flat, 0, 0);
+      const chain = [LAMP.chain * Math.cos(lamp.angle), -LAMP.chain * Math.sin(lamp.angle) * thick] as const;
+      lamp.strip(chain[0] - 0.5, chain[0] + 0.5, 43, 52, [250, 251, 43, 52], chain[1] + 0.05);
+      const { foot, wide, lit: [u, v] } = LAMP;
+      for (let k = 9; k < 27; k++) {
+        const [p, q] = [k, k + 1].map((n) => [Math.sin((n * Math.PI) / 18) * wide, Math.cos((n * Math.PI) / 18) * wide]);
+        for (const [[o, near], y] of [[p, foot - 1], [q, foot - 1], [q, foot - 6], [p, foot - 1], [q, foot - 6], [p, foot - 6]] as const) lamp.on(o, near, y, u, v, 0.03, 0.5);
+      }
+      lamp.strip(-3.5, 3.5, foot, 48, [242, 249, foot, 48], 0.05);
+      // (and as much of that as there is to see up there)
+      if (thick) lamp.strip(-3.5, 3.5, foot - 2, foot, [242, 249, foot + 0.1, foot + 0.9]);
+    }
+    if (name === "notes") {
+      const { x, y, w, h } = NOTES;
+      about(319.5, 24.2, 0, 0).strip(x - 319.5, x + w - 319.5, y, y + h, [x, x + w, ROWS, ROWS + h]);
+    }
+  };
+
+  /* ── each by itself ── */
+  /** some of it, as it's drawn this time: where in the frame it is and what on the
+   *  board, how far off, and which of `fresh` are what's round and what's lit */
+  type Shot = { bit: Bit; box: Box; on: Box; far: number; round: [number, number]; lit: [number, number] };
+  /** what `bit` is within, as it's seen from `eye` */
+  const boundsOf = ({ hull }: Bit, [first, count]: [number, number], { x, z, yaw, at, lens }: Eye, { thick, level }: How, by: number) => {
+    const [cos, sin, c, s] = [Math.cos(yaw), Math.sin(yaw), Math.cos(by), Math.sin(by)];
+    let [left, right, top, foot] = [Infinity, -Infinity, Infinity, -Infinity];
+    const add = (a: number, d: number, o: number) => {
+      const far = (a - x) * sin - (o - z) * cos;
+      const [px, py] = [at.x + (lens * ((a - x) * cos + (o - z) * sin)) / far, at.y + (lens * (d - EYE)) / far];
+      if (px < left) left = px;
+      if (px > right) right = px;
+      if (py < top) top = py;
+      if (py > foot) foot = py;
+    };
+    for (let i = 0; i < hull.length; i += HULL) {
+      const [a, o] = [hull[i] - POST.x, hull[i + 2] + hull[i + 3] - POST.z];
+      add(POST.x + a * c - o * s, hull[i + 1] + hull[i + 4] * level, hull[i + 2] + thick * (POST.z + o * c + a * s - hull[i + 2]));
+    }
+    for (let i = first * EACH; i < (first + count) * EACH; i += EACH) add(fresh[i], fresh[i + 1], fresh[i + 2]);
+    return { x: left, y: top, w: right - left, h: foot - top };
+  };
+  /** draws them, each where it's to go on the board */
+  const drawAll = (shots: readonly Shot[], tall: number, eye: Eye, how: How, swivel: number) => {
+    const { gl, kept, fresh: afresh, sheet: whole, live, things } = kit!;
+    afresh.fill(fresh, many);
+    things.begin(tall);
+    gl.shows(1);
+    whole.use();
+    gl.over(false);
+    for (const { bit, on, box, round } of shots) {
+      things.look(eye, on, box, how);
+      gl.turned(POST.x, POST.z, bit.swivels ? swivel : 0);
+      kept.draw(bit.solid);
+      gl.turned(0, 0, 0);
+      afresh.draw(round);
+    }
+    gl.over(true);
+    if (how.thick < 1) {
+      gl.shows(1 - how.thick);
+      for (const { bit, on, box } of shots) {
+        if (!bit.cast[1]) continue;
+        things.look(eye, on, box, how);
+        gl.turned(POST.x, POST.z, bit.swivels ? swivel : 0);
+        kept.draw(bit.cast);
+      }
+      gl.turned(0, 0, 0);
+      gl.shows(1);
+    }
+    live.use();
+    for (const { on, box, lit } of shots) {
+      if (!lit[1]) continue;
+      things.look(eye, on, box, how);
+      afresh.draw(lit);
+    }
+    things.done(tall);
   };
 
   return {
@@ -522,61 +648,64 @@ export function solidRoom(sheet: HTMLImageElement) {
     },
     /** the room from `eye`, over a part of the frame. `swivel`: how far the chair's
      *  turned by itself */
-    draw(eye: Eye, box: { x: number; y: number; w: number; h: number }, how: How, swivel: number, extra?: Extra) {
+    draw(eye: Eye, part: Box, how: How, swivel: number) {
       if (!kit) return;
-      const { gl, still: kept, fresh: afresh, sheet: whole, live } = kit;
-      const { gl: raw } = gl;
-      raw.clearColor(0, 0, 0, 0);
-      raw.clearStencil(0);
-      raw.clear(raw.COLOR_BUFFER_BIT | raw.DEPTH_BUFFER_BIT | raw.STENCIL_BUFFER_BIT);
-      gl.look(eye, box, how);
-      gl.turned(0, 0, 0);
-      gl.shows(1);
-      extra?.draw(gl, eye, how);
-      const solids = work(eye, how);
-      afresh.fill(fresh, many);
-      raw.disable(raw.BLEND);
-      whole.use();
-      kept.draw(0, still.length / EACH);
-      afresh.draw(0, solids);
-      gl.turned(POST.x, POST.z, swivel);
-      kept.draw(still.length / EACH, swivels.length / EACH);
-      gl.turned(0, 0, 0);
-      raw.enable(raw.BLEND);
-      raw.depthMask(false);
-      if (how.thick < 1) {
-        gl.shows(1 - how.thick);
-        kept.draw((still.length + swivels.length) / EACH, casts.length / EACH);
-        gl.shows(1);
+      many = 0;
+      const about = seenFrom(eye, how);
+      const shots: Shot[] = [];
+      for (const bit of bits) {
+        const first = many;
+        allRound(bit.round, about, how.thick);
+        const then = many;
+        lights(bit.name, about, how);
+        const box = boundsOf(bit, [first, many - first], eye, how, bit.swivels ? swivel : 0);
+        if (box.x > part.x + part.w || box.x + box.w < part.x || box.y > part.y + part.h || box.y + box.h < part.y) {
+          many = first;
+          continue;
+        }
+        // a whole number of its pixels each way, as near as can be to the size they are
+        // where it is: so its edges are where they'd be if it weren't in pixels
+        const { far } = seen(eye, [across(bit.x, bit.flat), EYE, bit.flat + bit.comes * how.thick]);
+        const size = (eye.lens * small(bit.flat)) / far;
+        const [w, h] = [box.w, box.h].map((is) => Math.max(1, Math.round(is / size)));
+        shots.push({ bit, box, on: { x: 0, y: 0, w, h }, far, round: [first, then - first], lit: [then, many - then] });
       }
-      live.use();
-      afresh.draw(solids, many - solids);
-      raw.depthMask(true);
+      // side by side on the board, the tallest first, with a pixel of nothing round each,
+      // and round all of them
+      let [x, y, tall] = [1, 1, 0];
+      for (const { on } of [...shots].sort((a, b) => b.on.h - a.on.h)) {
+        on.w = Math.min(on.w, BOARD.w - 4);
+        if (x + on.w + 3 > BOARD.w) [x, y, tall] = [1, y + tall, 0];
+        [on.x, on.y] = [x + 1, y + 1];
+        x += on.w + 2;
+        tall = Math.max(tall, on.h + 2);
+      }
+      drawAll(shots, Math.min(BOARD.h, y + tall + 1), eye, how, swivel);
+      const { things } = kit;
+      things.page(part);
+      for (const { bit, on, box, far } of shots.sort((a, b) => b.far - a.far)) {
+        const [px, py] = [box.w / on.w, box.h / on.h];
+        things.put({ x: on.x - 1, y: on.y - 1, w: on.w + 2, h: on.h + 2 }, { x: box.x - px, y: box.y - py, w: box.w + px * 2, h: box.h + py * 2 }, { through: bit.glass, far, lift: bit.lift });
+      }
     },
-    /** just the chair, with its top turned `by`, as it's seen from the top of the page */
+    /** just the chair, with its top turned `by`, as it's seen from the top of the page,
+     *  in the desk's own pixels */
     chair(by: number) {
       if (!kit) return;
-      const { gl, still: kept, fresh: afresh, sheet: whole } = kit;
       const [eye, how] = [{ x: COLS / 2, z: FRONT + AWAY, yaw: 0, at: { x: COLS / 2, y: EYE }, lens: AWAY }, { thick: 1, level: 0 }];
-      const { gl: raw } = gl;
-      raw.clearColor(0, 0, 0, 0);
-      raw.clear(raw.COLOR_BUFFER_BIT | raw.DEPTH_BUFFER_BIT);
-      raw.disable(raw.BLEND);
-      gl.look(eye, { x: 0, y: 0, w: COLS, h: ROWS }, how);
-      gl.shows(1);
-      whole.use();
-      gl.turned(0, 0, 0);
-      kept.draw(base[0], base[1]);
+      const box = { x: 0, y: 0, w: COLS, h: ROWS };
       many = 0;
-      allRound(stem, seenFrom(eye, how), how.thick);
-      afresh.fill(fresh, many);
-      afresh.draw(0, many);
-      gl.turned(POST.x, POST.z, by);
-      kept.draw(still.length / EACH, swivels.length / EACH);
-      gl.turned(0, 0, 0);
+      const shots = bits
+        .filter(({ name }) => name.startsWith("chair"))
+        .map((bit): Shot => {
+          const first = many;
+          allRound(bit.round, seenFrom(eye, how), how.thick);
+          return { bit, box, on: box, far: 0, round: [first, many - first], lit: [0, 0] };
+        });
+      drawAll(shots, ROWS, eye, how, by);
+      kit.things.page(box);
+      kit.things.put(box, box, { through: false, far: AWAY, lift: 0 });
     },
-    /** something else's corners and sheets, on the same canvas */
-    kit: () => kit,
     remove() {
       kit?.gl.gl.getExtension("WEBGL_lose_context")?.loseContext();
       kit = null;

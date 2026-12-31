@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ROUND_THE_CORNER } from "./corner";
 import { GHOSTLY } from "./ghost";
 import type { Move } from "./move";
 import { NOW } from "./now";
@@ -17,7 +16,6 @@ const KEY = "desk-move";
 const DESIGNS: readonly { move: Move; name: string }[] = [
   { move: NOW, name: "Now" },
   { move: GHOSTLY, name: "Follow the ghost" },
-  { move: ROUND_THE_CORNER, name: "Round the corner" },
   { move: WALK, name: "Walk round it" },
 ];
 

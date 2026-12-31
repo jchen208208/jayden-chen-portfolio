@@ -9,7 +9,7 @@
 
 /** the sheet it's drawn on, and where the head's top left is on it: there's room
  *  for its tail either side, and for an arm */
-export const GHOST = { w: 22, h: 18, x: 7, y: 1, head: 8, tall: 14, sat: 10 } as const;
+export const GHOST = { w: 22, h: 18, x: 7, y: 1, head: 8, tall: 14 } as const;
 
 export type Pose = {
   /** px its tail's swept to one side, the way it's come from */
@@ -20,10 +20,10 @@ export type Pose = {
   blink?: boolean;
   /** which way its tail's curled, as it hangs there */
   curl?: 0 | 1;
-  /** sat down: its hem spreads, 0 to 1 */
-  sat?: number;
   /** its arm: up, and which way that's leaning */
   wave?: 0 | 1 | 2;
+  /** or out, to its left or its right */
+  reach?: -1 | 0 | 1;
 };
 
 /** the head's sides, row by row: from, to */
@@ -51,31 +51,25 @@ const CURL = [
   [0, 0, 0, 0, 1, 2, 4],
   [0, 0, 0, 0, 0, -1, -2],
 ] as const;
-/** and sat down, where it spreads */
-const SAT = [
-  [0, 8],
-  [-1, 9],
-  [-1, 9],
-] as const;
 
 /** its arm up, both ways it goes */
 const ARM = {
   1: [[8, 7], [8, 6], [9, 6], [9, 5], [9, 4], [10, 4], [10, 3], [9, 3]],
   2: [[8, 7], [8, 6], [9, 7], [9, 6], [10, 6], [10, 5], [11, 5], [11, 4], [10, 4]],
 } as const;
+/** and out to its right, with hold of something */
+const REACH = [[8, 7], [8, 6], [9, 7], [9, 6], [10, 6], [11, 6], [11, 5]] as const;
 
 /** `put` is told each pixel of it, on the sheet */
-export function drawGhost({ lean, look, blink, curl = 0, sat = 0, wave = 0 }: Pose, put: (x: number, y: number, ink: "w" | "p" | "k") => void) {
-  const down = sat > 0.5;
+export function drawGhost({ lean, look, blink, curl = 0, wave = 0, reach = 0 }: Pose, put: (x: number, y: number, ink: "w" | "p" | "k") => void) {
   const row = (y: number, from: number, to: number, shade: number) => {
     for (let x = from; x < to; x++) put(GHOST.x + x, GHOST.y + y, x >= to - shade ? "p" : "w");
   };
   HEAD.forEach(([from, to], y) => row(y, from, to, y ? 1 : 0));
-  const body = down ? SAT : BODY;
-  body.forEach(([from, to], i) => {
+  BODY.forEach(([from, to], i) => {
     const y = HEAD.length + i;
     // it trails further the lower it is
-    const off = down ? 0 : Math.round(lean * ((i + 0.4) / BODY.length) ** 1.5 + (Math.abs(lean) < 2 ? CURL[curl][i] : 0));
+    const off = Math.round(lean * ((i + 0.4) / BODY.length) ** 1.5 + (Math.abs(lean) < 2 ? CURL[curl][i] : 0));
     row(y, from + off, to + off, i > 1 && i < 5 ? 2 : 1);
   });
   // the face, a pixel over to the side it's looking
@@ -90,7 +84,8 @@ export function drawGhost({ lean, look, blink, curl = 0, sat = 0, wave = 0 }: Po
   put(at + 1 + (look < 0 ? 1 : 0), GHOST.y + 6, "p");
   put(at + 5 + (look < 0 ? 1 : 0), GHOST.y + 6, "p");
   // an arm: a stub each side, or one of them up
-  if (wave) for (const [x, y] of ARM[wave]) put(GHOST.x + x, GHOST.y + y, "w");
+  if (reach > 0 || wave) for (const [x, y] of reach > 0 ? REACH : ARM[wave || 1]) put(GHOST.x + x, GHOST.y + y, "w");
   else if (lean < 3) put(GHOST.x + 8, GHOST.y + 7, "p");
-  if (lean > -3) put(GHOST.x - 1, GHOST.y + 7, "w");
+  if (reach < 0) for (const [x, y] of REACH) put(GHOST.x + GHOST.head - 1 - x, GHOST.y + y, "w");
+  else if (lean > -3) put(GHOST.x - 1, GHOST.y + 7, "w");
 }

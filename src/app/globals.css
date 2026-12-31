@@ -7,8 +7,8 @@
   pixel art in the lotus's greys on black (`DeskSvg`), lit from the upper
   left. The only colour is `--glow`, a warm amber: the light itself. The
   lamp's bulb, the PC's fans, the desk screens' names (on a mosaic of the
-  same amber run down to a dark umber), and the sweep that runs across a
-  button on hover.
+  same amber run down to a dark umber), the résumé's folder, and the bars
+  that sweep across the hero's two logos on hover.
   Nothing else gets a hue of its own — not brand logos, not a court — so
   the scene reads as one room lit one way. Chrome (bezels, card frames,
   tile borders) is always ink.
@@ -225,50 +225,6 @@ body {
   width: auto;
   height: 1.2em;
   vertical-align: -0.22em;
-}
-
-/* the résumé button's hover sweep: three skewed bars in shades of the glow
-   wait off the left edge, run right across the button (staggered by their
-   inline `transition-delay`) and out the far side, then run back when the
-   hover ends. The label sits above them. */
-.sweep-btn {
-  position: relative;
-  overflow: hidden;
-}
-
-.sweep-label {
-  position: relative;
-  z-index: 2;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
-}
-
-/* a glyph's version: the box is painted in the link's colour and masked to the
-   icon's shape (the mask is set inline), so the bars only show inside it */
-.sweep-icon {
-  position: relative;
-  display: block;
-  overflow: hidden;
-  background: currentColor;
-  mask-repeat: no-repeat;
-  mask-position: center;
-  mask-size: contain;
-  -webkit-mask-repeat: no-repeat;
-  -webkit-mask-position: center;
-  -webkit-mask-size: contain;
-}
-
-.sweep-bar {
-  position: absolute;
-  top: -20%;
-  z-index: 1;
-  width: 42%;
-  height: 140%;
-  transform: translateX(-260%) skewX(-14deg);
-  transition: transform 1.67s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.sweep-btn:is(:hover, :focus-visible) .sweep-bar {
-  transform: translateX(320%) skewX(-14deg);
 }
 
 /* The frame the desk scene — title, desk, sign-off — is laid out in
@@ -2197,7 +2153,6 @@ body {
   .speaker-note {
     animation: none !important;
   }
-  .sweep-bar,
   .mosaic-tile,
   .speaker-popup {
     transition: none !important;
