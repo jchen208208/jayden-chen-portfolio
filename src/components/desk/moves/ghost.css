@@ -10,7 +10,7 @@
   pointer-events: none;
 }
 /* what's over the desk's own pixels: its lamp, in the same ones (`lampSway.ts`), and its
-   chair going round (`solid.ts`) */
+   chair going round (`chair/turning.ts`) */
 .mv-sway,
 .mv-spin canvas {
   position: absolute;

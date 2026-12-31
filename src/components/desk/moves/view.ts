@@ -1,6 +1,6 @@
 import { DESK_GRID } from "@/lib/desk";
 import { along, type Parts } from "./move";
-import { DESK_POSE } from "./now";
+import { DESK_POSE } from "./glide";
 
 /**
  * The room as it's looked into, from further in the more it's scrolled: what's
@@ -24,10 +24,10 @@ export type View = {
 };
 
 /** how far in it is where the desk's its framed size */
-export const FRAMED = 1 - 1 / DESK_POSE.framed;
+const FRAMED = 1 - 1 / DESK_POSE.framed;
 
 /** how big something `off` that far is */
-export const sizeAt = (near: number, off: number) => off / (off - near);
+const sizeAt = (near: number, off: number) => off / (off - near);
 
 /** and how much bigger a layer is than the desk is, for being `near` as far in */
 export const besides = (near: number, layer: keyof typeof OFF) => sizeAt(near, OFF[layer]) / sizeAt(near, 1);

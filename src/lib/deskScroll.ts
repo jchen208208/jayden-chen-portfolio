@@ -1,8 +1,7 @@
 /**
- * The desk camera move, driven by `DeskStage`.
- *
- * One continuous move over `DESK_SCROLL` viewport heights of scroll — the
- * desk never stops moving:
+ * How long the desk's scroll is (`DeskStage`), and how it goes in a window too
+ * narrow for the ghost to be followed (`moves/glide`): one continuous move,
+ * the desk never stopping —
  *
  *   0 ──────────────────────── framed ──────────────────────── 1
  *   title over a low,      desk centred at its       desk parked high,
@@ -16,20 +15,19 @@
  * brief catch (see `SmoothScroll`).
  */
 
-/** scroll the whole move takes, in viewport heights (was 2.15, then 1.8 —
- *  leaving the desk took a bit too much scrolling) */
-export const DESK_SCROLL = 1.8;
-
 /** a move's two halves, in viewport heights of scroll: in to the framed desk,
  *  and out from it to the end */
 export type MoveLength = { into: number; out: number };
 
-/** today's: the framed beat's half way */
-export const NOW_LENGTH: MoveLength = { into: DESK_SCROLL / 2, out: DESK_SCROLL / 2 };
+/** following the ghost (`moves/ghost`), */
+export const GHOST_LENGTH: MoveLength = { into: 1.5, out: 1.5 };
+/** and the plain glide (it was 2.15 altogether: leaving the desk took a bit too
+ *  much scrolling) */
+export const GLIDE_LENGTH: MoveLength = { into: 0.9, out: 0.9 };
 
 /** the move in use: `DeskStage` sets it, and `SmoothScroll` catches the scroll
  *  between its halves */
-let inUse = NOW_LENGTH;
+let inUse = GHOST_LENGTH;
 const told = new Set<() => void>();
 export const deskLength = {
   get: () => inUse,

@@ -1,5 +1,5 @@
 import { DESK_VIEWBOX } from "@/lib/desk";
-import { deskRise, deskZoom, NOW_LENGTH } from "@/lib/deskScroll";
+import { deskRise, deskZoom, GLIDE_LENGTH } from "@/lib/deskScroll";
 import { clamp } from "@/lib/svg";
 import { easeInOut, easeOut, type Move } from "./move";
 
@@ -41,10 +41,10 @@ const BEATS = {
 const DEPTH = { most: 380, rise: 100, coming: 600 } as const;
 
 /** One continuous glide: the desk rises and swells as the title lifts away,
- *  then shrinks and rides up out of the way of the sign-off. */
-export const NOW: Move = {
-  id: "now",
-  ...NOW_LENGTH,
+ *  then shrinks and rides up out of the way of the sign-off. It's for a window
+ *  too narrow for the desk, which has a list in its place (`DeskCardList`). */
+export const GLIDE: Move = {
+  ...GLIDE_LENGTH,
   begin({ hero, desk, next }) {
     return {
       play({ into, out, left }) {

@@ -5,16 +5,14 @@ import { CHAIR } from "./pixel/deskArt";
 import { planNudge, planSwivel, swivelAt, type Swivel } from "./pixel/chairSwivel";
 
 /**
- * The office chair's top — seat, back, arms — laid over the pixel desk's
- * still chair base, inside `DeskSvg`'s art-pixel group. Left alone it sits
+ * The office chair, in front of the pixel desk (`DeskLayers`). Left alone it sits
  * as it always has; very now and then it swivels on its post, as if someone
  * in it shifted (`chairSwivel`: a random turn, a hold, maybe a swing back
  * the other way, then home). Brushed by the pointer (`nudge`, counted up by
  * `DeskScene` each time it comes onto the chair), it swivels slightly.
  *
  * Each angle is its own frame of `CHAIR`'s sheet, drawn whole by the desk's
- * generator — the top, and any rim or shadow it changes on the desk behind
- * — so a swivel only moves which frame shows. One swivel at a time: a nudge
+ * generator, so a swivel only moves which frame shows. One swivel at a time: a nudge
  * mid-swivel is let go. Held still (`still`) with reduced motion, and while
  * a section covers the desk, like the lamp's and fans' own idle switching.
  */
@@ -26,20 +24,7 @@ const REACH = Math.min(REST, CHAIR.angles.length - 1 - REST);
 /** the wait before each swivel by itself (ms, a random wait in this range) */
 const WAIT_MS: [number, number] = [25_000, 60_000];
 
-/** every frame of it side by side, each `w` × `h` art pixels from (`x`, `y`) */
-export type ChairSheet = { sheet: string; x: number; y: number; w: number; h: number; angles: readonly number[] };
-
-export default function DeskChair({
-  still,
-  nudge,
-  chair = CHAIR,
-}: {
-  still: boolean;
-  nudge: number;
-  /** the same frames, whole: for when it isn't laid over the still scene
-   *  (`moves/room`) */
-  chair?: ChairSheet;
-}) {
+export default function DeskChair({ still, nudge }: { still: boolean; nudge: number }) {
   // frames off from how it stands
   const [turn, setTurn] = useState(0);
   // the swivel playing, if any — its next frame's request
@@ -94,17 +79,17 @@ export default function DeskChair({
   const frame = REST + (still ? 0 : turn);
   return (
     <svg
-      x={chair.x}
-      y={chair.y}
-      width={chair.w}
-      height={chair.h}
-      viewBox={`${frame * chair.w} 0 ${chair.w} ${chair.h}`}
+      x={CHAIR.x}
+      y={CHAIR.y}
+      width={CHAIR.w}
+      height={CHAIR.h}
+      viewBox={`${frame * CHAIR.w} 0 ${CHAIR.w} ${CHAIR.h}`}
       overflow="hidden"
     >
       <image
-        href={chair.sheet}
-        width={chair.w * chair.angles.length}
-        height={chair.h}
+        href={CHAIR.sheet}
+        width={CHAIR.w * CHAIR.angles.length}
+        height={CHAIR.h}
         preserveAspectRatio="none"
         style={{ imageRendering: "pixelated" }}
       />

@@ -1,12 +1,11 @@
 "use client";
 
-import dynamic from "next/dynamic";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import Hero from "./Hero";
 import DeskScene from "./DeskScene";
 import SignOffWords, { WORDS_H } from "./SignOffWords";
-import type { Move } from "./moves/move";
-import { DESK_POSE, NOW, underMiddle } from "./moves/now";
+import { GHOSTLY } from "./moves/ghost";
+import { DESK_POSE, GLIDE, underMiddle } from "./moves/glide";
 import { placeIn } from "./sections/passage/stage";
 import Souvenir from "../site/souvenir/Souvenir";
 import { STAGE } from "../site/souvenir/wall/stage";
@@ -22,12 +21,12 @@ import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
  * Persistent title + desk. Lives in the `(desk)` layout so it stays mounted
  * while a section overlay is open.
  *
- * The desk is fully visible from the first frame — scrolling is only a camera
- * move over the runway (`lib/deskScroll`), one continuous glide with no
- * stops: the desk rises from "sitting low, title on top" while the title
- * lifts away, swells to full frame as it passes the centre (slowing down
- * there, never halting), then shrinks back to its rest size and rides up out
- * of the way as the next section rises into the space it leaves behind.
+ * The desk is fully visible from the first frame, under the title. Scrolling
+ * plays a move over the runway (`lib/deskScroll`): the ghost in the name's
+ * pipes stays as the title lifts away, and goes down round the desk, which
+ * comes up to full frame, and then on through its floor to the sign-off
+ * (`moves/ghost`). A window too narrow for the desk only has the plain glide
+ * in and out (`moves/glide`).
  *
  * Driven by one rAF-throttled scroll listener writing styles directly (the
  * plain, reliable pattern — no motion-value rig). Falls back to a static
@@ -81,10 +80,6 @@ const ALONE = {
   tuck: `clamp(0px, 50vh - ${ALONE_FOOT + SOUVENIRS.below}px, 280px)`,
 } as const;
 
-/** TO GO: the switch between the designs for the scroll, which is only in
- *  development, and them with it */
-const MovesBoard = process.env.NODE_ENV === "development" ? dynamic(() => import("./moves/MovesBoard"), { ssr: false }) : null;
-
 export default function DeskStage({ tracks }: { tracks: Track[] }) {
   const runwayRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -93,10 +88,9 @@ export default function DeskStage({ tracks }: { tracks: Track[] }) {
   const deskRef = useRef<HTMLDivElement>(null);
   const nextRef = useRef<HTMLElement>(null);
   const reduced = usePrefersReducedMotion();
-  const [picked, setPicked] = useState<Move>(NOW);
   // a window too narrow for the desk has a list in its place (`DeskCardList`),
-  // and none of what the others move
-  const move = useMediaQuery("(max-width: 767.98px)") ? NOW : picked;
+  // and none of what the ghost goes round
+  const move = useMediaQuery("(max-width: 767.98px)") ? GLIDE : GHOSTLY;
 
   useEffect(() => {
     if (reduced) {
@@ -182,6 +176,8 @@ export default function DeskStage({ tracks }: { tracks: Track[] }) {
       window.clearTimeout(settle);
       desk.style.willChange = "";
       player.remove?.();
+      // (the other move starts with none of what this one's done to them)
+      for (const el of [hero, next]) el.style.opacity = el.style.pointerEvents = "";
     };
   }, [reduced, move]);
 
@@ -197,52 +193,45 @@ export default function DeskStage({ tracks }: { tracks: Track[] }) {
   }
 
   return (
-    <>
-      {MovesBoard && <MovesBoard onPick={setPicked} />}
+    <div
+      ref={runwayRef}
+      className="desk-runway"
+      style={{ height: `${runwayVh(move)}vh`, marginBottom: `calc(-1 * ${move.alone ? ALONE.tuck : FOOTER_TUCK})` }}
+    >
       <div
-        // (another move starts afresh)
-        key={move.id}
-        ref={runwayRef}
-        className="desk-runway"
-        data-move={move.id}
-        data-into={move.into}
-        style={{ height: `${runwayVh(move)}vh`, marginBottom: `calc(-1 * ${move.alone ? ALONE.tuck : FOOTER_TUCK})` }}
+        ref={stageRef}
+        className="sticky top-0 flex h-screen items-center justify-center overflow-hidden"
       >
-        <div
-          ref={stageRef}
-          className="sticky top-0 flex h-screen items-center justify-center overflow-hidden"
-        >
-          {/* the frame it's all laid out in: the whole stage on a desktop, a
-              desktop-sized window fitted to the screen on a phone or tablet
-              (`.desk-frame`, globals.css) */}
-          <div ref={frameRef} className="desk-frame">
-            {/* desk — visible from the first frame, the scroll only reframes it
-                (promoted only while it moves — see the effect above) */}
-            <div
-              ref={deskRef}
-              className="absolute inset-0 flex items-center justify-center"
-              style={DESK_REST_STYLE}
-            >
-              <DeskScene className="w-full" tracks={tracks} layers={move.layers} />
-            </div>
-            {/* title — sits over the desk, lifts away on scroll */}
-            <div
-              ref={heroRef}
-              className="absolute inset-x-0 top-0 flex justify-center pt-[2cqh] will-change-transform sm:pt-[3cqh]"
-            >
-              <Hero />
-            </div>
-            {/* next section — hidden under the framed desk until it zooms back
-                out, close under where it parks */}
-            <NextSection
-              ref={nextRef}
-              className="absolute inset-x-0 flex justify-center opacity-0 will-change-transform"
-              style={{ top: move.alone ? ALONE.top : SIGN_OFF_TOP }}
-            />
+        {/* the frame it's all laid out in: the whole stage on a desktop, a
+            desktop-sized window fitted to the screen on a phone or tablet
+            (`.desk-frame`, globals.css) */}
+        <div ref={frameRef} className="desk-frame">
+          {/* desk — visible from the first frame, the scroll only reframes it
+              (promoted only while it moves — see the effect above) */}
+          <div
+            ref={deskRef}
+            className="absolute inset-0 flex items-center justify-center"
+            style={DESK_REST_STYLE}
+          >
+            <DeskScene className="w-full" tracks={tracks} />
           </div>
+          {/* title — sits over the desk, lifts away on scroll */}
+          <div
+            ref={heroRef}
+            className="absolute inset-x-0 top-0 flex justify-center pt-[2cqh] will-change-transform sm:pt-[3cqh]"
+          >
+            <Hero />
+          </div>
+          {/* next section — hidden under the framed desk until it zooms back
+              out, close under where it parks */}
+          <NextSection
+            ref={nextRef}
+            className="absolute inset-x-0 flex justify-center opacity-0 will-change-transform"
+            style={{ top: move.alone ? ALONE.top : SIGN_OFF_TOP }}
+          />
         </div>
       </div>
-    </>
+    </div>
   );
 }
 

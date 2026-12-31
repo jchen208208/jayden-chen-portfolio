@@ -1,3 +1,4 @@
+import { GHOST_LENGTH } from "@/lib/deskScroll";
 import { clamp } from "@/lib/svg";
 import { STAGE } from "@/components/site/souvenir/wall/stage";
 import { WORDS_H } from "../SignOffWords";
@@ -5,14 +6,11 @@ import { CAP } from "../name/art";
 import { onRelight, placeIn } from "../sections/passage/stage";
 import { drawGhost, GHOST, type Pose } from "./ghostArt";
 import { lampSway } from "./lampSway";
-import { AWAY } from "./camera";
+import { AWAY, POST } from "./chair/parts";
+import { turningChair } from "./chair/turning";
 import { along, easeInOut, lerp, type Move } from "./move";
-import { DESK_POSE, deskWidth } from "./now";
-import { GLASS } from "./picture";
-import { canvas, COLS, ROOM_OF, ROWS, roomSheet } from "./room";
-import { chairAlone } from "./solid";
-import { solidModels } from "./standing";
-import { POST } from "./things";
+import { DESK_POSE, deskWidth } from "./glide";
+import { canvas, COLS, FLOOR, GLASS, ROWS } from "./picture";
 import { besides, EYE, inTo, PASSING, viewer } from "./view";
 import "./ghost.css";
 
@@ -55,7 +53,7 @@ const COMES: Way = [
   [0.45, 232, 88],
   // and out from under the desk, to the chair's arm
   [0.504, 231, 112],
-  [SWINGS[0], POST.x + HOLD.r, HOLD.y],
+  [SWINGS[0], POST + HOLD.r, HOLD.y],
 ];
 /** where it's got to by the end of the way in, on its way down from the chair, and how
  *  fast it's still going then, to how fast it's been going */
@@ -113,11 +111,11 @@ const roundAt = (p: number): At & { near: number; by: number } => {
   const sunk = HOLD.y + HOLD.sinks * clamp((p - from) / (off - from), 0, 1) ** 2;
   if (p > off) {
     const t = clamp((p - off) / (1 - off), 0, 1);
-    return { x: lerp(POST.x - HOLD.r, DOWN.x, easeInOut(t)), y: sunk + along(t, DOWN.y - sunk, (2 * HOLD.sinks * (1 - off)) / (off - from), (DOWN.y - sunk) * DOWN.still), near: 0, by: 1 - easeInOut(t) };
+    return { x: lerp(POST - HOLD.r, DOWN.x, easeInOut(t)), y: sunk + along(t, DOWN.y - sunk, (2 * HOLD.sinks * (1 - off)) / (off - from), (DOWN.y - sunk) * DOWN.still), near: 0, by: 1 - easeInOut(t) };
   }
   // round the front of the chair with its arm
   const a = (turnedBy(p) * Math.PI) / 180;
-  return { x: POST.x + HOLD.r * Math.cos(a), y: sunk, near: HOLD.r * Math.sin(a), by: 1 };
+  return { x: POST + HOLD.r * Math.cos(a), y: sunk, near: HOLD.r * Math.sin(a), by: 1 };
 };
 
 /* ── itself ────────────────────────────────────────────────────────────────── */
@@ -318,9 +316,7 @@ function wakes(desk: HTMLElement, says: string) {
 /* ── the move ──────────────────────────────────────────────────────────────── */
 
 export const GHOSTLY: Move = {
-  id: "ghost",
-  into: 1.5,
-  out: 1.5,
+  ...GHOST_LENGTH,
   alone: true,
   begin(parts) {
     const { frame, hero, desk, next } = parts;
@@ -330,19 +326,18 @@ export const GHOSTLY: Move = {
     spins.dataset.off = "front";
     spins.className = "mv-spin";
     box.append(spins);
-    let chairs: ReturnType<typeof chairAlone> = null;
+    let chairs: Awaited<ReturnType<typeof turningChair>> = null;
     let gone = false;
-    void solidModels().then((models) => {
-      if (gone || !models) return;
-      chairs = chairAlone(models, SPUN);
-      if (!chairs) return;
-      const { el } = chairs;
+    // (where it can't be drawn it stands as it is)
+    void turningChair(SPUN, SPUN.dots).then((made) => {
+      if (gone) made?.remove();
+      if (gone || !made) return;
+      chairs = made;
+      const { el } = made;
       el.setAttribute("aria-hidden", "true");
-      [el.width, el.height] = [SPUN.w * SPUN.dots, SPUN.h * SPUN.dots];
       Object.assign(el.style, { left: `${(SPUN.x / COLS) * 100}%`, top: `${(SPUN.y / ROWS) * 100}%`, width: `${(SPUN.w / COLS) * 100}%`, height: `${(SPUN.h / ROWS) * 100}%` });
       spins.append(el);
     });
-    let shade: ReturnType<typeof lampSway> | null = null;
 
     const view = viewer(parts);
     const it = ghost(frame, desk);
@@ -354,9 +349,7 @@ export const GHOSTLY: Move = {
     const stop = onRelight(it.relight);
     it.over.addEventListener("pointerenter", it.wave);
 
-    void roomSheet().then((sheet) => {
-      if (!gone) shade = lampSway(desk, box, sheet);
-    });
+    const shade = lampSway(desk, box);
 
     let [w, h, px, page] = [0, 0, 0, 0];
     /** the pipes: where it looks out of them, their rim, their foot, and px to a
@@ -392,14 +385,14 @@ export const GHOSTLY: Move = {
       for (const el of own) el.style.visibility = p ? "hidden" : "";
 
       // the lamp's chain
-      shade?.pull(p < PULLS[1] ? Math.round(3 * clamp((p - PULLS[0]) / (PULLS[1] - PULLS[0]), 0, 1)) : Math.round(3 * (1 - clamp((p - PULLS[1]) / (PULLS[2] - PULLS[1]), 0, 1))));
+      shade.pull(p < PULLS[1] ? Math.round(3 * clamp((p - PULLS[0]) / (PULLS[1] - PULLS[0]), 0, 1)) : Math.round(3 * (1 - clamp((p - PULLS[1]) / (PULLS[2] - PULLS[1]), 0, 1))));
       const now = p >= PULLS[1];
       lamp(now);
-      if (now !== lit && p > 0.15 && p < 0.6) shade?.sway();
+      if (now !== lit && p > 0.15 && p < 0.6) shade.sway();
       lit = now;
       fans(p >= FANS_AT);
       const turned = turnedBy(p);
-      const turning = turned > 0 && turned < TURNS.all && !!chairs;
+      const turning = turned > 0 && turned < TURNS.all && !!chairs?.ready();
       spins.style.visibility = turning ? "visible" : "hidden";
       chair.style.visibility = turning ? "hidden" : "";
       if (turning && spun !== turned) chairs!.turn((turned * Math.PI) / 180, easeInOut(clamp(Math.min(turned, TURNS.all - turned) / SPUN.fills, 0, 1)));
@@ -478,7 +471,7 @@ export const GHOSTLY: Move = {
         const each = px * size;
         const drop = (DESK_POSE.restY - down) * size;
         const top = next.offsetTop - (STAGE.h + STAGE.over - WORDS_H);
-        far = h / 2 + drop + (ROOM_OF.floor.y - ROWS / 2) * each - (top - CLEAR * each);
+        far = h / 2 + drop + (FLOOR - ROWS / 2) * each - (top - CLEAR * each);
         rises = Math.max(far, page - top + 8);
       },
       play({ into, out, left }) {
@@ -493,11 +486,12 @@ export const GHOSTLY: Move = {
         chair.style.visibility = "";
         chairs?.remove();
         spins.remove();
-        shade?.remove();
+        shade.remove();
         stop();
         view.remove();
         it.remove();
         for (const el of own) el.style.visibility = "";
+        hero.style.visibility = next.style.visibility = "";
       },
     };
   },

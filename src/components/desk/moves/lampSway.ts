@@ -1,5 +1,5 @@
-import { copyLive } from "./picture";
-import { canvas, COLS, ROOM_OF, ROWS, stamp } from "./room";
+import { LAYERS } from "../pixel/deskArt";
+import { canvas, COLS, copyLive, ROWS } from "./picture";
 
 /**
  * The lamp's shade on its arm, for a moment after something's pulled its chain
@@ -15,7 +15,9 @@ const CHAIN = { x: 250, y: 43 } as const;
 /** art pixels its chain's end goes, ms there and back, and ms till it's half that */
 const SWAY = { far: 4.2, every: 620, fades: 520, over: 2100 } as const;
 
-export function lampSway(desk: HTMLElement, box: HTMLElement, sheet: HTMLImageElement) {
+export function lampSway(desk: HTMLElement, box: HTMLElement) {
+  const still = new Image();
+  still.src = LAYERS.desk;
   const { el, ctx } = canvas(PART.w, PART.h);
   el.className = "mv-sway";
   el.setAttribute("aria-hidden", "true");
@@ -27,7 +29,7 @@ export function lampSway(desk: HTMLElement, box: HTMLElement, sheet: HTMLImageEl
     visibility: "hidden",
   });
   box.append(el);
-  const [whole, lit, notes] = [0, 1, 2].map(() => canvas(COLS, ROWS));
+  const whole = canvas(COLS, ROWS);
   let raf = 0;
   let from = 0;
   let pulled = 0;
@@ -40,9 +42,8 @@ export function lampSway(desk: HTMLElement, box: HTMLElement, sheet: HTMLImageEl
     el.style.visibility = none ? "hidden" : "";
     if (none) return;
     whole.ctx.clearRect(0, 0, COLS, ROWS);
-    stamp(whole.ctx, sheet, ROOM_OF.lamp);
-    copyLive(desk, lit.ctx, notes.ctx);
-    whole.ctx.drawImage(lit.el, 0, 0);
+    whole.ctx.drawImage(still, 0, 0);
+    copyLive(desk, whole.ctx);
     ctx.clearRect(0, 0, PART.w, PART.h);
     ctx.fillStyle = "#000";
     // (a pixel over each side of it, for where the two don't quite meet)

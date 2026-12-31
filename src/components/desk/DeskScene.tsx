@@ -26,8 +26,7 @@ import type { Track } from "@/lib/playlist";
 import { SECTIONS, type SectionId } from "@/lib/site";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import DeskSvg from "./DeskSvg";
-import { Back, Front, InLayer, Near } from "./moves/Layer";
-import type { Layers } from "./moves/move";
+import { Back, Front, InLayer, Near } from "./DeskLayers";
 import DeskCardList from "./DeskCardList";
 import ScreenCard from "./ScreenCard";
 import ScreenLabel from "./ScreenLabel";
@@ -259,11 +258,8 @@ const BURST_LEAD_MS = 280;
 export default function DeskScene({
   className,
   tracks,
-  layers,
 }: {
   className?: string;
-  /** the room apart, for a scroll that has depth (`moves/`) */
-  layers?: Layers;
   /** the speaker's songs (`lib/itunes`) */
   tracks: Track[];
 }) {
@@ -699,22 +695,16 @@ export default function DeskScene({
           className="@container relative w-full"
           style={{ aspectRatio: `${DESK_VIEWBOX.w} / ${DESK_VIEWBOX.h}` }}
         >
-          {layers && <Back href={layers.back} />}
+          <Back />
           <DeskSvg
             className="absolute inset-0 h-full w-full"
-            art={layers?.desk}
             lampOn={lampOn}
             chainPulled={chainPulled}
             pcFans={pcFans}
-            printRun={printRun}
-            printing={printing}
-            reduced={reduced}
-            onPrinted={printed}
-            chairStill={reduced || openId !== null}
-            chairNudge={chairNudge}
           />
-          {layers && <Near run={printRun} href={layers.near} printing={printing} reduced={reduced} onDone={printed} />}
-          {layers && <Front href={layers.front} chair={layers.chair} still={reduced || openId !== null} nudge={chairNudge} />}
+          <Near run={printRun} printing={printing} reduced={reduced} onDone={printed} />
+          {/* (the chair holds still under a section) */}
+          <Front still={reduced || openId !== null} nudge={chairNudge} />
           <button
             type="button"
             aria-label={lampOn ? "Turn lamp off" : "Turn lamp on"}
@@ -733,7 +723,7 @@ export default function DeskScene({
             className="absolute cursor-pointer rounded-full outline-none"
             style={percentBox(PC_BUTTON_HIT)}
           />
-          <InLayer off={layers && "near"}>
+          <InLayer off="near">
             <button
               type="button"
               aria-label={printing ? "The 3D printer is printing" : "Print on the 3D printer"}
@@ -746,7 +736,7 @@ export default function DeskScene({
           </InLayer>
           {/* the chair: nothing to press, it just swivels a little as the
               pointer comes onto it */}
-          <InLayer off={layers && "front"}>
+          <InLayer off="front">
             <div
               aria-hidden
               onMouseEnter={() => setChairNudge((n) => n + 1)}

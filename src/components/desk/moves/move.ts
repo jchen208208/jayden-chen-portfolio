@@ -1,5 +1,4 @@
 import type { MoveLength } from "@/lib/deskScroll";
-import type { ChairSheet } from "../DeskChair";
 
 /**
  * What the desk's scroll does (`DeskStage`), in two halves that meet at the
@@ -40,17 +39,9 @@ export type Player = {
   remove?(): void;
 };
 
-/** the room in layers by how far off they are, each a picture the size of
- *  the whole scene, and the chair, every frame of it whole */
-export type Layers = { back: string; desk: string; near: string; front: string; chair: ChairSheet };
-
 export type Move = MoveLength & {
-  id: string;
   /** the desk's gone by the end, so the sign-off has the window to itself */
   alone?: boolean;
-  layers?: Layers;
-  /** gets ready what it needs: whether it can be done here at all */
-  ready?(): Promise<boolean>;
   begin(parts: Parts): Player;
 };
 
