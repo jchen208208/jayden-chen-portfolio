@@ -26,6 +26,8 @@ import type { Track } from "@/lib/playlist";
 import { SECTIONS, type SectionId } from "@/lib/site";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import DeskSvg from "./DeskSvg";
+import { Back, Front, InLayer, Near } from "./moves/Layer";
+import type { Layers } from "./moves/move";
 import DeskCardList from "./DeskCardList";
 import ScreenCard from "./ScreenCard";
 import ScreenLabel from "./ScreenLabel";
@@ -193,9 +195,9 @@ function drawGenieFrame(
 }
 
 /** the lamp's pull chain, in desk viewBox units — a generous hit box round
- *  the chain of beads `DeskSvg` draws: one pixel column (x 996–1000) hanging
+ *  the chain of beads `DeskSvg` draws: one pixel column (x 1012–1016) hanging
  *  from the shade's rim at y 172 to its handle at y 188–196, 204 pulled. */
-const LAMP_CHAIN_HIT: Rect = { x: 988, y: 165, w: 22, h: 42 };
+const LAMP_CHAIN_HIT: Rect = { x: 1002, y: 165, w: 22, h: 42 };
 
 /** how long a pull holds the chain down (`DeskSvg` spreads its beads and
  *  drops the handle two pixels) before the light flips and it snaps back */
@@ -257,8 +259,11 @@ const BURST_LEAD_MS = 280;
 export default function DeskScene({
   className,
   tracks,
+  layers,
 }: {
   className?: string;
+  /** the room apart, for a scroll that has depth (`moves/`) */
+  layers?: Layers;
   /** the speaker's songs (`lib/itunes`) */
   tracks: Track[];
 }) {
@@ -431,6 +436,7 @@ export default function DeskScene({
   useEffect(
     () => () => {
       if (pullTimer.current !== null) window.clearTimeout(pullTimer.current);
+      pullTimer.current = null;
     },
     [],
   );
@@ -693,8 +699,10 @@ export default function DeskScene({
           className="@container relative w-full"
           style={{ aspectRatio: `${DESK_VIEWBOX.w} / ${DESK_VIEWBOX.h}` }}
         >
+          {layers && <Back href={layers.back} />}
           <DeskSvg
             className="absolute inset-0 h-full w-full"
+            art={layers?.desk}
             lampOn={lampOn}
             chainPulled={chainPulled}
             pcFans={pcFans}
@@ -705,6 +713,8 @@ export default function DeskScene({
             chairStill={reduced || openId !== null}
             chairNudge={chairNudge}
           />
+          {layers && <Near run={printRun} href={layers.near} printing={printing} reduced={reduced} onDone={printed} />}
+          {layers && <Front href={layers.front} chair={layers.chair} still={reduced || openId !== null} nudge={chairNudge} />}
           <button
             type="button"
             aria-label={lampOn ? "Turn lamp off" : "Turn lamp on"}
@@ -723,23 +733,27 @@ export default function DeskScene({
             className="absolute cursor-pointer rounded-full outline-none"
             style={percentBox(PC_BUTTON_HIT)}
           />
-          <button
-            type="button"
-            aria-label={printing ? "The 3D printer is printing" : "Print on the 3D printer"}
-            aria-disabled={printing}
-            onClick={startPrint}
-            onMouseDown={(e) => e.preventDefault()}
-            className={`absolute rounded-full outline-none ${printing ? "cursor-default" : "cursor-pointer"}`}
-            style={percentBox(PRINT_BUTTON_HIT)}
-          />
+          <InLayer off={layers && "near"}>
+            <button
+              type="button"
+              aria-label={printing ? "The 3D printer is printing" : "Print on the 3D printer"}
+              aria-disabled={printing}
+              onClick={startPrint}
+              onMouseDown={(e) => e.preventDefault()}
+              className={`absolute rounded-full outline-none ${printing ? "cursor-default" : "cursor-pointer"}`}
+              style={percentBox(PRINT_BUTTON_HIT)}
+            />
+          </InLayer>
           {/* the chair: nothing to press, it just swivels a little as the
               pointer comes onto it */}
-          <div
-            aria-hidden
-            onMouseEnter={() => setChairNudge((n) => n + 1)}
-            className="absolute"
-            style={percentBox(CHAIR_HIT)}
-          />
+          <InLayer off={layers && "front"}>
+            <div
+              aria-hidden
+              onMouseEnter={() => setChairNudge((n) => n + 1)}
+              className="absolute"
+              style={percentBox(CHAIR_HIT)}
+            />
+          </InLayer>
           {/* the speaker: hovering it (or tabbing to it) opens its popup,
               which stands above it, clear of the plant's top — flush with
               its left edge, running off to the right (the `[data-speaker]`

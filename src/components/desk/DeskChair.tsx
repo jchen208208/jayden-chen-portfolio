@@ -26,7 +26,20 @@ const REACH = Math.min(REST, CHAIR.angles.length - 1 - REST);
 /** the wait before each swivel by itself (ms, a random wait in this range) */
 const WAIT_MS: [number, number] = [25_000, 60_000];
 
-export default function DeskChair({ still, nudge }: { still: boolean; nudge: number }) {
+/** every frame of it side by side, each `w` × `h` art pixels from (`x`, `y`) */
+export type ChairSheet = { sheet: string; x: number; y: number; w: number; h: number; angles: readonly number[] };
+
+export default function DeskChair({
+  still,
+  nudge,
+  chair = CHAIR,
+}: {
+  still: boolean;
+  nudge: number;
+  /** the same frames, whole: for when it isn't laid over the still scene
+   *  (`moves/room`) */
+  chair?: ChairSheet;
+}) {
   // frames off from how it stands
   const [turn, setTurn] = useState(0);
   // the swivel playing, if any — its next frame's request
@@ -81,17 +94,17 @@ export default function DeskChair({ still, nudge }: { still: boolean; nudge: num
   const frame = REST + (still ? 0 : turn);
   return (
     <svg
-      x={CHAIR.x}
-      y={CHAIR.y}
-      width={CHAIR.w}
-      height={CHAIR.h}
-      viewBox={`${frame * CHAIR.w} 0 ${CHAIR.w} ${CHAIR.h}`}
+      x={chair.x}
+      y={chair.y}
+      width={chair.w}
+      height={chair.h}
+      viewBox={`${frame * chair.w} 0 ${chair.w} ${chair.h}`}
       overflow="hidden"
     >
       <image
-        href={CHAIR.sheet}
-        width={CHAIR.w * CHAIR.angles.length}
-        height={CHAIR.h}
+        href={chair.sheet}
+        width={chair.w * chair.angles.length}
+        height={chair.h}
         preserveAspectRatio="none"
         style={{ imageRendering: "pixelated" }}
       />

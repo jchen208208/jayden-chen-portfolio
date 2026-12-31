@@ -1,16 +1,21 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import dynamic from "next/dynamic";
+import { useEffect, useRef, useState } from "react";
 import Hero from "./Hero";
 import DeskScene from "./DeskScene";
 import SignOffWords, { WORDS_H } from "./SignOffWords";
+import type { Move } from "./moves/move";
+import { DESK_POSE, NOW, underMiddle } from "./moves/now";
+import { placeIn } from "./sections/passage/stage";
 import Souvenir from "../site/souvenir/Souvenir";
 import { STAGE } from "../site/souvenir/wall/stage";
 import { DESK_FLOOR_START, DESK_FLOOR_Y, DESK_TOP_Y, DESK_VIEWBOX } from "@/lib/desk";
 import type { Track } from "@/lib/playlist";
 import { PROFILE } from "@/lib/site";
 import { clamp } from "@/lib/svg";
-import { DESK_RUNWAY_VH, DESK_SCROLL, deskRise, deskZoom } from "@/lib/deskScroll";
+import { deskLength, runwayVh } from "@/lib/deskScroll";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 
 /**
@@ -28,19 +33,6 @@ import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
  * plain, reliable pattern — no motion-value rig). Falls back to a static
  * stacked layout under `prefers-reduced-motion`.
  */
-
-/**
- * The desk's pose at each beat of the runway. The two ends are mirror images:
- * the desk starts at its natural size sitting `restY` *below* centre with the
- * title above it, and parks at that same size `restY` *above* centre with the
- * next section below it — the opening composition, flipped.
- */
-const DESK_POSE = {
-  /** px off centre the desk sits at either end — below at rest, above once parked */
-  restY: 184,
-  /** scale at the framed beat in the middle; both ends sit at 1 */
-  framed: 1.35,
-} as const;
 
 /**
  * The desk's pose at the top of the page (progress 0), written into the
@@ -81,29 +73,17 @@ const SIGN_OFF_TOP = `min(50cqh + ${parkedFloor("100cqw")} + ${GAP_OVER}, 100cqh
  * does.
  */
 const FOOTER_TUCK = `min(max(50vh - (${parkedFloor("100vw")}) - ${GAP_OVER}, ${WORDS_H}px) - ${WORDS_H + SOUVENIRS.below}px, 280px)`;
-
-/** ease-out cubic */
-const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
-/** ease-in-out sine — sets off and settles without a jolt */
-const easeInOut = (t: number) => (1 - Math.cos(Math.PI * t)) / 2;
-
-/** the stretch of the move (as progress, 0–1) over which each piece plays */
-const BEATS = {
-  /** the title has faded out by here */
-  heroFade: 0.21,
-  /** …and finished lifting by here */
-  heroLift: 0.44,
-  /** the next section starts rising here, a beat behind the desk, and has
-   *  arrived by the end of the move */
-  nextIn: 0.62,
+/** …and both of those where the desk's gone by the end and the sign-off has the
+ *  window to itself: its foot `foot` px under the middle, less in a short one */
+const ALONE_FOOT = 140;
+const ALONE = {
+  top: `min(50cqh + ${ALONE_FOOT - WORDS_H}px, 100cqh - ${WORDS_H + SOUVENIRS.below}px)`,
+  tuck: `clamp(0px, 50vh - ${ALONE_FOOT + SOUVENIRS.below}px, 280px)`,
 } as const;
 
-/** the sign-off's depth (`parallax`) goes by how far the page has left to
- *  scroll once the desk's parked, `most` px of it, so that what's at the back
- *  doesn't start up over the desk. Before that the page is pinned and the
- *  sign-off rises `rise` px into place: as far, for its depth, as `coming` px
- *  of scrolling. */
-const DEPTH = { most: 380, rise: 100, coming: 600 } as const;
+/** TO GO: the switch between the designs for the scroll, which is only in
+ *  development, and them with it */
+const MovesBoard = process.env.NODE_ENV === "development" ? dynamic(() => import("./moves/MovesBoard"), { ssr: false }) : null;
 
 export default function DeskStage({ tracks }: { tracks: Track[] }) {
   const runwayRef = useRef<HTMLDivElement>(null);
@@ -113,6 +93,10 @@ export default function DeskStage({ tracks }: { tracks: Track[] }) {
   const deskRef = useRef<HTMLDivElement>(null);
   const nextRef = useRef<HTMLElement>(null);
   const reduced = usePrefersReducedMotion();
+  const [picked, setPicked] = useState<Move>(NOW);
+  // a window too narrow for the desk has a list in its place (`DeskCardList`),
+  // and none of what the others move
+  const move = useMediaQuery("(max-width: 767.98px)") ? NOW : picked;
 
   useEffect(() => {
     if (reduced) {
@@ -128,6 +112,8 @@ export default function DeskStage({ tracks }: { tracks: Track[] }) {
     const desk = deskRef.current;
     const next = nextRef.current;
     if (!runway || !stage || !frame || !hero || !desk || !next) return;
+    deskLength.set(move);
+    const player = move.begin({ runway, stage, frame, hero, desk, next });
 
     // A phone or tablet lays the scene out in a desktop window of its own
     // (`.desk-frame`, globals.css), shrunk to fit a screen shorter than it —
@@ -138,43 +124,27 @@ export default function DeskStage({ tracks }: { tracks: Track[] }) {
 
       // the room between the title's button and the desk at rest, for the
       // sign-off to keep to at the other end (`SIGN_OFF_GAP`)
-      const button = hero.querySelector(`a[href="${PROFILE.resume}"]`);
+      const button = hero.querySelector<HTMLElement>(`a[href="${PROFILE.resume}"]`);
       const art = desk.querySelector<HTMLElement>("[data-desk]");
-      if (!button || !art) return;
-      const foot = (button.getBoundingClientRect().bottom - hero.getBoundingClientRect().top) / scale;
-      const top = frame.offsetHeight / 2 + DESK_POSE.restY + ((DESK_TOP_Y - DESK_VIEWBOX.h / 2) / DESK_VIEWBOX.w) * art.offsetWidth;
-      runway.style.setProperty("--sign-off-gap", `${Math.max(LEAST_GAP, Math.round(top - foot))}px`);
+      if (button && art) {
+        // (laid out, whatever the move's doing to them)
+        const { y, h } = placeIn(hero, button);
+        const top = frame.offsetHeight / 2 + DESK_POSE.restY + underMiddle(DESK_TOP_Y, art.offsetWidth);
+        runway.style.setProperty("--sign-off-gap", `${Math.max(LEAST_GAP, Math.round(top - y - h))}px`);
+      }
+      player.size?.();
     };
 
     let raf = 0;
     const apply = () => {
       raf = 0;
-      // progress through the whole move, 0 → 1, and what's left of the page after it
-      const move = window.innerHeight * DESK_SCROLL;
-      const t = clamp(window.scrollY / move, 0, 1);
-      const left = document.documentElement.scrollHeight - window.innerHeight - Math.max(window.scrollY, move);
-
-      // title: fully visible at rest, fades + lifts quickly as the desk takes over
-      const fade = clamp(t / BEATS.heroFade, 0, 1);
-      const lift = easeOut(clamp(t / BEATS.heroLift, 0, 1));
-      hero.style.opacity = String(1 - fade);
-      hero.style.transform = `translate3d(0, ${(-56 * lift).toFixed(1)}px, 0)`;
-      hero.style.pointerEvents = fade > 0.95 ? "none" : "auto";
-
-      // desk: always visible, always moving. It rises steadily from `restY`
-      // below centre to `restY` above it — slowest as it passes the centre —
-      // while it swells to its framed size and back, peaking right there.
-      const ty = DESK_POSE.restY * (1 - 2 * deskRise(t));
-      const scale = 1 + (DESK_POSE.framed - 1) * deskZoom(t);
-      desk.style.transform = `translate3d(0, ${ty.toFixed(1)}px, 0) scale(${scale.toFixed(4)})`;
-
-      // next section: rises into the room the shrinking desk vacates, a beat
-      // behind it so the two moves read as one handover rather than a crossfade
-      const n = easeInOut(clamp((t - BEATS.nextIn) / (1 - BEATS.nextIn), 0, 1));
-      next.style.opacity = String(n);
-      next.style.transform = `translate3d(0, ${((1 - n) * DEPTH.rise).toFixed(1)}px, 0)`;
-      next.style.setProperty("--to-go", `${(clamp(left, 0, DEPTH.most) + (1 - n) * DEPTH.coming).toFixed(1)}px`);
-      next.style.pointerEvents = n > 0.5 ? "auto" : "none";
+      const { innerHeight: h, scrollY } = window;
+      const gone = scrollY / h;
+      player.play({
+        into: clamp(gone / move.into, 0, 1),
+        out: clamp((gone - move.into) / move.out, 0, 1),
+        left: document.documentElement.scrollHeight - h - Math.max(scrollY, h * (move.into + move.out)),
+      });
     };
     // The desk is pixel art, so it must stay sharp at whatever size the move
     // leaves it. While it moves it's a promoted layer (`will-change`), which
@@ -186,10 +156,13 @@ export default function DeskStage({ tracks }: { tracks: Track[] }) {
     const SETTLE_MS = 150;
     const onScroll = () => {
       if (!raf) raf = requestAnimationFrame(apply);
+      if (!settle) player.moving?.(true);
       desk.style.willChange = "transform";
       window.clearTimeout(settle);
       settle = window.setTimeout(() => {
+        settle = 0;
         desk.style.willChange = "auto";
+        player.moving?.(false);
       }, SETTLE_MS);
     };
 
@@ -208,8 +181,9 @@ export default function DeskStage({ tracks }: { tracks: Track[] }) {
       cancelAnimationFrame(raf);
       window.clearTimeout(settle);
       desk.style.willChange = "";
+      player.remove?.();
     };
-  }, [reduced]);
+  }, [reduced, move]);
 
   if (reduced) {
     return (
@@ -223,45 +197,52 @@ export default function DeskStage({ tracks }: { tracks: Track[] }) {
   }
 
   return (
-    <div
-      ref={runwayRef}
-      className="desk-runway"
-      style={{ height: `${DESK_RUNWAY_VH}vh`, marginBottom: `calc(-1 * ${FOOTER_TUCK})` }}
-    >
+    <>
+      {MovesBoard && <MovesBoard onPick={setPicked} />}
       <div
-        ref={stageRef}
-        className="sticky top-0 flex h-screen items-center justify-center overflow-hidden"
+        // (another move starts afresh)
+        key={move.id}
+        ref={runwayRef}
+        className="desk-runway"
+        data-move={move.id}
+        data-into={move.into}
+        style={{ height: `${runwayVh(move)}vh`, marginBottom: `calc(-1 * ${move.alone ? ALONE.tuck : FOOTER_TUCK})` }}
       >
-        {/* the frame it's all laid out in: the whole stage on a desktop, a
-            desktop-sized window fitted to the screen on a phone or tablet
-            (`.desk-frame`, globals.css) */}
-        <div ref={frameRef} className="desk-frame">
-          {/* desk — visible from the first frame, the scroll only reframes it
-              (promoted only while it moves — see the effect above) */}
-          <div
-            ref={deskRef}
-            className="absolute inset-0 flex items-center justify-center"
-            style={DESK_REST_STYLE}
-          >
-            <DeskScene className="w-full" tracks={tracks} />
+        <div
+          ref={stageRef}
+          className="sticky top-0 flex h-screen items-center justify-center overflow-hidden"
+        >
+          {/* the frame it's all laid out in: the whole stage on a desktop, a
+              desktop-sized window fitted to the screen on a phone or tablet
+              (`.desk-frame`, globals.css) */}
+          <div ref={frameRef} className="desk-frame">
+            {/* desk — visible from the first frame, the scroll only reframes it
+                (promoted only while it moves — see the effect above) */}
+            <div
+              ref={deskRef}
+              className="absolute inset-0 flex items-center justify-center"
+              style={DESK_REST_STYLE}
+            >
+              <DeskScene className="w-full" tracks={tracks} layers={move.layers} />
+            </div>
+            {/* title — sits over the desk, lifts away on scroll */}
+            <div
+              ref={heroRef}
+              className="absolute inset-x-0 top-0 flex justify-center pt-[2cqh] will-change-transform sm:pt-[3cqh]"
+            >
+              <Hero />
+            </div>
+            {/* next section — hidden under the framed desk until it zooms back
+                out, close under where it parks */}
+            <NextSection
+              ref={nextRef}
+              className="absolute inset-x-0 flex justify-center opacity-0 will-change-transform"
+              style={{ top: move.alone ? ALONE.top : SIGN_OFF_TOP }}
+            />
           </div>
-          {/* title — sits over the desk, lifts away on scroll */}
-          <div
-            ref={heroRef}
-            className="absolute inset-x-0 top-0 flex justify-center pt-[2cqh] will-change-transform sm:pt-[3cqh]"
-          >
-            <Hero />
-          </div>
-          {/* next section — hidden under the framed desk until it zooms back
-              out, close under where it parks */}
-          <NextSection
-            ref={nextRef}
-            className="absolute inset-x-0 flex justify-center opacity-0 will-change-transform"
-            style={{ top: SIGN_OFF_TOP }}
-          />
         </div>
       </div>
-    </div>
+    </>
   );
 }
 

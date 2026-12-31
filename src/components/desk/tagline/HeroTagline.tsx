@@ -2,13 +2,14 @@
 
 import { useEffect, useRef, useState } from "react";
 import { PROFILE } from "@/lib/site";
+import { END_MS, TAGLINE_MS } from "../intro";
 import { bounceIn, type Frame } from "./ball";
 import BallArt from "./BallArt";
 import "./tagline.css";
 
 /**
  * The line under the hero name: where Jayden studies, then, smaller, what he
- * works on. As the name's "Jayden" settles, a tennis ball bounces in along it
+ * works on. As the name starts dropping in, a tennis ball bounces in along it
  * (`ball.ts`): each word of the first half shows as it's hit, then the line
  * after them springs the ball back into its place among them, standing in for
  * their "@", and the second half comes out from behind the line.
@@ -19,9 +20,9 @@ import "./tagline.css";
  * own CSS shows it (`tagline.css`).
  */
 
-/** when the ball sets off, ms after the first paint: it hits the first word
- *  330ms later, as the "n" of "Jayden" settles (`TIMING` in NameArt.tsx) */
-const START_MS = 1145;
+/** the ball sets off at `TAGLINE_MS` and is home by `END_MS`. If the page comes
+ *  alive late it goes that much faster, but never does its run in under this */
+const LEAST_MS = 1500;
 /** the second half's words: how long after the ball turns back the first one
  *  shows, and each one after it, ms */
 const PUSH_MS = 70;
@@ -44,7 +45,8 @@ export default function HeroTagline() {
 
     // the wait started with the first paint, so it's the clock
     const waited = Number(place.getAnimations()[0]?.currentTime ?? 0);
-    const from = performance.now() + Math.max(0, START_MS - waited);
+    const off = Math.max(waited, TAGLINE_MS);
+    const from = performance.now() + off - waited;
     const words = (half: string) => [...el.querySelectorAll<HTMLElement>(`${half} .hsub-word`)];
 
     // measured as it sets off, once the font's in
@@ -71,10 +73,12 @@ export default function HeroTagline() {
     let playing: ReturnType<typeof plan> | null = null;
     let last = "";
     const tick = () => {
-      const t = performance.now() - from;
-      if (t >= 0) {
+      const since = performance.now() - from;
+      if (since >= 0) {
         playing ??= plan();
         const { run, cues } = playing;
+        // where it is in its run, at whatever pace gets it home on time
+        const t = (since * run.ms) / Math.max(END_MS - off, LEAST_MS);
         while (cues.length && t >= cues[0].at) cues.shift()!.cue();
         const next = t < run.ms ? run.at(t) : null;
         const key = next ? `${next.sprite} ${next.x} ${next.y}` : "";

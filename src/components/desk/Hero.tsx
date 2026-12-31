@@ -1,45 +1,8 @@
-import Link from "next/link";
 import { PROFILE } from "@/lib/site";
-import { Icon, iconMaskImage } from "@/components/site/icons";
+import { Icon } from "@/components/site/icons";
+import HeroLinks from "./links/HeroLinks";
 import NameArt from "./name/NameArt";
 import HeroTagline from "./tagline/HeroTagline";
-
-/** the hover sweep: dark, mid, then pale amber (see `.sweep-bar`) */
-const SWEEP_BARS = [
-  { left: "0%", delay: "0ms", background: "color-mix(in srgb, var(--glow, #ffbe5c) 55%, #000)" },
-  { left: "29%", delay: "150ms", background: "var(--glow, #ffbe5c)" },
-  { left: "58%", delay: "300ms", background: "color-mix(in srgb, var(--glow, #ffbe5c) 55%, #fff)" },
-];
-
-/** GitHub / LinkedIn: the bare glyph, with the sweep running only inside its shape */
-const ICON_LINK = "sweep-btn text-white/50 transition-colors hover:text-white";
-
-function SweepIcon({ name, size }: { name: "github" | "linkedin"; size: number }) {
-  const mask = iconMaskImage(name);
-  return (
-    <span
-      aria-hidden
-      className="sweep-icon"
-      style={{ width: size, height: size, maskImage: mask, WebkitMaskImage: mask }}
-    >
-      <SweepBars />
-    </span>
-  );
-}
-
-function SweepBars() {
-  return (
-    <span aria-hidden className="pointer-events-none absolute inset-0">
-      {SWEEP_BARS.map((bar) => (
-        <span
-          key={bar.left}
-          className="sweep-bar"
-          style={{ left: bar.left, background: bar.background, transitionDelay: bar.delay }}
-        />
-      ))}
-    </span>
-  );
-}
 
 /**
  * The title card: name, study line, what he does, résumé, socials. This is the site's only
@@ -59,36 +22,9 @@ export default function Hero() {
       </h1>
       {/* where he studies and what he works on */}
       <HeroTagline />
+      <HeroLinks />
 
-      <div className="mt-7 flex items-center gap-4">
-        <a
-          href={PROFILE.github}
-          target="_blank"
-          rel="noreferrer"
-          aria-label="GitHub"
-          className={ICON_LINK}
-        >
-          <SweepIcon name="github" size={22} />
-        </a>
-        <Link
-          href={PROFILE.resume}
-          className="sweep-btn rounded-full border-2 border-white/65 px-5 py-2 font-title text-sm text-white/65 transition-colors hover:border-white"
-        >
-          <span className="sweep-label">Résumé</span>
-          <SweepBars />
-        </Link>
-        <a
-          href={PROFILE.linkedin}
-          target="_blank"
-          rel="noreferrer"
-          aria-label="LinkedIn"
-          className={ICON_LINK}
-        >
-          <SweepIcon name="linkedin" size={22} />
-        </a>
-      </div>
-
-      <p className="mt-10 flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.3em] text-white/25">
+      <p className="mt-5 flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.3em] text-white/25">
         Scroll
         <span aria-hidden className="scroll-cue">
           ↓

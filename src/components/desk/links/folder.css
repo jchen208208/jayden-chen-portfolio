@@ -1,0 +1,72 @@
+/* the folder (`folder.tsx`), and the word on the front of it */
+.hl-folder {
+  position: relative;
+  display: block;
+  transform-origin: 50% 100%;
+  animation: hl-land 400ms var(--wait) backwards;
+}
+/* it drops in and lands as the name's letters do (`nm-hop-y`), only less */
+@keyframes hl-land {
+  0% {
+    transform: translateY(-30px) scale(0.96, 1.06);
+    opacity: 0;
+    animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6);
+  }
+  20% {
+    opacity: 1;
+  }
+  40% {
+    transform: scale(1.1, 0.8);
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1);
+  }
+  66% {
+    transform: translateY(-5px) scale(0.98, 1.05);
+    animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.5);
+  }
+  84% {
+    transform: scale(1.03, 0.95);
+    animation-timing-function: ease-out;
+  }
+  100% {
+    transform: none;
+  }
+}
+/* (the page comes up past the top of the picture) */
+.hl-folder > svg {
+  overflow: visible;
+}
+.hl-folder > span {
+  position: absolute;
+  inset: 15px 0 0;
+  display: grid;
+  place-items: center;
+  font-size: 1rem;
+  line-height: 1;
+  color: #17171b;
+}
+
+/* the page in it jumps up out of it as it lands, and drops back into its place. It
+   comes up a bit under the mouse too, a pixel of its own at a time */
+.hl-page {
+  animation: hl-page 330ms calc(var(--wait) + 160ms) backwards;
+  transition: translate 120ms steps(2, start);
+}
+@keyframes hl-page {
+  0% {
+    translate: 0 5px;
+    animation-timing-function: steps(8);
+  }
+  45% {
+    translate: 0 -3px;
+    animation-timing-function: steps(4);
+  }
+  80%,
+  100% {
+    translate: 0 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hl:is(:hover, :focus-visible) .hl-page {
+    translate: 0 -2px;
+  }
+}

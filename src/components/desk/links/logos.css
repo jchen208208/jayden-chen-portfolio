@@ -1,0 +1,97 @@
+/* the logos (`logos.tsx`): a soft white, and full white under the mouse */
+.hl-logo {
+  color: rgb(255 255 255 / 0.68);
+  transition: color 150ms;
+}
+.hl:is(:hover, :focus-visible) .hl-logo {
+  color: #fff;
+}
+
+/* the cat pops its head up from under an edge that isn't there, a bit too far, and
+   settles. (The clip is that edge: it stays put as the head goes by it) */
+.hl-cat {
+  animation: hl-pop-up 340ms var(--wait) backwards;
+}
+@keyframes hl-pop-up {
+  0% {
+    transform: translateY(125%);
+    clip-path: inset(-30% -10% 125%);
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1);
+  }
+  60% {
+    transform: translateY(-16%);
+    clip-path: inset(-30% -10% -16%);
+    animation-timing-function: ease-in-out;
+  }
+  100% {
+    transform: none;
+    clip-path: inset(-30% -10% 0);
+  }
+}
+/* its ears are down on the way up, and spring up at the top */
+.hl-ear {
+  animation: hl-perk 320ms calc(var(--wait) + 150ms) backwards;
+}
+@keyframes hl-perk {
+  0% {
+    scale: 1 0.3;
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1);
+  }
+  45% {
+    scale: 1 1.35;
+    animation-timing-function: ease-in-out;
+  }
+  75% {
+    scale: 1 0.9;
+  }
+}
+
+/* the chat bubble springs open out of the tip of its tail, as a message does */
+.hl-bubble {
+  transform-origin: 20% 125%;
+  animation: hl-open 380ms var(--wait) backwards;
+}
+@keyframes hl-open {
+  0% {
+    transform: scale(0) rotate(-24deg);
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1);
+  }
+  50% {
+    transform: scale(1.2) rotate(5deg);
+    animation-timing-function: ease-in-out;
+  }
+  76% {
+    transform: scale(0.95) rotate(-2deg);
+    animation-timing-function: ease-in-out;
+  }
+  100% {
+    transform: none;
+  }
+}
+
+/* the sweep: three slanted bars in shades of the light, waiting off to the left,
+   run right across one after another and out the far side, and back again when
+   the mouse leaves */
+.hl-bar {
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: translateX(-290%) skewX(-14deg);
+  transition: transform 1.67s cubic-bezier(0.22, 1, 0.36, 1);
+  fill: color-mix(in srgb, var(--glow) 55%, #000);
+}
+.hl-bar:nth-of-type(3) {
+  transition-delay: 150ms;
+  fill: var(--glow);
+}
+.hl-bar:nth-of-type(4) {
+  transition-delay: 300ms;
+  fill: color-mix(in srgb, var(--glow) 55%, #fff);
+}
+.hl:is(:hover, :focus-visible) .hl-bar {
+  transform: translateX(320%) skewX(-14deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .hl-bar {
+    transition: none;
+  }
+}

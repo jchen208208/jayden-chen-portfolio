@@ -1,0 +1,9 @@
+/* the desk's room as a solid one (`solid.ts`): over what's on the screens, with holes
+   in it for them */
+.mv-solid {
+  position: absolute;
+  z-index: 5;
+  display: none;
+  max-width: none;
+  pointer-events: none;
+}

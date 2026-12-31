@@ -55,8 +55,12 @@ export default function DeskSvg({
   onPrinted,
   chairStill = false,
   chairNudge = 0,
+  art,
 }: {
   className?: string;
+  /** another picture for the still scene, with no chair or printer on it
+   *  (`moves/room`) */
+  art?: string;
   /** which print this is — each one runs from the start */
   printRun?: number;
   /** the 3D printer is printing (`PrinterJob`) */
@@ -90,7 +94,7 @@ export default function DeskSvg({
       preserveAspectRatio="xMidYMid meet"
     >
       <image
-        href={DESK_ART}
+        href={art ?? DESK_ART}
         x={DESK_GRID.x}
         y={DESK_GRID.y}
         width={DESK_GRID.cols * DESK_PX}
@@ -109,8 +113,8 @@ export default function DeskSvg({
         <PcFanLights on={pcFans} />
         {/* the fans' switch, in the light, lit while they're on */}
         <Pixels cells={pcFans ? POWER_ON : POWER_OFF} />
-        <PrinterJob key={printRun} printing={printing} reduced={reduced} onDone={onPrinted ?? noop} />
-        <DeskChair still={chairStill} nudge={chairNudge} />
+        {!art && <PrinterJob key={printRun} printing={printing} reduced={reduced} onDone={onPrinted ?? noop} />}
+        {!art && <DeskChair still={chairStill} nudge={chairNudge} />}
         {/* a couple of notes gliding up off the speaker and fading
             (`.speaker-note`, globals.css) — it's playing, and there to be
             played with */}
