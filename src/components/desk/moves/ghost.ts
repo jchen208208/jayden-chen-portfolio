@@ -19,8 +19,8 @@ import "./ghost.css";
  * The page scrolls away and the ghost in the name's pipes doesn't: they lift off
  * it, and it goes on down round the desk. It pulls the lamp's chain, and goes down
  * behind the desk to the chair: it gets hold of that by its arm, swings it round and
- * lets go of it, starts the PC's fans, and watches it slow down. Then on down, with the
- * view going after it, to wave by the "Hi!".
+ * lets go of it. From there it only goes down, past the PC, whose fans start, and
+ * through the floor, with the view going after it, to wave by the "Hi!".
  *
  * It's where the scroll puts it. Only what it does with its tail, its eyes and
  * its arm is by itself, and how the lamp goes on swaying.
@@ -32,46 +32,45 @@ type At = { x: number; y: number };
 
 type Way = readonly (readonly [p: number, x: number, y: number])[];
 /** when it's got hold of the chair, and lets go of it, and that's stopped; */
-const SWINGS = [0.6, 0.8, 0.985] as const;
+const SWINGS = [0.54, 0.77, 0.985] as const;
 /** how far round the chair goes with it, and altogether, in degrees; how fast it sets
  *  off, to the whole of the way in; */
-const TURNS = { held: 180, all: 360, off: 800 } as const;
+const TURNS = { held: 180, all: 360, off: 640 } as const;
 /** and how fast it's going when it lets go, to the whole of the way in: as much as there
  *  is for it to only get slower from there */
 const FLUNG = (1.5 * (TURNS.all - TURNS.held)) / (SWINGS[2] - SWINGS[1]);
-/** how far from the chair's post it is while it's holding on to it, and where the top of
- *  its head is */
-const HOLD = { r: 29, y: 121 } as const;
+/** how far from the chair's post it is while it's holding on to it, where the top of its
+ *  head is, and how much further down that is by when it lets go */
+const HOLD = { r: 29, y: 121, sinks: 6 } as const;
 /** when it's where, `p` of the way in: the top of its head, in the room's art pixels.
  *  Down to the chair, */
 const COMES: Way = [
   // up to the lamp's chain, and down with it
-  [0.33, 244, 44],
-  [0.355, 244, 47],
-  [0.385, 244, 51],
+  [0.297, 244, 44],
+  [0.32, 244, 47],
+  [0.347, 244, 51],
   // looking over the experience laptop, down behind it
-  [0.435, 238, 64],
-  [0.5, 232, 88],
+  [0.392, 238, 64],
+  [0.45, 232, 88],
   // and out from under the desk, to the chair's arm
-  [0.56, 231, 112],
+  [0.504, 231, 112],
   [SWINGS[0], POST.x + HOLD.r, HOLD.y],
 ];
-/** and on from it, to the PC, and out of the chair's way */
-const GOES: Way = [
-  [SWINGS[1], POST.x - HOLD.r, HOLD.y],
-  [0.86, 160, 117],
-  [0.91, 152, 111],
-  [0.96, 153, 113],
-  [1, 157, 117],
-];
+/** where it's got to by the end of the way in, on its way down from the chair, and how
+ *  fast it's still going then, to how fast it's been going */
+const DOWN = { x: 157, y: 149, still: 1.25 } as const;
+/** and when it's down by the "Hi!", of the way out: it goes along with that from there;
+ *  and when it waves */
+const LANDS = 0.62;
+const WAVES = 0.8;
 /** when it goes behind the desk, and comes out from under it */
-const BEHIND = [0.4, 0.57] as const;
+const BEHIND = [0.36, 0.513] as const;
 /** when it leaves the pipes behind, and gets to the lamp */
-const LEAVES = [0, 0.33] as const;
+const LEAVES = [0, 0.297] as const;
 /** when it's got hold of the chain, and the lamp comes on, and the chain's up again; */
-const PULLS = [0.34, 0.385, 0.4] as const;
-/** when the fans start */
-const FANS_AT = 0.9;
+const PULLS = [0.306, 0.347, 0.36] as const;
+/** when the fans start: it's going down past them */
+const FANS_AT = 0.88;
 /** art pixels from the foot of the desk to the top of what's under it, by the end */
 const CLEAR = 9;
 
@@ -94,7 +93,7 @@ function through(at: Way) {
   };
 }
 
-const [comesBy, goesBy] = [through(COMES), through(GOES)];
+const comesBy = through(COMES);
 /** how far round the chair is, in degrees: swung, and then slower and slower */
 const turnedBy = (p: number) => {
   const [from, off, still] = SWINGS;
@@ -106,12 +105,15 @@ const turnedBy = (p: number) => {
  *  chair is rather than the desk, 0 to 1 */
 const roundAt = (p: number): At & { near: number; by: number } => {
   const [from, off] = SWINGS;
-  if (p < from) return { ...comesBy(p), near: 0, by: easeInOut(clamp((p - 0.5) / 0.1, 0, 1)) };
-  if (p > off) return { ...goesBy(p), near: 0, by: 1 - easeInOut(clamp((p - off) / 0.1, 0, 1)) };
+  if (p < from) return { ...comesBy(p), near: 0, by: easeInOut(clamp((p - from + 0.09) / 0.09, 0, 1)) };
+  const sunk = HOLD.y + HOLD.sinks * clamp((p - from) / (off - from), 0, 1) ** 2;
+  if (p > off) {
+    const t = clamp((p - off) / (1 - off), 0, 1);
+    return { x: lerp(POST.x - HOLD.r, DOWN.x, easeInOut(t)), y: sunk + along(t, DOWN.y - sunk, (2 * HOLD.sinks * (1 - off)) / (off - from), (DOWN.y - sunk) * DOWN.still), near: 0, by: 1 - easeInOut(t) };
+  }
   // round the front of the chair with its arm
   const a = (turnedBy(p) * Math.PI) / 180;
-  const near = HOLD.r * Math.sin(a);
-  return { x: POST.x + HOLD.r * Math.cos(a), y: HOLD.y, near, by: 1 };
+  return { x: POST.x + HOLD.r * Math.cos(a), y: sunk, near: HOLD.r * Math.sin(a), by: 1 };
 };
 
 /* ── itself ────────────────────────────────────────────────────────────────── */
@@ -273,7 +275,7 @@ function ghost(frame: HTMLElement, desk: HTMLElement) {
 const swings = (p: number, turned: number): { reach?: Pose["reach"]; looks?: number } => {
   const [from, off, still] = SWINGS;
   if (p < from - 0.02 || p > still) return {};
-  if (p > off) return p > FANS_AT + 0.02 ? { looks: 1 } : {};
+  if (p > off) return { looks: 1 };
   const side = Math.cos((turned * Math.PI) / 180);
   const to = Math.abs(side) < 0.45 ? 0 : side > 0 ? -1 : 1;
   return { reach: to, looks: to };
@@ -313,7 +315,7 @@ function wakes(desk: HTMLElement, says: string) {
 
 export const GHOSTLY: Move = {
   id: "ghost",
-  into: 1.35,
+  into: 1.5,
   out: 1.5,
   alone: true,
   begin(parts) {
@@ -443,16 +445,16 @@ export const GHOSTLY: Move = {
       next.style.setProperty("--to-go", `${Math.round(clamp(left, 0, 380) + Math.min(less, 300) * 0.6)}px`);
       if (!p) return;
 
-      // down from under the desk, and over to the sign-off, that's come up by then
+      // on down as fast as it was going, and over to the sign-off, that's come up by then
       const its = lerp(px * size, 4, easeInOut(p));
-      const [, x, y] = GOES[GOES.length - 1];
-      const from = place({ x, y }, framed);
-      const t = easeInOut(clamp((p - 0.04) / 0.9, 0, 1));
-      const spot = { x: lerp(from.x, end.x, easeInOut(clamp((t - 0.25) / 0.75, 0, 1))), y: lerp(from.y - gone, end.y + less, t) };
-      it.put(spot, its, { looks: p > 0.93 ? 0 : undefined });
-      it.over.style.pointerEvents = p > 0.95 ? "auto" : "";
-      if (p > 0.95 && !waved) it.wave();
-      waved = p > 0.95;
+      const from = place(DOWN, framed);
+      const t = clamp(p / LANDS, 0, 1);
+      const going = ((DOWN.y - HOLD.y - HOLD.sinks) * DOWN.still * px * size * GHOSTLY.out * LANDS) / (GHOSTLY.into * (1 - SWINGS[1]));
+      const spot = { x: lerp(from.x, end.x, easeInOut(clamp((t - 0.25) / 0.75, 0, 1))), y: from.y - gone + along(t, end.y + less - from.y + gone, going, 0) };
+      it.put(spot, its, { looks: p > LANDS ? 0 : undefined });
+      it.over.style.pointerEvents = p > WAVES ? "auto" : "";
+      if (p > WAVES && !waved) it.wave();
+      waved = p > WAVES;
     };
 
     return {
