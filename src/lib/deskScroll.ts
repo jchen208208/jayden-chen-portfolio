@@ -20,12 +20,36 @@
  *  leaving the desk took a bit too much scrolling) */
 export const DESK_SCROLL = 1.8;
 
+/** a move's two halves, in viewport heights of scroll: in to the framed desk,
+ *  and out from it to the end */
+export type MoveLength = { into: number; out: number };
+
+/** today's: the framed beat's half way */
+export const NOW_LENGTH: MoveLength = { into: DESK_SCROLL / 2, out: DESK_SCROLL / 2 };
+
+/** the move in use: `DeskStage` sets it, and `SmoothScroll` catches the scroll
+ *  between its halves */
+let inUse = NOW_LENGTH;
+const told = new Set<() => void>();
+export const deskLength = {
+  get: () => inUse,
+  set(length: MoveLength) {
+    if (length === inUse) return;
+    inUse = length;
+    told.forEach((tell) => tell());
+  },
+  listen(tell: () => void) {
+    told.add(tell);
+    return () => void told.delete(tell);
+  },
+};
+
 /**
  * Runway height, in `vh` — the scroll the move travels, plus the viewport the
  * sticky stage itself eats. Sized so the pin releases exactly as the move
  * finishes.
  */
-export const DESK_RUNWAY_VH = 100 * (1 + DESK_SCROLL);
+export const runwayVh = ({ into, out }: MoveLength) => 100 * (1 + into + out);
 
 /** how much the desk slows as it passes the framed pose: its rise runs at
  *  `1 - LINGER` of its average speed there, and `1 + LINGER` at either end.
@@ -51,10 +75,10 @@ export function deskZoom(t: number) {
 }
 
 /**
- * Scroll position of the framed beat — the desk centred at its biggest, half
- * way through the move. `SmoothScroll` briefly catches the scroll here so one
+ * Scroll position of the framed beat — the desk centred at its biggest, between
+ * the move's two halves. `SmoothScroll` briefly catches the scroll here so one
  * hard flick can't fly straight past it.
  */
 export function deskGateY(viewportH: number) {
-  return viewportH * DESK_SCROLL * 0.5;
+  return viewportH * inUse.into;
 }

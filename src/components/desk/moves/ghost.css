@@ -1,0 +1,26 @@
+/* the ghost out of the name's pipes (`ghost.ts`): a canvas of its pixels, each of
+   them several of the canvas's, so that it goes smoothly from one of the window's
+   to the next */
+.mv-ghost {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+  pointer-events: none;
+}
+/* what's over the desk's own pixels, in the same ones: its lamp (`lampSway.ts`), and
+   its chair going round (`chairSpin.ts`) */
+.mv-sway,
+.mv-spin canvas {
+  position: absolute;
+  max-width: none;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+.mv-spin {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+  pointer-events: none;
+}

@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import Lenis from "lenis";
 import "lenis/dist/lenis.css";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
-import { deskGateY } from "@/lib/deskScroll";
+import { deskGateY, deskLength } from "@/lib/deskScroll";
 
 /**
  * Lenis smooth scrolling for the main page ("/") —
@@ -41,6 +41,8 @@ export default function SmoothScroll() {
   const pathname = usePathname();
   const reduced = usePrefersReducedMotion();
   const enabled = pathname === "/" && !reduced;
+  // where the frame is
+  const length = useSyncExternalStore(deskLength.listen, deskLength.get, deskLength.get);
 
   useEffect(() => {
     if (!enabled) return;
@@ -90,7 +92,7 @@ export default function SmoothScroll() {
       if (raf) cancelAnimationFrame(raf);
       lenis.destroy();
     };
-  }, [enabled]);
+  }, [enabled, length]);
 
   return null;
 }
