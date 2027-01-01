@@ -1,7 +1,7 @@
 import { clamp } from "@/lib/svg";
-import { flames, sparks } from "./camp/burning";
-import { lake, MOON, moon, mountains, STARS, TOPS, woods } from "./camp/land";
-import { camp, FLAMES, TOAST, toast } from "./camp/things";
+import { flames, smoke, sparks } from "./camp/burning";
+import { lake, MOON, moon, mountains, reflected, SHORE, STARS, TOPS, WATER, water, woods } from "./camp/land";
+import { camp, FLAMES, SMOKE, TOAST, toast } from "./camp/things";
 import { loaded } from "./cast/shared";
 import { drawSprite } from "./cast/sprites";
 import type { Layout, Part, Place } from "./layout";
@@ -46,7 +46,11 @@ const roomArt = () => (inRoom ??= corner());
 const SHEETS = {
   moon,
   mountains,
-  lake,
+  // (and what's in the water, which takes a while as well)
+  lake: () => {
+    reflected();
+    return lake();
+  },
   woods,
   ground: () => campArt().back,
   signs: () => campArt().front,
@@ -68,10 +72,12 @@ const rowsOf = (name: Name) => {
 /** all there is that's any work to draw, in the order it's needed */
 export const AHEAD: readonly Name[] = ["room", "blanket", "screen", "moon", "mountains", "lake", "woods", "ground", "signs", ...Array.from({ length: OPENS + 1 }, (_, n) => `sash-${n}` as const)];
 
-/** how many drawings a second of the fire, and of the room */
-export const FPS = { fire: 14, room: 10 } as const;
-/** the sheet the fire's on: the flames at the foot of it, in the middle, and sparks over */
-const FIRE = { w: FLAMES.w + 40, h: FLAMES.h + 30 } as const;
+/** how many drawings a second of the fire, the water, and the room */
+export const FPS = { fire: 14, water: 7, room: 10 } as const;
+/** how fast it all burns, next to how `burning` has it */
+const PACE = 0.68;
+/** how much there is to see of the smoke */
+const SMOKY = 0.3;
 /** the cast's pixels, next to the room's */
 const FINE = 2 / 3;
 /** which of the drawings of whoever's in bed has their eyes shut, or open */
@@ -83,7 +89,9 @@ const COMES_ON = 380;
 
 export function picture() {
   const all = drawings<Name>(rowsOf);
-  const fire = live(FIRE.w, FIRE.h);
+  const [fire, smokes, waves] = [live(FLAMES.w, FLAMES.h), live(SMOKE.w, SMOKE.h), live(WATER.w, WATER.h)];
+  /** what the water was last drawn for: when, and in which light */
+  let wet: readonly [number, unknown] = [-1, null];
 
   /** what's drawn next is in a sheet's own pixels, that's at `at`: `k`, canvas px to one
    *  of the screen's */
@@ -105,18 +113,30 @@ export function picture() {
     ctx.drawImage(all.get("mountains"), 0, 0);
     at("lake");
     ctx.drawImage(all.get("lake"), 0, TOPS.lake);
+    // (none of it's in the window till we're on our way out of that)
+    if (look.out > 0) {
+      const tide = Math.floor((look.now / 1000) * FPS.water) / FPS.water;
+      if (wet[0] !== tide || wet[1] !== inks) {
+        waves.draw(inks, (put) => water(tide, put));
+        wet = [tide, inks];
+      }
+      ctx.drawImage(waves.el, 0, SHORE);
+    }
     if (look.out < 1) return;
     at("woods");
     ctx.drawImage(all.get("woods"), 0, TOPS.woods);
     at("camp");
     ctx.drawImage(all.get("ground"), 0, 0);
-    const t = 3.4 + Math.floor((look.now / 1000) * FPS.fire) / FPS.fire;
+    const t = 3.4 + (Math.floor((look.now / 1000) * FPS.fire) / FPS.fire) * PACE;
+    smokes.draw(inks, (put) => smoke(SMOKE, t, put));
+    ctx.globalAlpha = SMOKY;
+    ctx.drawImage(smokes.el, SMOKE.x - SMOKE.w / 2, SMOKE.y - SMOKE.h);
+    ctx.globalAlpha = 1;
     fire.draw(inks, (put) => {
-      const from = (left: number, top: number) => (x: number, y: number, l: string) => put(left + x, top + y, l);
-      sparks(9, 60, FIRE.h - 14, t, from((FIRE.w - 60) / 2, 0));
-      flames(FLAMES, t, from((FIRE.w - FLAMES.w) / 2, FIRE.h - FLAMES.h));
+      sparks(9, 60, FLAMES.h - 14, t, (x, y, l) => put((FLAMES.w - 60) / 2 + x, y, l));
+      flames(FLAMES, t, put);
     });
-    ctx.drawImage(fire.el, FLAMES.x - FIRE.w / 2, FLAMES.y - FIRE.h);
+    ctx.drawImage(fire.el, FLAMES.x - FLAMES.w / 2, FLAMES.y - FLAMES.h);
     ctx.drawImage(all.get("signs"), 0, 0);
     ctx.drawImage(all.get(look.done ? "done" : "raw"), TOAST.x + look.stick.x, TOAST.y + look.stick.y);
   }

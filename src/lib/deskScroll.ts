@@ -109,3 +109,11 @@ export function deskZoom(t: number) {
 export function deskGateY(viewportH: number) {
   return viewportH * inUse.into;
 }
+
+/** what's asked of whatever's smoothing the page's scroll (`SmoothScroll`): the top, now */
+export const TO_TOP = "desk:to-top";
+/** straight back to the top of the page. The browser's own jump is for when nothing's
+ *  smoothing it: it'd be pulled back from that otherwise */
+export function toTop() {
+  if (window.dispatchEvent(new Event(TO_TOP, { cancelable: true }))) window.scrollTo({ top: 0, behavior: "instant" });
+}

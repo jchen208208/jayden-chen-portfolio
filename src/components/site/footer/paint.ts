@@ -24,7 +24,12 @@ export function live(w: number, h: number) {
       fill((x, y, l) => {
         if (x < 0 || y < 0 || x >= w || y >= h) return;
         const [r, g, b] = inks[l];
-        image.data.set([r, g, b, 255], (y * w + x) * 4);
+        const i = (y * w + x) * 4;
+        // (one at a time: there can be tens of thousands of these, ten times a second)
+        image.data[i] = r;
+        image.data[i + 1] = g;
+        image.data[i + 2] = b;
+        image.data[i + 3] = 255;
       });
       ctx.putImageData(image, 0, 0);
       return el;

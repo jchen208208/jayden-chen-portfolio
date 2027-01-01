@@ -149,6 +149,7 @@
   --font-mono: var(--font-jetbrains);
   --font-title: var(--font-chakra);
   --font-screen: var(--font-vt323);
+  --font-trail: var(--font-brush);
 }
 
 html {

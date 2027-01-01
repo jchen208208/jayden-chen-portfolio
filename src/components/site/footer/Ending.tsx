@@ -1,15 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type Ref } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode, type Ref } from "react";
 import { FolderArt } from "@/components/desk/links/folder";
 import { GitHub, LinkedIn } from "@/components/desk/links/logos";
 import { drawGhost, GHOST, type Pose } from "@/components/desk/moves/ghostArt";
 import { toPaths } from "@/components/desk/sections/pixelArt";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
+import { toTop } from "@/lib/deskScroll";
 import { PROFILE } from "@/lib/site";
-import { ADDRESS, boardsFor, paper, PAPERS, SHEET as CAMP, SITS, type Spot } from "./camp/things";
+import { BED, boardsFor, envelope, lamps, LETTER, MAIL, paper, PAPERS, PLANK, RIDE, SHEET as CAMP, SITS, type Spot } from "./camp/things";
 import { onThemeChange } from "./cast/colours";
 import { load, show } from "./cast/shared";
 import { journey, JOURNEY } from "./journey";
@@ -22,6 +23,8 @@ import "./ending.css";
 
 /** where something is on a sheet, in its pixels */
 const at = ({ x, y, w, h }: Spot): CSSProperties => ({ left: x * PX, top: y * PX, width: w * PX, height: h * PX });
+/** and where it is on something else that's there */
+const within = (it: Spot, of: Spot) => at({ ...it, x: it.x - of.x, y: it.y - of.y });
 
 function Go({ way, className, style, children, name }: { way: Way; className: string; style?: CSSProperties; children: ReactNode; name?: string }) {
   const props = { className, style, "aria-label": name };
@@ -41,10 +44,40 @@ function Art({ rows, className }: { rows: Rows; className?: string }) {
 
 const [BOARDS, PAPER, LIT] = [boardsFor(PAGES.map((p) => p.label)), paper(false), paper(true)];
 const PICTURES: readonly ReactNode[] = [<GitHub key="g" />, <LinkedIn key="l" />, <FolderArt key="r" px={2} />];
-const [WHO, HOST] = EMAIL.label.split("@");
+const [SEALED, GLOWING, LAMPS] = [envelope(false), envelope(true), lamps()];
+
+const UP = "Back to top";
+/** ms it goes dark for on the way */
+const DARK = 170;
+/** home: back to the top of the page at once, with only a blink in between */
+function drive({ currentTarget }: MouseEvent<HTMLElement>) {
+  const go = () => {
+    toTop();
+    // (and the keyboard's place on the page with it)
+    const top = document.querySelector<HTMLElement>("h1");
+    if (!top) return;
+    top.tabIndex = -1;
+    top.style.outline = "none";
+    // the ghost's scroll has the name hidden down here, and it's a few frames till it's back
+    let tries = 30;
+    const take = () => {
+      top.focus({ preventScroll: true });
+      if (document.activeElement !== top && tries--) requestAnimationFrame(take);
+    };
+    take();
+  };
+  const scene = currentTarget.closest<HTMLElement>("[data-scene]");
+  if (!scene || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return go();
+  const blink = scene.animate({ opacity: [1, 0] }, { duration: DARK, fill: "forwards" });
+  blink.onfinish = () => {
+    go();
+    blink.cancel();
+  };
+}
 
 /** what's to read at the camp, over the drawing of that: the pages on the signpost, the
- *  address on the mailbox, and the rest on the notice board */
+ *  address under the mailbox, the rest on the notice board, and the way back up on the
+ *  side of the truck */
 function Words({ ref, style }: { ref?: Ref<HTMLElement>; style?: CSSProperties }) {
   return (
     <nav ref={ref} aria-label="Footer" className="end-words" style={{ width: CAMP.w * PX, height: CAMP.h * PX, ...style }}>
@@ -57,9 +90,14 @@ function Words({ ref, style }: { ref?: Ref<HTMLElement>; style?: CSSProperties }
           </li>
         ))}
         <li>
-          <Go way={EMAIL} className="end-address" style={at(ADDRESS)} name={EMAIL.label}>
-            <span>{WHO}</span>
-            <span>@{HOST}</span>
+          <Go way={EMAIL} className="end-mail" style={at(MAIL)}>
+            <span className="end-letter" style={within(LETTER, MAIL)}>
+              <Art rows={SEALED} />
+              <Art rows={GLOWING} className="end-lit" />
+            </span>
+            <span className="end-plank" style={within(PLANK, MAIL)}>
+              {EMAIL.label}
+            </span>
           </Go>
         </li>
         {ELSEWHERE.map((way, i) => (
@@ -72,6 +110,12 @@ function Words({ ref, style }: { ref?: Ref<HTMLElement>; style?: CSSProperties }
             </Go>
           </li>
         ))}
+        <li>
+          <button type="button" onClick={drive} className="end-truck" style={at(RIDE)}>
+            <Art rows={LAMPS} className="end-lit" />
+            <span style={within(BED, RIDE)}>{UP}</span>
+          </button>
+        </li>
       </ul>
     </nav>
   );
@@ -79,7 +123,7 @@ function Words({ ref, style }: { ref?: Ref<HTMLElement>; style?: CSSProperties }
 
 const Copyright = ({ ref }: { ref?: Ref<HTMLParagraphElement> }) => (
   // in the window's corner, level with the theme bar in the other one
-  <p ref={ref} className="absolute bottom-0 left-0 flex h-[63px] items-center pl-5 font-screen text-[1.25rem] leading-none text-ink-soft">
+  <p ref={ref} className="absolute bottom-0 left-0 flex h-[63px] items-center pl-5 font-trail text-[1.375rem] leading-none text-ink-soft">
     © {new Date().getFullYear()} {PROFILE.name}
   </p>
 );
@@ -192,7 +236,7 @@ function Still({ narrow }: { narrow: boolean }) {
       <Scene of="room" h={narrow ? `calc(${((ROOM_H - 63) / 1284) * 100}vw + 63px)` : `${ROOM_H}px`} />
       {/* (too small to read, in a window like that) */}
       {narrow && (
-        <nav aria-label="Footer" className="pointer-events-auto px-5 pb-10 font-screen text-2xl leading-tight">
+        <nav aria-label="Footer" className="pointer-events-auto px-5 pb-10 font-trail text-2xl leading-tight">
           <ul className="flex flex-wrap justify-center gap-x-6 gap-y-2">
             {[...PAGES, ...ELSEWHERE, EMAIL].map((way) => (
               <li key={way.href}>
@@ -201,10 +245,16 @@ function Still({ narrow }: { narrow: boolean }) {
                 </Go>
               </li>
             ))}
+            <li>
+              <button type="button" onClick={drive} className="cursor-pointer text-ink hover:text-[var(--glow)] focus-visible:text-[var(--glow)]">
+                {UP}
+              </button>
+            </li>
           </ul>
         </nav>
       )}
-      <div className="relative">
+      {/* (and the © and the theme bar have a row of their own there: they'd be over the truck) */}
+      <div className={narrow ? "relative pb-[63px]" : "relative"}>
         <Scene of="camp" h={narrow ? "max(70vw, 260px)" : "min(100vh, 1100px)"}>
           {!narrow && <Words />}
         </Scene>

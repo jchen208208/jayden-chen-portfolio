@@ -6,7 +6,7 @@ import { Grid, type Rows } from "../shapes";
 export const SHEET = { w: 860, h: 445, floor: 417 } as const;
 export const MID = SHEET.w / 2;
 /** the far shore's row */
-const SHORE = SHEET.floor - 84;
+export const SHORE = SHEET.floor - 84;
 export const MOON = { x: MID - 6, y: SHEET.floor - 186, r: 18 } as const;
 
 /** always the same number, 0 to 1, for the same seed */
@@ -137,48 +137,126 @@ export function mountains(): Rows {
 
 /* ── the lake, and the woods along the far side of it ──────────────────────── */
 
-/** a fir a long way off, `h` tall, its foot at `y`: three boughs, one over the other */
-function speck(g: Grid, x: number, y: number, h: number, l: string) {
-  const wide = h * 0.3;
-  for (let j = 0; j < h; j++) {
-    const t = (j / h) * 2.99;
-    const half = Math.round(wide * ((Math.floor(t) + 1.1) / 3.2) * (0.3 + 0.8 * (t % 1)));
-    g.rect(x - half, y - h + j, half * 2 + 1, 1, l);
+/** a fir a long way off, `h` tall, its foot at `y`: a bare tip, and boughs that hang out
+ *  past the ones under them, by turns on one side and the other */
+function speck(g: Grid, x: number, y: number, h: number, l: string, seed: number) {
+  const wide = h * (0.19 + chance(seed) * 0.1) + 0.6;
+  const tip = h > 14 ? 3 : 2;
+  g.rect(x, y - h, 1, h, l);
+  for (const way of [-1, 1] as const) {
+    let [j, n] = [tip + (way > 0 ? Math.round(chance(seed + 2)) : 0), 0];
+    while (j < h) {
+      // one bough: in close at the top of it, and out further with every row
+      const tall = 2 + Math.round(chance(seed + n * 3.7 + way) * 1.6 + (j / h) * 1.6);
+      for (let k = 0; k < tall && j + k < h; k++) {
+        const out = wide * ((j + k) / h) ** 0.85 * (0.42 + 0.58 * ((k + 1) / tall)) + (chance(seed + n * 9.1 + way * 2) - 0.5) * 0.8;
+        g.rect(way > 0 ? x + 1 : x - Math.round(out), y - h + j + k, Math.round(out), 1, l);
+      }
+      j += tall;
+      n++;
+    }
   }
 }
 
 /** rows over the shore there's room for, for the tallest of those */
-const OVER = 34;
+const OVER = 44;
 /** the sheets that aren't at the top of the picture: the row each starts on */
 export const TOPS = { lake: SHORE - OVER, woods: 0 } as const;
 
 export function lake(): Rows {
   const g = new Grid(SHEET.w, SHEET.h - TOPS.lake);
   const y0 = OVER;
-  // the woods: lower in the middle, where there's most to see over them
-  for (const [ink, more, seed] of [["e", 6, 3], ["k", 0, 8]] as const)
+  // the woods: lower in the middle, where there's most to see over them, and in stands,
+  // with a tall one now and then
+  for (const [ink, more, seed] of [["e", 7, 3], ["k", 0, 8]] as const)
     for (let x = -4, i = 0; x < SHEET.w + 6; i++) {
       const out = Math.min(1, Math.abs(x - MID) / 330);
-      const h = Math.round(8 + more + out * out * 13 + (chance(seed + i * 1.9) ** 1.6) * 11);
-      speck(g, x, y0, h, ink);
-      x += 2 + Math.round(h * 0.24 + chance(seed + i * 4.3) * 3);
+      const stand = 2.5 * Math.sin(x / 19 + seed) + 1.5 * Math.sin(x / 7.3 + seed * 2);
+      const h = Math.round(10 + more + stand + out * out * 12 + chance(seed + i * 1.9) ** 2.4 * 13);
+      speck(g, x, y0, h, ink, seed + i * 2.7);
+      x += 2 + Math.round(h * 0.13 + chance(seed + i * 4.3) * 2.6);
     }
-  g.rect(0, y0 - 3, SHEET.w, 3, "k").rect(0, y0, SHEET.w, g.h, "u");
-  // and them in the water, just under the shore, longer where they're taller
-  for (let x = 0; x < SHEET.w; x += 1) {
-    const out = Math.min(1, Math.abs(x - MID) / 330);
-    const deep = 5 + out * 7 + Math.sin(x / 7) * 1.5 + Math.sin(x / 3.1 + 1) * 1.5;
-    for (let j = 0; j < deep; j++) if (j < 3 || j % 3) g.set(x + (j % 2), y0 + j, "k");
+  g.rect(0, y0 - 3, SHEET.w, 3, "k");
+
+  // (the water's on a sheet of its own, over this)
+  return g.rect(0, y0, SHEET.w, g.h - y0, "u").rows();
+}
+
+/** the water, from the shore down */
+export const WATER = { w: SHEET.w, h: SHEET.h - SHORE } as const;
+/** the waves that are going over it, all coming this way: how close together each one's
+ *  crests are along it and toward us, how fast it goes, and how much there is of it. They
+ *  cross one another, and it's that that breaks them up into short ones */
+const WAVES = [[0.034, 1, 0.55, 1], [-0.056, 1.13, 0.63, 1], [0.1, 1.6, 0.82, 0.5], [-0.15, 2.1, 1, 0.3]] as const;
+/** how steep one is all the way along it: its top's sharp, and it's broad and flat between
+ *  those. (Turned into a table once: there are a lot of pixels to ask it for) */
+const TURN = 1024;
+const STEEP = Float32Array.from({ length: TURN }, (_, i) => {
+  const a = (i / TURN) * Math.PI * 2;
+  return 4.4 * Math.cos(a) * Math.exp((Math.sin(a) - 1) * 2.2);
+});
+/** the water's tones, from the darkest */
+const TONES = ["u", "k", "e", "c", "d"] as const;
+
+/** how light the far side is in the water, by how far up it is there: the mountains and
+ *  the woods, upside down */
+let mirror: Uint8Array | undefined;
+const HIGH = 230;
+export function reflected() {
+  if (mirror) return mirror;
+  const [far, trees] = [mountains(), lake()];
+  mirror = new Uint8Array(HIGH * SHEET.w);
+  for (let up = 0; up < HIGH; up++)
+    for (let x = 0; x < SHEET.w; x++) {
+      const tree = trees[OVER - 1 - up]?.[x] ?? ".";
+      const l = far[SHORE - 1 - up]?.[x] ?? ".";
+      mirror[up * SHEET.w + x] = tree !== "." || l === "e" ? 1 : l === "." || l === "k" ? 0 : 2;
+    }
+  return mirror;
+}
+
+/** the water `t` seconds in. What's pale in it is the sides of the waves that are turned to
+ *  us, and the moon's only in those too: whole by the shore, and in pieces from there. Wide
+ *  and flat, as they're seen from low over it, and smaller the further off they are */
+export function water(t: number, put: (x: number, y: number, l: string) => void) {
+  const { w, h } = WATER;
+  const far = reflected();
+  const [at, step, much] = [new Float64Array(8), new Float64Array(8), new Float64Array(8)];
+  for (let j = 1; j < h; j++) {
+    // the same waves at two sizes, one twice the other, and some of each: that's how they
+    // get bigger toward us with every one of them still level
+    const size = Math.log2((j + 22) / 50);
+    const k = Math.floor(size);
+    const more = size - k;
+    const blend = more * more * (3 - 2 * more);
+    const near = Math.log((j + 22) / 50) * 21;
+    for (let n = 0; n < 8; n++) {
+      const [along, toward, speed, amount] = WAVES[n >> 1];
+      const big = k + (n & 1);
+      const phase = toward * near - speed * t + (n >> 1) * 2.1 + big * 4.7;
+      at[n] = ((phase / (Math.PI * 2)) % 1) * TURN + TURN * 4;
+      step[n] = ((along / 2 ** big) * TURN) / (Math.PI * 2);
+      much[n] = amount * toward * (n & 1 ? blend : 1 - blend);
+    }
+    const [deep, calm] = [j / 84, Math.max(0, 0.35 - j / 30)];
+    const wide = 15 + 8 * Math.sin(j * 0.9 + 1) * deep + 4 * deep;
+    for (let x = 0; x < w; x++) {
+      let steep = 0;
+      for (let n = 0; n < 8; n++) steep += STEEP[(at[n] + step[n] * x) & (TURN - 1)] * much[n];
+      const off = Math.abs(x - MOON.x + steep * 2.5) / wide;
+      if (off < 1 && deep < 1 && steep > -0.55 + deep * 1.5 + off * off * 0.5) {
+        put(x, j, deep < 0.16 && off < 0.6 ? "v" : deep < 0.3 && off < 0.75 ? "x" : deep < 0.38 ? "y" : deep < 0.66 ? "q" : "o");
+        continue;
+      }
+      const from = Math.min(w - 1, Math.max(0, Math.round(x + steep * 2)));
+      const up = Math.min(HIGH - 1, Math.max(0, Math.round(j * 1.9 + steep * 3)));
+      const dark = far[up * w + from];
+      const lit = steep > 1.4 + calm ? 2 : steep > 0.62 + calm ? 1 : steep < -0.5 ? -1 : 0;
+      // (there's nothing to see of a wave in the blackest of it unless it's a bit lighter)
+      const tone = dark + lit + (dark === 0 && lit > 0 ? 1 : 0);
+      if (tone > 0) put(x, j, TONES[tone]);
+    }
   }
-  // it's nearly flat: a few long ripples, further apart the nearer they are
-  for (let j = 17, n = 0; j < SHEET.floor - SHORE; j += 3 + Math.round(n / 5), n++)
-    for (let i = 0; i < 7; i++) {
-      const long = 10 + Math.round(chance(n * 5.3 + i) * (16 + n * 3));
-      g.rect(Math.round(chance(n * 7.9 + i * 3.1) * SHEET.w), y0 + j, long, 1, chance(n + i * 1.7) > 0.75 ? "c" : "e");
-    }
-  // the moon's on it, in pieces
-  for (const [j, wide, off, l] of [[1, 15, 0, "x"], [3, 9, 1, "v"], [5, 19, -1, "x"], [7, 8, 2, "x"], [9, 13, -2, "v"], [11, 6, 3, "x"], [13, 16, 0, "x"], [16, 9, -3, "x"], [19, 5, 2, "y"]] as const) g.rect(MOON.x - Math.floor(wide / 2) + off, y0 + j, wide, 1, l);
-  return g.rows();
 }
 
 /* ── the trees on this side ────────────────────────────────────────────────── */

@@ -4,7 +4,7 @@ import { BUFFER, buffer, signOffRise, SIGN_OFF } from "@/lib/deskScroll";
 import { clamp } from "@/lib/svg";
 import { easeInOut, lerp } from "@/components/desk/moves/move";
 import { MID, MOON, SHEET as LAND } from "./camp/land";
-import { TOP } from "./camp/things";
+import { HALF, TOP } from "./camp/things";
 import { PANE, SHEET as ROOM } from "./room/art";
 
 /** screen px to a pixel of the drawings, which is the desk's */
@@ -20,8 +20,6 @@ const SHORT = { under: 44, between: 20, corner: 170 } as const;
 /** somewhere a sheet is: where its top left is on the screen, and px to a pixel of it */
 export type Place = { x: number; y: number; px: number };
 
-/** how far either side of the camp's middle there's something to read */
-const CAMP_HALF = 252;
 /** what's in the room's window before it's opened: the point of the sky in the middle, and
  *  columns and rows the mountains are over from where they'll be, for the peak to be in it
  *  next to the moon */
@@ -62,7 +60,10 @@ export function layout(w: number, h: number, k = 1, alone = false) {
 
   // the land: as big as it has to be to fill a very wide window, and small enough for
   // all there is to read at the camp to be in a narrow one
-  const px = w < CAMP_HALF * 2 * PX ? w / (CAMP_HALF * 2) : Math.max(PX, Math.ceil(w / LAND.w));
+  let px = w < HALF * 2 * PX ? w / (HALF * 2) : Math.max(PX, Math.ceil(w / LAND.w));
+  // (and whole pixels of the screen's, if there's a size like that just under it)
+  const even = Math.floor(px * k) / k;
+  if (even > px * 0.94) px = even;
   const final = { x: Math.round(w / 2 - MID * px), y: Math.round(h - LAND.h * px) };
   /** the top row there is to see, by the fire */
   const top = -final.y / px;

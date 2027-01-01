@@ -19,18 +19,18 @@
   will-change: auto;
 }
 
-/* what's to read at the camp, over what it's written on. The pictures under it can't be
-   pointed at, and these can */
+/* what's to read at the camp, over what it's written on: painted on the wood with
+   a brush. The pictures under it can't be pointed at, and these can */
 .end-words {
   position: absolute;
   top: 0;
   left: 0;
   transform-origin: 0 0;
-  font-family: var(--font-screen);
+  font-family: var(--font-trail);
   line-height: 1;
   white-space: nowrap;
 }
-.end-words a {
+.end-words :is(a, button) {
   position: absolute;
   display: flex;
   align-items: center;
@@ -39,42 +39,72 @@
   outline: none;
   pointer-events: auto;
 }
-.end-words a:focus-visible {
+.end-words :is(a, button):focus-visible {
   outline: 3px solid var(--glow-pale);
   outline-offset: 3px;
 }
 
 /* a board of the signpost */
 .end-board {
-  font-size: 28px;
+  font-size: 37px;
 }
-.end-board:is(:hover, :focus-visible),
-.end-address:is(:hover, :focus-visible) {
-  color: var(--glow) !important;
+.end-words :is(.end-board, .end-mail, .end-truck):is(:hover, :focus-visible) {
+  color: var(--glow);
 }
 
-.end-words .end-address {
-  flex-direction: column;
-  gap: 4px;
-  font-size: 24px;
+/* what's lit when it's pointed at: a drawing of it that way, over the other */
+.end-words .end-lit {
+  opacity: 0;
+}
+.end-words :is(a, button):is(:hover, :focus-visible) .end-lit {
+  opacity: 1;
+}
+
+/* the mailbox: the letter that's painted on it, and the plank under it */
+.end-letter,
+.end-plank,
+.end-truck > span {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.end-letter > svg {
+  position: absolute;
+  inset: 0;
+}
+.end-plank {
+  font-size: 27px;
+}
+
+/* the truck: the way back up's painted on the side of it */
+.end-words .end-truck {
+  cursor: pointer;
+}
+.end-truck > span {
+  font-size: 30px;
+}
+.end-truck > svg {
+  position: absolute;
+  top: 0;
+  right: 0;
+  height: 100%;
+  max-width: none;
+}
+.end-words .end-truck:is(:hover, :focus-visible) .end-lit {
+  opacity: 0.85;
 }
 
 /* one of the papers on the notice board: in the light when it's pointed at */
 .end-words .end-paper {
   flex-direction: column;
   justify-content: flex-end;
-  padding-bottom: 12px;
-  font-size: 24px;
+  padding-bottom: 9px;
+  font-size: 26px;
 }
 .end-paper > svg {
   position: absolute;
   inset: 0;
-}
-.end-paper .end-lit {
-  opacity: 0;
-}
-.end-paper:is(:hover, :focus-visible) .end-lit {
-  opacity: 1;
 }
 .end-paper > span {
   position: relative;
