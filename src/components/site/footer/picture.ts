@@ -7,7 +7,7 @@ import { drawSprite } from "./cast/sprites";
 import type { Layout, Part, Place } from "./layout";
 import { drawings, live } from "./paint";
 import { ASLEEP, BAG, beanbag, byTheTV, corner, CORN_AT, GLASS, OPENS, PANE, popcorn, sashes, SHEET as ROOM } from "./room/art";
-import { SHOWN, titan, TV } from "./room/titan";
+import { FREEDOM } from "./room/freedom";
 import { PAGES } from "./ways";
 
 /**
@@ -55,6 +55,7 @@ const SHEETS = {
   room: () => roomArt().back,
   blanket: () => roomArt().front,
   popcorn,
+  screen: () => FREEDOM,
 } as const;
 type Name = keyof typeof SHEETS | `sash-${number}` | `bag-${number}` | `lit-${number}`;
 const rowsOf = (name: Name) => {
@@ -65,10 +66,10 @@ const rowsOf = (name: Name) => {
   return SHEETS[name as keyof typeof SHEETS]();
 };
 /** all there is that's any work to draw, in the order it's needed */
-export const AHEAD: readonly Name[] = ["room", "blanket", "moon", "mountains", "lake", "woods", "ground", "signs", ...Array.from({ length: OPENS + 1 }, (_, n) => `sash-${n}` as const)];
+export const AHEAD: readonly Name[] = ["room", "blanket", "screen", "moon", "mountains", "lake", "woods", "ground", "signs", ...Array.from({ length: OPENS + 1 }, (_, n) => `sash-${n}` as const)];
 
-/** how many drawings a second of the fire, and of the TV */
-export const FPS = { fire: 14, tv: 10 } as const;
+/** how many drawings a second of the fire, and of the room */
+export const FPS = { fire: 14, room: 10 } as const;
 /** the sheet the fire's on: the flames at the foot of it, in the middle, and sparks over */
 const FIRE = { w: FLAMES.w + 40, h: FLAMES.h + 30 } as const;
 /** the cast's pixels, next to the room's */
@@ -82,7 +83,7 @@ const COMES_ON = 380;
 
 export function picture() {
   const all = drawings<Name>(rowsOf);
-  const [screen, fire] = [live(TV.w, TV.h), live(FIRE.w, FIRE.h)];
+  const fire = live(FIRE.w, FIRE.h);
 
   /** what's drawn next is in a sheet's own pixels, that's at `at`: `k`, canvas px to one
    *  of the screen's */
@@ -121,8 +122,6 @@ export function picture() {
   }
 
   function drawTV(ctx: CanvasRenderingContext2D, ms: number) {
-    const t = ms / 1000;
-    screen.draw(all.inks(), (put) => titan(t, put));
     const { x, y, w, h } = GLASS;
     // it comes on from a line across the middle of it, as an old one did
     const comes = clamp(ms / COMES_ON, 0, 1);
@@ -131,7 +130,7 @@ export function picture() {
     ctx.beginPath();
     ctx.rect(x + (w - wide) / 2, y + (h - tall) / 2, wide, tall);
     ctx.clip();
-    ctx.drawImage(screen.el, x, y, w, h);
+    ctx.drawImage(all.get("screen"), x, y, w, h);
     if (comes < 1) {
       ctx.fillStyle = `rgb(${all.inks().n.join(" ")} / ${1 - comes})`;
       ctx.fillRect(x, y, w, h);
@@ -180,6 +179,6 @@ export function picture() {
 export type Picture = ReturnType<typeof picture>;
 
 /** how it looks when it isn't going anywhere: each of the two, all there is in it */
-const STILL = { tv: SHOWN * 1000, gives: 0, woken: false, stick: { x: 0, y: 0 }, done: true, now: 0 } as const;
+const STILL = { tv: COMES_ON, gives: 0, woken: false, stick: { x: 0, y: 0 }, done: true, now: 0 } as const;
 export const INSIDE: Look = { ...STILL, out: 0, down: 0, sat: true };
 export const OUTSIDE: Look = { ...STILL, out: 1, down: 1, sat: false };

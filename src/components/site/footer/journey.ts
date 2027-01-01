@@ -209,7 +209,7 @@ export function journey({ stage, canvas, words, snores, mark }: Parts) {
     else tvAt ||= now;
     const done = !!thereAt && now - thereAt > TOASTS;
     // (what goes on by itself only does so often, and not behind a section that's open)
-    const fps = look.out === 1 ? FPS.fire : FPS.tv;
+    const fps = look.out === 1 ? FPS.fire : FPS.room;
     const covered = location.pathname !== "/";
     if (gives !== look.gives || done !== look.done || (!covered && now - painted > 1000 / fps - 4)) dirty = true;
     if (!dirty) return;
