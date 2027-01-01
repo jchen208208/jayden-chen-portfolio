@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import Lenis from "lenis";
 import "lenis/dist/lenis.css";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
-import { deskGateY, deskLength } from "@/lib/deskScroll";
+import { deskGateY, deskLength, TO_TOP } from "@/lib/deskScroll";
 
 /**
  * Lenis smooth scrolling for the main page ("/") —
@@ -88,7 +88,14 @@ export default function SmoothScroll() {
     };
     if (!open) raf = requestAnimationFrame(watch);
 
+    const up = (e: Event) => {
+      e.preventDefault();
+      lenis.scrollTo(0, { immediate: true, force: true });
+    };
+    window.addEventListener(TO_TOP, up);
+
     return () => {
+      window.removeEventListener(TO_TOP, up);
       if (raf) cancelAnimationFrame(raf);
       lenis.destroy();
     };

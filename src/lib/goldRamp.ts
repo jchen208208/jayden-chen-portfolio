@@ -1,7 +1,6 @@
 /**
  * The black-and-gold ramp — Waterloo's colours — that the desk screens'
- * mosaic is coloured from (`ScreenMosaic`), shared with the footer's blocks
- * (`FooterBlocks`) so the two read as one palette.
+ * mosaic is coloured from (`ScreenMosaic`).
  */
 
 /** how gold (1) or how charcoal (0) a shade is, as colour stops: charcoal →
