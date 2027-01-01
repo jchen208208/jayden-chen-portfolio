@@ -1,5 +1,6 @@
 /** where the room and the camp are in a window `w` by `h`, and how the one's left for the
  *  other through its window. Numbers only */
+import { BUFFER, buffer, signOffRise, SIGN_OFF } from "@/lib/deskScroll";
 import { clamp } from "@/lib/svg";
 import { easeInOut, lerp } from "@/components/desk/moves/move";
 import { MID, MOON, SHEET as LAND } from "./camp/land";
@@ -9,9 +10,12 @@ import { PANE, SHEET as ROOM } from "./room/art";
 /** screen px to a pixel of the drawings, which is the desk's */
 export const PX = 3;
 /** px under the room, for the ©'s row */
-export const UNDER = 63;
+const UNDER = 63;
 /** and how tall the two are together */
 export const ROOM_H = ROOM.h * PX + UNDER;
+/** the same in a window too short for the sign-off to be in view over that: less if the
+ *  room's narrow enough to be between the © and the theme bar, `corner` px from each side */
+const SHORT = { under: 44, between: 20, corner: 170 } as const;
 
 /** somewhere a sheet is: where its top left is on the screen, and px to a pixel of it */
 export type Place = { x: number; y: number; px: number };
@@ -29,13 +33,27 @@ const SASHES = 34;
 const LOWER = { sky: 26, mountains: 34, lake: 54, camp: 158, woods: 240 } as const;
 export type Part = keyof typeof LOWER;
 
-const roomAt = (w: number, h: number): Place => {
-  const px = PX * Math.min(1, w / ((ROOM.w + 16) * PX));
-  return { x: Math.round((w - ROOM.w * px) / 2), y: h - UNDER - ROOM.h * px, px };
-};
+/** the room: by itself at the foot of the window, or under the sign-off, which it's close
+ *  under however tall the window is, and smaller than it's drawn in a short one. `k`:
+ *  the screen's own pixels to a px */
+function roomAt(w: number, h: number, k: number, alone: boolean): Place {
+  const wide = w / (ROOM.w + 16);
+  const at = (px: number, y: number): Place => ({ x: Math.round((w - ROOM.w * px) / 2), y: Math.round(y), px });
+  if (alone) return at(Math.min(PX, wide), h - UNDER - ROOM.h * Math.min(PX, wide));
+  const foot = h / 2 + SIGN_OFF.foot - signOffRise(h);
+  const left = h - foot;
+  const under = (w - ROOM.w * Math.min(PX, wide)) / 2 > SHORT.corner ? SHORT.between : SHORT.under;
+  let px = Math.min(PX, wide, (left - buffer(h) - under) / ROOM.h);
+  // (whole pixels of the screen's to each of its own, if that's near enough the same)
+  const whole = Math.round(px * k) / k;
+  if (px < PX && whole > px * 0.9 && whole < px * 1.04) px = whole;
+  px = Math.max(1, px);
+  // (a bit more room than that, if there is any)
+  return at(px, Math.min(foot + BUFFER, h - clamp(left - BUFFER - ROOM.h * px, under, UNDER) - ROOM.h * px));
+}
 
-export function layout(w: number, h: number) {
-  const room = roomAt(w, h);
+export function layout(w: number, h: number, k = 1, alone = false) {
+  const room = roomAt(w, h, k, alone);
   const pane = { x: room.x + (PANE.x + PANE.w / 2) * room.px, y: room.y + (PANE.y + PANE.h / 2) * room.px };
   /** how much closer it is once there's nothing of the room but what's in its window */
   const close = Math.max(w / ((PANE.w - SASHES) * room.px), (h / (PANE.h * room.px)) * 1.06);
@@ -55,6 +73,10 @@ export function layout(w: number, h: number) {
 
   return {
     room,
+    /** the point on the screen that it all grows about */
+    about,
+    /** how much bigger than it is the room, and all that's on the same wall, is by then */
+    grown: (t: number) => close ** easeInOut(t),
     /** the room, `t` of the way to its window and through it */
     nearer(t: number): Place {
       const by = close ** easeInOut(t);
@@ -67,11 +89,13 @@ export function layout(w: number, h: number) {
       const row = part === "camp" ? TOP : 0;
       const outside = { x: final.x, y: final.y + (sunk + row + (up + LOWER[part]) * (1 - easeInOut(down))) * px };
       if (t >= 1) return { ...outside, px };
-      // (through the glass it's wherever puts the moon in there)
+      // (through the glass it's wherever puts the moon in there, and as small as the room
+      // is, so the window frames it the same in a short screen as in a tall one)
+      const near = Math.min(px, room.px);
       const peak = part === "mountains" ? SEEN.peak : { x: 0, y: 0 };
-      const glass = { x: pane.x + (peak.x - SEEN.x) * px, y: pane.y + (row + LOWER[part] - LOWER.sky + peak.y - SEEN.y) * px };
+      const glass = { x: pane.x + (peak.x - SEEN.x) * near, y: pane.y + (row + LOWER[part] - LOWER.sky + peak.y - SEEN.y) * near };
       const over = easeInOut(t);
-      return { x: lerp(glass.x, outside.x, over), y: lerp(glass.y, outside.y, over), px };
+      return { x: lerp(glass.x, outside.x, over), y: lerp(glass.y, outside.y, over), px: lerp(near, px, over) };
     },
   };
 }

@@ -1,4 +1,4 @@
-import { GHOST_LENGTH } from "@/lib/deskScroll";
+import { buffer, GHOST_LENGTH, signOffRise } from "@/lib/deskScroll";
 import { clamp } from "@/lib/svg";
 import { STAGE } from "@/components/site/souvenir/wall/stage";
 import { WORDS_H } from "../SignOffWords";
@@ -71,8 +71,6 @@ const PULLS = [0.306, 0.347, 0.36] as const;
 const SPUN = { x: 156, y: 94, w: 88, h: 78, dots: 8, fills: 60 } as const;
 /** when the fans start: it's going down past them */
 const FANS_AT = 0.88;
-/** art pixels from the foot of the desk to the top of what's under it, by the end */
-const CLEAR = 9;
 
 /** a smooth way through places, each with when it's there, that sets off and stops
  *  gently */
@@ -311,13 +309,14 @@ export const GHOSTLY: Move = {
         pipe = { x: slot.x + 15 * its, rim: slot.y, foot: slot.y + slot.h, px: its };
         const says = placeIn(frame, hi);
         end = { x: says.x + says.w + 48, y: says.y + says.h - 19 * 4 };
-        // where the floor's to be by then: just over the sign-off
+        // where the floor's to be by then: that far over the sign-off, and a bit for what's
+        // stuck up there, which rides high with the page still to go up (`desk/parallax`)
         const { near, down } = inTo(1);
         const size = 1 / (1 - near);
         const each = px * size;
         const drop = (DESK_POSE.restY - down) * size;
         const top = next.offsetTop - (STAGE.h + STAGE.over - WORDS_H);
-        far = h / 2 + drop + (FLOOR - ROWS / 2) * each - (top - CLEAR * each);
+        far = h / 2 + drop + (FLOOR - ROWS / 2) * each - (top - buffer(page) - signOffRise(page) * 0.1);
         rises = Math.max(far, page - top + 8);
       },
       play({ into, out, left }) {

@@ -8,12 +8,11 @@ import { drawGhost, GHOST, type Pose } from "@/components/desk/moves/ghostArt";
 import { toPaths } from "@/components/desk/sections/pixelArt";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
-import { FOOTER_TUCK } from "@/lib/deskScroll";
 import { PROFILE } from "@/lib/site";
 import { ADDRESS, boardsFor, paper, PAPERS, SHEET as CAMP, SITS, type Spot } from "./camp/things";
 import { onThemeChange } from "./cast/colours";
 import { load, show } from "./cast/shared";
-import { journey, journeyLength } from "./journey";
+import { journey, JOURNEY } from "./journey";
 import { layout, PX, ROOM_H } from "./layout";
 import { INSIDE, OUTSIDE, picture } from "./picture";
 import { ASLEEP, SAT } from "./room/art";
@@ -96,17 +95,16 @@ export default function Ending() {
 }
 
 function Moving() {
-  const runway = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const words = useRef<HTMLElement>(null);
   const snores = useRef<HTMLDivElement>(null);
   const mark = useRef<HTMLParagraphElement>(null);
 
-  useEffect(() => journey({ runway: runway.current!, stage: stage.current!, canvas: canvas.current!, words: words.current!, snores: snores.current!, mark: mark.current! }), []);
+  useEffect(() => journey({ stage: stage.current!, canvas: canvas.current!, words: words.current!, snores: snores.current!, mark: mark.current! }), []);
 
   return (
-    <div ref={runway} className="pointer-events-none relative" style={journeyLength(FOOTER_TUCK)}>
+    <div className="relative" style={JOURNEY}>
       <div
         ref={stage}
         data-scene="ending"
@@ -152,7 +150,7 @@ function Scene({ of, h, children }: { of: "room" | "camp"; h: string; children?:
       if (!w || !tall) return;
       const k = Math.min(window.devicePixelRatio || 1, 2);
       [cv.width, cv.height] = [Math.round(w * k), Math.round(tall * k)];
-      drawn.draw(cv.getContext("2d")!, k, layout(w, tall), of === "room" ? INSIDE : OUTSIDE);
+      drawn.draw(cv.getContext("2d")!, k, layout(w, tall, k, true), of === "room" ? INSIDE : OUTSIDE);
       setSize({ w, h: tall });
     };
     const sized = new ResizeObserver(draw);
@@ -170,7 +168,7 @@ function Scene({ of, h, children }: { of: "room" | "camp"; h: string; children?:
     };
   }, [of]);
 
-  const where = size.w ? layout(size.w, size.h) : null;
+  const where = size.w ? layout(size.w, size.h, 1, true) : null;
   const place = where && (of === "room" ? where.room : where.land("camp", 1, 1));
   const head = of === "room" ? SAT : SITS;
   // the ghost's pixels are two of the picture's
@@ -194,7 +192,7 @@ function Still({ narrow }: { narrow: boolean }) {
       <Scene of="room" h={narrow ? `calc(${((ROOM_H - 63) / 1284) * 100}vw + 63px)` : `${ROOM_H}px`} />
       {/* (too small to read, in a window like that) */}
       {narrow && (
-        <nav aria-label="Footer" className="px-5 pb-10 font-screen text-2xl leading-tight">
+        <nav aria-label="Footer" className="pointer-events-auto px-5 pb-10 font-screen text-2xl leading-tight">
           <ul className="flex flex-wrap justify-center gap-x-6 gap-y-2">
             {[...PAGES, ...ELSEWHERE, EMAIL].map((way) => (
               <li key={way.href}>

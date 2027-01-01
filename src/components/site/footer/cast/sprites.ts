@@ -1,16 +1,14 @@
 /**
- * The two of the site's characters that are at the end of the page, each a sheet of
- * drawings (`scripts/cast/pack.py`) painted in the theme's light: Crumb, asleep in the
- * bed, and Jayden's own Eren, on the TV.
+ * Whoever of the site's characters is at the end of the page, each a sheet of drawings
+ * (`scripts/cast/pack.py`) painted in the theme's light: Crumb, asleep in the bed.
  */
 
 import type { StaticImageData } from "next/image";
 import { SHEET_LETTERS, SHEET_STEP, type Colours } from "./colours";
 import FRAMES from "./frames.json";
 import crumb from "./sheets/crumb.png";
-import eren from "./sheets/eren.png";
 
-const SHEETS = { crumb, eren } satisfies Record<string, StaticImageData>;
+const SHEETS = { crumb } satisfies Record<string, StaticImageData>;
 
 export type Name = keyof typeof SHEETS;
 const NAMES = Object.keys(SHEETS) as Name[];

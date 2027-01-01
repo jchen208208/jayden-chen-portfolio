@@ -1,46 +1,38 @@
 import { GHOST } from "@/components/desk/moves/ghostArt";
 import { ghostSprite, type At } from "@/components/desk/moves/ghostSprite";
 import { easeInOut, lerp } from "@/components/desk/moves/move";
-import { deskLength } from "@/lib/deskScroll";
+import { deskLength, FOOTER_TUCK, SIGN_OFF, SIGN_OFF_RISE, signOffRise } from "@/lib/deskScroll";
 import { clamp } from "@/lib/svg";
 import { MID, MOON } from "./camp/land";
 import { SITS } from "./camp/things";
 import { load, show } from "./cast/shared";
 import { onThemeChange } from "./cast/colours";
-import { layout, PX, ROOM_H, type Layout, type Place } from "./layout";
+import { layout, PX, type Layout, type Place } from "./layout";
 import { AHEAD, FPS, picture, type Look } from "./picture";
 import { PANE, SAT, solid } from "./room/art";
 
 /**
  * The last of the page's scroll. The ghost's been brought to the "Hi!" by the desk's
  * (`moves/ghost`); that one's taken off as this one's put on, in the very same place.
- * It goes down through the bed to the beanbag and watches some TV while the "Hi!" goes
- * up off the screen. Then it's up and out of the window, with us after it, over by the
- * moon, and down to the camp.
+ * It goes down through the bed of the room that's under that to the beanbag, and watches
+ * some TV. Then it's up and out of the window, with us after it, over by the moon, and
+ * down to the camp. The "Hi!" and the souvenirs are on the same wall as the window, so
+ * they go by with that as we get close to it.
  *
  * All of it's drawn from where the scroll is and runs backwards; but it never goes faster
  * than a ghost would, so after a flick it's still on its way when the page has stopped.
  */
 
-/** how long each of it is, in windows' heights of scroll (`journeyLength`): out through
- *  the window, down to the camp, and a bit to spare there */
-const LENGTH = { out: 0.95, down: 0.75, rest: 0.12 } as const;
-const AFTER = LENGTH.out + LENGTH.down + LENGTH.rest;
-/** the page's last stretch, as CSS: until the "Hi!" is gone and there's been some TV, and
- *  then that. `tuck`, how far the footer's tucked up (`FOOTER_TUCK`) */
-export function journeyLength(tuck: string) {
-  // px of scroll until all of the room's in view, when its stage is pinned
-  const pin = `max(0px, ${ROOM_H}px - ${tuck})`;
-  const before = `max(${pin} + 16vh, 58vh, 50vh + 160px)`;
-  return {
-    /** how far up the stage starts, for the room to be at its foot */
-    marginTop: `calc(max(${ROOM_H}px, ${tuck}) - 100vh)`,
-    height: `calc(${100 * (1 + AFTER)}vh + ${before} - ${pin})`,
-  };
-}
+/** how long each of it is, in windows' heights of scroll (`JOURNEY`): down to the beanbag
+ *  at the least, some TV, out through the window, down to the camp, and a bit to spare */
+const LENGTH = { in: 0.32, tv: 0.24, out: 0.95, down: 0.75, rest: 0.12 } as const;
+/** the last of the page, as CSS: its stage is as tall as the window, and starts as far up
+ *  as puts it in place just as the sign-off stops going up */
+export const JOURNEY = {
+  marginTop: `calc(${SIGN_OFF_RISE} + ${FOOTER_TUCK} - 100vh)`,
+  height: `calc(${100 * (1 + LENGTH.tv + LENGTH.out + LENGTH.down + LENGTH.rest)}vh + max(0px, ${100 * LENGTH.in}vh - ${SIGN_OFF_RISE}))`,
+};
 
-/** how far through that before the ghost's on the beanbag */
-const LANDS = 0.72;
 /** px before it sets off */
 const FIRST = 6;
 /** ms each part of it takes at its fastest, and how much quicker it is going back */
@@ -79,8 +71,7 @@ function through(points: readonly (At & { u: number; px: number })[], u: number)
 }
 
 type Parts = {
-  /** what the stage is pinned over, and the stage: the window's size */
-  runway: HTMLElement;
+  /** the window's size, pinned over the rest of the page's scroll */
   stage: HTMLElement;
   canvas: HTMLCanvasElement;
   /** what's to read at the camp, the sleeper's letters, and the © */
@@ -89,7 +80,7 @@ type Parts = {
   mark: HTMLElement;
 };
 
-export function journey({ runway, stage, canvas, words, snores, mark }: Parts) {
+export function journey({ stage, canvas, words, snores, mark }: Parts) {
   const root = document.documentElement;
   const ctx = canvas.getContext("2d")!;
   const it = ghostSprite(stage);
@@ -105,12 +96,11 @@ export function journey({ runway, stage, canvas, words, snores, mark }: Parts) {
     [w, h] = [stage.clientWidth, stage.clientHeight];
     k = Math.min(window.devicePixelRatio || 1, Math.sqrt(MOST / (w * h)));
     [canvas.width, canvas.height] = [Math.round(w * k), Math.round(h * k)];
-    where = layout(w, h);
-    const last = runway.offsetHeight - h + runway.getBoundingClientRect().top + window.scrollY - starts();
-    const there = last - LENGTH.rest * h;
-    const out = there - LENGTH.down * h;
-    const leaves = out - LENGTH.out * h;
-    marks = { lands: leaves * LANDS, leaves, out, there };
+    where = layout(w, h, k);
+    const lands = Math.max(signOffRise(h), LENGTH.in * h);
+    const leaves = lands + LENGTH.tv * h;
+    const out = leaves + LENGTH.out * h;
+    marks = { lands, leaves, out, there: out + LENGTH.down * h };
   };
   /** the scroll the desk's ends at */
   const starts = () => {
@@ -239,6 +229,7 @@ export function journey({ runway, stage, canvas, words, snores, mark }: Parts) {
     painted = now;
     dirty = false;
     drawn.draw(ctx, k, where, look);
+    passWall();
     const camp = where.land("camp", 1, look.down);
     words.style.transform = `translate(${camp.x}px, ${look.out < 1 ? h + 40 : camp.y}px) scale(${camp.px / PX})`;
     const { room } = where;
@@ -247,6 +238,35 @@ export function journey({ runway, stage, canvas, words, snores, mark }: Parts) {
     // (it isn't left over the room as that goes by)
     mark.style.opacity = String(Math.max(1 - look.out * 8, look.down * 4, 0));
   }
+
+  /* ── the "Hi!" and the souvenirs, over the room on the same wall ── */
+  const wall = document.querySelector<HTMLElement>(".desk-runway > *");
+  let [near, settles] = [0, 0];
+  function passWall() {
+    if (!wall || look.out === near) return;
+    near = look.out;
+    window.clearTimeout(settles);
+    if (!near) {
+      wall.style.cssText = "";
+      delete wall.dataset.passing;
+      return;
+    }
+    const by = where.grown(near);
+    // (where its foot's got to: with that off the top there's nothing left of it)
+    const foot = where.about.y + (h / 2 + SIGN_OFF.foot + 24 - signOffRise(h) - where.about.y) * by;
+    wall.style.transformOrigin = `${where.about.x}px ${where.about.y + signOffRise(h)}px`;
+    wall.style.scale = String(by);
+    wall.style.opacity = foot > 0 ? "1" : "0";
+    wall.style.pointerEvents = "none";
+    // it's drawn afresh, sharp, whenever it stops
+    wall.dataset.passing = "";
+    settles = window.setTimeout(() => (wall.dataset.passing = "stopped"), 150);
+  }
+  // got to with the keyboard, it's back in view
+  const back = () => {
+    if (look.out) window.scrollTo({ top: starts() + signOffRise(h), behavior: "instant" });
+  };
+  wall?.addEventListener("focusin", back);
 
   const redraw = () => {
     dirty = true;
@@ -262,7 +282,7 @@ export function journey({ runway, stage, canvas, words, snores, mark }: Parts) {
     last = performance.now();
     raf = requestAnimationFrame(frame);
   };
-  const near = new IntersectionObserver(([e]) => {
+  const inView = new IntersectionObserver(([e]) => {
     seen = e.isIntersecting;
     if (seen) return go();
     cancelAnimationFrame(raf);
@@ -279,7 +299,7 @@ export function journey({ runway, stage, canvas, words, snores, mark }: Parts) {
   size();
   // (on a page that's opened part of the way down, it's there already)
   s = clamp(window.scrollY - starts(), 0, marks.there);
-  near.observe(stage);
+  inView.observe(stage);
   const grows = new ResizeObserver(resize);
   grows.observe(stage);
   window.addEventListener("resize", resize);
@@ -305,7 +325,13 @@ export function journey({ runway, stage, canvas, words, snores, mark }: Parts) {
   return () => {
     cancelAnimationFrame(raf);
     never(idle);
-    near.disconnect();
+    inView.disconnect();
+    window.clearTimeout(settles);
+    wall?.removeEventListener("focusin", back);
+    if (wall) {
+      wall.style.cssText = "";
+      delete wall.dataset.passing;
+    }
     grows.disconnect();
     window.removeEventListener("resize", resize);
     unwatch();

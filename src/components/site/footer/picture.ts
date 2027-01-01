@@ -7,7 +7,7 @@ import { drawSprite } from "./cast/sprites";
 import type { Layout, Part, Place } from "./layout";
 import { drawings, live } from "./paint";
 import { ASLEEP, BAG, beanbag, byTheTV, corner, CORN_AT, GLASS, OPENS, PANE, popcorn, sashes, SHEET as ROOM } from "./room/art";
-import { SHOW, titan, TV } from "./room/titan";
+import { SHOWN, titan, TV } from "./room/titan";
 import { PAGES } from "./ways";
 
 /**
@@ -75,9 +75,6 @@ const FIRE = { w: FLAMES.w + 40, h: FLAMES.h + 30 } as const;
 const FINE = 2 / 3;
 /** which of the drawings of whoever's in bed has their eyes shut, or open */
 const EYES = { shut: 5, open: 0 } as const;
-/** and of who's on the TV, looking up at it, and where he's standing on that */
-const LOOKS_UP = 40;
-const STANDS = { x: 32, y: 87 } as const;
 /** ms to a breath */
 const BREATH = 3400;
 /** ms the TV takes to come on */
@@ -126,7 +123,6 @@ export function picture() {
   function drawTV(ctx: CanvasRenderingContext2D, ms: number) {
     const t = ms / 1000;
     screen.draw(all.inks(), (put) => titan(t, put));
-    const cast = loaded();
     const { x, y, w, h } = GLASS;
     // it comes on from a line across the middle of it, as an old one did
     const comes = clamp(ms / COMES_ON, 0, 1);
@@ -136,7 +132,6 @@ export function picture() {
     ctx.rect(x + (w - wide) / 2, y + (h - tall) / 2, wide, tall);
     ctx.clip();
     ctx.drawImage(screen.el, x, y, w, h);
-    if (cast) drawSprite(ctx, cast.eren, LOOKS_UP, x + STANDS.x * FINE, y + STANDS.y * FINE, FINE);
     if (comes < 1) {
       ctx.fillStyle = `rgb(${all.inks().n.join(" ")} / ${1 - comes})`;
       ctx.fillRect(x, y, w, h);
@@ -185,6 +180,6 @@ export function picture() {
 export type Picture = ReturnType<typeof picture>;
 
 /** how it looks when it isn't going anywhere: each of the two, all there is in it */
-const STILL = { tv: SHOW.best * 1000, gives: 0, woken: false, stick: { x: 0, y: 0 }, done: true, now: 0 } as const;
+const STILL = { tv: SHOWN * 1000, gives: 0, woken: false, stick: { x: 0, y: 0 }, done: true, now: 0 } as const;
 export const INSIDE: Look = { ...STILL, out: 0, down: 0, sat: true };
 export const OUTSIDE: Look = { ...STILL, out: 1, down: 1, sat: false };

@@ -10,6 +10,15 @@
   z-index: 1;
 }
 
+/* the "Hi!" and the souvenirs as we go by them, close: a picture of them while that's
+   moving, and drawn afresh at the size they are once it's stopped */
+.desk-runway > [data-passing=""] {
+  will-change: transform, opacity;
+}
+.desk-runway > [data-passing="stopped"] .desk-frame > * {
+  will-change: auto;
+}
+
 /* what's to read at the camp, over what it's written on. The pictures under it can't be
    pointed at, and these can */
 .end-words {

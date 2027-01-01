@@ -53,6 +53,11 @@ export const runwayVh = ({ into, out }: MoveLength) => 100 * (1 + into + out);
  *  under the middle of the window, and the room under that before the footer */
 export const SIGN_OFF = { foot: 140, clear: 90 } as const;
 
+/** px of nothing over the sign-off, up to the desk, and as much under it, down to the
+ *  room: it's a part of the page by itself. Less in a window `h` px tall that's short */
+export const BUFFER = 150;
+export const buffer = (h: number) => Math.min(BUFFER, Math.round(h * 0.13));
+
 /**
  * How far the footer then tucks up over the bottom of the pinned stage: to just
  * under the sign-off, so the room between them is the same in every window. It's
@@ -62,6 +67,16 @@ export const SIGN_OFF = { foot: 140, clear: 90 } as const;
  * (`SiteFooter`), or the page would end before the move does.
  */
 export const FOOTER_TUCK = `max(0px, 50vh - ${SIGN_OFF.foot + SIGN_OFF.clear}px)`;
+
+/**
+ * After the ghost's move the sign-off goes on up with the page only until all of the
+ * room under it (`site/footer`) is in view, and stays there over that: its foot's `room`
+ * px from the bottom of the window, or `least` from the top, where what's stuck up
+ * beside it is still all in view. `rise` is how far that is, px and as CSS.
+ */
+export const ROOM_UNDER = { room: 540 + BUFFER, least: 250 } as const;
+export const signOffRise = (viewportH: number) => Math.max(0, viewportH / 2 + SIGN_OFF.foot - Math.max(viewportH - ROOM_UNDER.room, ROOM_UNDER.least));
+export const SIGN_OFF_RISE = `max(0px, 50vh + ${SIGN_OFF.foot}px - max(100vh - ${ROOM_UNDER.room}px, ${ROOM_UNDER.least}px))`;
 
 /** how much the desk slows as it passes the framed pose: its rise runs at
  *  `1 - LINGER` of its average speed there, and `1 + LINGER` at either end.

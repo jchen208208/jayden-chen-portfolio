@@ -8,7 +8,9 @@ import Ending from "./footer/Ending";
  */
 export default function SiteFooter() {
   return (
-    <footer className="relative text-ink-soft">
+    // (a flow root, or its own margin and the desk's over it would come to only one. It lies
+    // over the foot of the souvenirs, so only the links in it take the mouse)
+    <footer className="pointer-events-none relative flow-root text-ink-soft">
       <Ending />
     </footer>
   );

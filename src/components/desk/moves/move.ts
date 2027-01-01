@@ -26,7 +26,7 @@ export type At = {
   /** how far in to the framed desk, and then out from it, 0 to 1 */
   into: number;
   out: number;
-  /** px the page has left to scroll once the move's over */
+  /** px the sign-off has left to go up with the page once the move's over */
   left: number;
 };
 

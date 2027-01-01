@@ -1,36 +1,61 @@
 /** the other corner of the desk's room, a letter a pixel (`shapes.ts`): a loft bed, the
- *  nook under it, the stairs up to it, and a window over those */
+ *  arched nook under it, the stairs flowing down from it, and a window over those. The
+ *  things in it are drawn in `things.ts` */
 import { firelit, Grid, type Rows } from "../shapes";
+import * as T from "./things";
 
 /** the sheet: its left edge is the sign-off's */
 export const SHEET = { w: 412, h: 159, floor: 155 } as const;
 const F = SHEET.floor;
 /** the bed: the row the top of its rail's on */
 const BED = { w: 240, rail: 52 } as const;
-/** what's open under it, and how round that is at the top */
-const NOOK = { x: 7, y: BED.rail + 12, w: BED.w - 14, round: 20 } as const;
-const STEP = { w: 43, h: 20, all: 4 } as const;
+/** what's open under it: an arch, its two corners `rx` by `ry` */
+const NOOK = { x: 7, y: BED.rail + 12, w: BED.w - 14, rx: 40, ry: 28 } as const;
+/** the stairs: how wide each is, the row its top's on, and how round its corner is */
+const STEPS = { w: 43, tops: [76, 96, 115, 135], round: 10, fillet: 5 } as const;
 
 export type Spot = { x: number; y: number; w: number; h: number };
 /** the TV's glass */
-export const GLASS: Spot = { x: 126, y: F - 78, w: 96, h: 56 };
+export const GLASS: Spot = { x: 108, y: F - 86, w: 96, h: 56 };
 /** the beanbag, and where the ghost's head's top left is when it's sat on that */
-export const BAG: Spot = { x: 42, y: F - 36, w: 62, h: 36 };
-export const SAT = { x: 67, y: F - 47 } as const;
+export const BAG: Spot = { x: 36, y: F - 36, w: 62, h: 36 };
+export const SAT = { x: 61, y: F - 47 } as const;
 /** and whoever's in bed: the point their feet are on, under the blanket */
-export const ASLEEP = { x: 34, y: BED.rail - 5 } as const;
+export const ASLEEP = { x: 36, y: BED.rail - 6 } as const;
 /** the window over the stairs: what's seen through it */
-export const PANE: Spot = { x: 274, y: 8, w: 108, h: 62 };
+export const PANE: Spot = { x: 285, y: 8, w: 108, h: 58 };
 
 /* ── the window ────────────────────────────────────────────────────────────── */
 
-/** its frame, and its sill */
+/** its frame, its sill, and a curtain tied back at each side */
 function frame(g: Grid) {
   const { x, y, w, h } = PANE;
   g.box(x - 6, y - 6, w + 12, h + 12, "e", { lit: "a", dim: "b" });
   g.box(x - 2, y - 2, w + 4, h + 4, "c", { lit: "c", dim: "b" });
   g.clear((i, j) => i >= x && i < x + w && j >= y && j < y + h);
-  g.box(x - 10, y + h + 4, w + 20, 5, "c", { lit: "a", dim: "b" }).rect(x - 7, y + h + 9, w + 14, 1, "k");
+  g.box(x - 7, y + h + 4, w + 14, 5, "c", { lit: "a", dim: "b" }).rect(x - 5, y + h + 9, w + 10, 1, "k");
+  // the rod, a knob on each end of it
+  g.rect(x - 19, 1, w + 36, 1, "a").rect(x - 19, 2, w + 36, 1, "b");
+  for (const end of [x - 21, x + w + 15]) g.put(end, 0, [".aa.", "ammb", "ammb", ".bb."]);
+  curtain(g, x - 17, 1);
+  curtain(g, x + w + 3, -1);
+}
+/** a curtain `T.CURTAIN` wide, from `x`, drawn in at its waist toward `way` */
+function curtain(g: Grid, x: number, way: 1 | -1) {
+  const { w, h, waist } = T.CURTAIN;
+  for (let j = 3; j < h; j++) {
+    // how much of it's left at this row: all of it at the top, least at the tie
+    const pinch = Math.max(0, 1 - Math.abs(j - waist) / (j < waist ? 40 : 18)) ** 1.6;
+    const wide = Math.round(w - pinch * (w - 6));
+    for (let i = 0; i < wide; i++) {
+      const col = way > 0 ? x + i : x + w - 1 - i;
+      // its folds run with it, closer together where it's drawn in
+      const fold = (i / wide) * 3 + 0.15;
+      const part = fold - Math.floor(fold);
+      g.set(col, j, i === wide - 1 || j === h - 1 ? "b" : i === 0 ? "c" : part < 0.22 ? "b" : part < 0.62 ? "c" : "e");
+    }
+    if (Math.abs(j - waist) < 2) for (let i = 0; i < wide + 1; i++) g.set(way > 0 ? x + i : x + w - 1 - i, j, j === waist - 1 ? "x" : "y");
+  }
 }
 /** how far open its two halves go, a drawing each */
 export const OPENS = 6;
@@ -62,134 +87,232 @@ export function sashes(open: number): Rows {
 
 /* ── the bed ───────────────────────────────────────────────────────────────── */
 
-/** the top of the blanket: over whoever's under it, and their feet, and the rest lies flat */
+/** the top of the duvet, from the head of the bed to where it ends: places by hand, eased
+ *  between, so it lies in one soft line */
+const DRAPE: readonly (readonly [number, number])[] = [[9, 44], [17, 39], [28, 36], [46, 36], [60, 38], [76, 41], [94, 39], [110, 37], [126, 40], [144, 43], [162, 42], [180, 39], [196, 40], [208, 45]];
+const [FROM, TO] = [DRAPE[0][0], DRAPE.at(-1)![0]];
 const TUCK = (x: number) => {
-  const hump = (at: number, wide: number, high: number) => high * Math.max(0, 1 - ((x - at) / wide) ** 2) ** 0.7;
-  return Math.round(BED.rail - 9 - Math.max(hump(ASLEEP.x + 2, 30, 9), hump(ASLEEP.x + 48, 30, 6), hump(ASLEEP.x + 92, 16, 7)));
+  const i = Math.max(0, DRAPE.findIndex(([at]) => at > x) - 1);
+  const [[x0, y0], [x1, y1]] = [DRAPE[i], DRAPE[i + 1] ?? DRAPE[i]];
+  const t = x1 > x0 ? (x - x0) / (x1 - x0) : 0;
+  return Math.round(y0 + (y1 - y0) * (t * t * (3 - 2 * t)));
 };
-/** a cushion, a bit plump */
-function cushion(g: Grid, x: number, y: number, w: number, h: number, body: string) {
-  g.over((i, j) => {
-    const [u, v] = [(i + 0.5 - x) / w, (j + 0.5 - y) / h];
-    if (u < 0 || u > 1 || v < 0 || v > 1) return false;
-    // its sides are drawn in, and its corners are out
-    const [inU, inV] = [0.035 * Math.sin(Math.PI * v), 0.045 * Math.sin(Math.PI * u)];
-    const cut = Math.min(u, 1 - u) * w + Math.min(v, 1 - v) * h;
-    return cut > 2.2 && u > inU && u < 1 - inU && v > inV && v < 1 - inV * 0.4;
-  }, body);
+/** whether there's bed at (`x`, `y`): what goes through it can't be seen in there */
+export const solid = (x: number, y: number) => x >= 0 && x < BED.w && y >= (x >= FROM && x < TO ? TUCK(Math.floor(x)) : BED.rail - 8) && y < NOOK.y;
+
+/** how far down the top of the nook is in column `i` */
+const archTop = (i: number) => {
+  const { x, y, w, rx, ry } = NOOK;
+  const d = Math.max(x + rx - i - 0.5, i + 0.5 - (x + w - rx), 0);
+  return y + ry * (1 - Math.sqrt(Math.max(0, 1 - (d / rx) ** 2)));
+};
+const inNook = (i: number, j: number) => i >= NOOK.x && i < NOOK.x + NOOK.w && j < F && j + 0.5 >= archTop(i);
+/** places along one of the arch's corners, from where it leaves the side to the top */
+const CORNER = Array.from({ length: 90 }, (_, n) => {
+  const a = (n / 89) * (Math.PI / 2);
+  return [NOOK.rx * (1 - Math.cos(a)), NOOK.ry * (1 - Math.sin(a))] as const;
+});
+/** how far (`i`, `j`) of the nook is from its edge, over or to the side of it */
+function fromArch(i: number, j: number) {
+  const { x, y, w, rx, ry } = NOOK;
+  const u = Math.min(i + 0.5 - x, x + w - i - 0.5);
+  const v = j + 0.5 - y;
+  if (u >= rx) return v;
+  if (v >= ry) return u;
+  let near = Infinity;
+  for (const [a, b] of CORNER) near = Math.min(near, (u - a) ** 2 + (v - b) ** 2);
+  return Math.sqrt(near);
+}
+
+/** a post, its rings and the knob on it */
+function post(g: Grid, x: number, top: number) {
+  g.box(x, top, 7, F - top, "e", { lit: "b", dim: "c" });
+  for (const y of [top + 2, top + 5, F - 10]) g.box(x - 1, y, 9, 2, "c", { lit: "a", dim: "b" });
+  g.put(x - 1, top - 8, ["...aaa...", "..ammmb..", ".ammmmmb.", ".ammmmmb.", ".ammmmmb.", "..ammmb..", "...bbb...", "..aaaaa.."]);
 }
 
 function bed(g: Grid) {
   const { w, rail } = BED;
-  // the posts it's on, the head of it higher than the foot
-  for (const [x, top] of [[0, rail - 26], [w - 7, rail - 10]] as const) {
-    g.box(x, top, 7, F - top, "e").rect(x + 3, top + 4, 1, F - top - 8, "c");
-    g.box(x - (x ? 0 : 1), top - 2, x ? 8 : 9, 3, "e");
+  post(g, 0, rail - 24);
+  post(g, w - 7, rail - 12);
+  // the mattress, piped along the top
+  g.box(7, rail - 8, w - 14, 9, "c", { lit: "m", dim: "b", cut: 1 }).rect(9, rail - 5, w - 18, 1, "b");
+  // the board along the front, and the arch cut out of it
+  g.shape((i, j) => i >= 6 && i < w - 6 && j >= rail && j < NOOK.y + NOOK.ry && !inNook(i, j), "e", "a", "c");
+  g.rect(8, rail + 2, w - 16, 1, "c");
+  // a moulding that runs round with the arch
+  for (let j = rail + 4; j < NOOK.y + NOOK.ry; j++)
+    for (let i = NOOK.x; i < NOOK.x + NOOK.w; i++) {
+      if (inNook(i, j)) continue;
+      if (inNook(i, j + 4) || inNook(i - 3, j + 2) || inNook(i + 3, j + 2)) {
+        if (!(inNook(i, j + 3) || inNook(i - 2, j + 1) || inNook(i + 2, j + 1))) g.set(i, j, "b");
+      }
+    }
+  for (const bolt of [10, w - 14]) g.put(bolt, rail + 5, [".aa.", "abbk", "abbk", ".kk."]);
+}
+
+/** the back wall of the nook: slats of wood */
+function slats(g: Grid) {
+  for (let i = NOOK.x; i < NOOK.x + NOOK.w; i++) {
+    const across = (i - NOOK.x) % 8;
+    for (let j = Math.floor(archTop(i)); j < F; j++) if (inNook(i, j)) g.set(i, j, across === 0 ? "c" : across < 5 ? "e" : "k");
   }
-  // the mattress
-  g.box(7, rail - 8, w - 14, 9, "c", { lit: "m", dim: "b" });
-  // the board along the front, its corners round where it comes down into the posts
-  const { x, y, w: wide, round } = NOOK;
-  const open = (i: number, j: number) => {
-    if (i < x || i >= x + wide || j < y) return false;
-    const [dx, dy] = [Math.max(x + round - i - 0.5, i + 0.5 - (x + wide - round), 0), Math.max(y + round - j - 0.5, 0)];
-    return Math.hypot(dx, dy) <= round;
-  };
-  g.shape((i, j) => i >= 6 && i < w - 6 && j >= rail && j < y + round && !open(i, j), "e", "a", "c");
-  g.rect(9, rail + 4, w - 18, 1, "c");
-  for (const bolt of [10, w - 13]) g.put(bolt, rail + 6, ["mb", "bk"]);
-  // the light under that, all the way round the top of the nook
-  const from = (i: number, j: number) => {
-    const [dx, dy] = [Math.max(x + round - i - 0.5, i + 0.5 - (x + wide - round), 0), Math.max(y + round - j - 0.5, 0)];
-    return dx && dy ? round - Math.hypot(dx, dy) : Math.min(i + 0.5 - x, x + wide - i - 0.5, j + 0.5 - y);
-  };
-  for (let j = y; j < y + round + 6; j++)
-    for (let i = x; i < x + wide; i++) {
-      if (!open(i, j)) continue;
-      const deep = from(i, j);
-      // (it runs out down the posts)
-      const out = Math.max(0, j - y - round * 0.72);
-      if (out > 9) continue;
-      const l = deep < 1 ? "v" : deep < 2 ? "x" : deep < 3 ? ((i * 3 + j) % 4 < 3 ? "z" : undefined) : deep < 4 ? ((i + j) % 2 ? "q" : undefined) : deep < 7 ? ((i + j * 2) % 5 === 0 ? "q" : undefined) : undefined;
-      if (l && (i * 7 + j * 3) % 10 >= out) g.set(i, j, l);
+}
+
+/** the strip of light round the inside of the arch: even bands, each darker than the one
+ *  before, dying away down the sides */
+const GLOW = [[1, "v"], [2, "x"], [3, "y"], [4, "q"], [5.5, "o"]] as const;
+function arch(g: Grid) {
+  const low = NOOK.y + NOOK.ry;
+  for (let j = NOOK.y; j < low + 26; j++)
+    for (let i = NOOK.x; i < NOOK.x + NOOK.w; i++) {
+      if (!inNook(i, j)) continue;
+      const d = fromArch(i, j);
+      const at = GLOW.findIndex(([to]) => d < to);
+      if (at < 0) continue;
+      const l = GLOW[at + Math.floor(Math.max(0, j - low + 4) / 6)]?.[1];
+      if (l) g.set(i, j, l);
     }
 }
 
-/** the blanket's ends */
-const [FROM, TO] = [10, BED.w - 34];
-/** whether there's bed at (`x`, `y`): what goes through it can't be seen in there */
-export const solid = (x: number, y: number) => x >= 0 && x < BED.w && y >= (x >= FROM && x < TO ? TUCK(Math.floor(x)) : BED.rail - 8) && y < NOOK.y;
+/** the duvet, its top turned down at the head, with the folds it lies in */
+function duvet(g: Grid) {
+  const hem = (i: number) => BED.rail + 4 + Math.round(1.6 * Math.sin(i / 11) + 0.7 * Math.sin(i / 5));
+  const foot = (i: number) => hem(i) - Math.max(0, 3 - Math.min(i - FROM, TO - 1 - i));
+  const within = (i: number, j: number) => i >= FROM && i < TO && j >= TUCK(i) && j <= foot(i);
+  for (let i = FROM; i < TO; i++) {
+    const [top, low] = [TUCK(i), foot(i)];
+    for (let j = top; j <= low; j++) {
+      const down = j - top;
+      // turned down at the head of it
+      const cuff = i < 70 ? 7 - Math.max(0, i - 63) : 0;
+      let l = down === 0 ? "a" : down < 4 ? "m" : low - j < 1 ? "c" : low - j < 4 ? "d" : "b";
+      if (cuff > 1 && down > 0 && down <= cuff) l = down === cuff ? "c" : down === 1 ? "a" : "m";
+      g.set(i, j, i === FROM ? "a" : i === TO - 1 ? "c" : l);
+    }
+    g.set(i, low + 1, "k");
+  }
+  // folds: deepest in the middle of each, with the light caught just over it
+  for (const [x0, y0, x1, y1, sag] of T.FOLDS) {
+    const steps = Math.abs(x1 - x0) * 2;
+    for (let n = 0; n <= steps; n++) {
+      const t = n / steps;
+      const [i, j] = [Math.round(x0 + (x1 - x0) * t), Math.round(y0 + (y1 - y0) * t + sag * Math.sin(Math.PI * t))];
+      const deep = Math.round(2 * Math.sin(Math.PI * t));
+      for (let d = 0; d <= deep; d++) if (within(i, j + d + 1)) g.set(i, j + d, d === deep && deep > 1 ? "c" : "d");
+      if (deep && within(i, j - 2)) g.set(i, j - 1, "m");
+    }
+  }
+}
 
-function blanket(g: Grid) {
-  const { rail } = BED;
-  const [from, to] = [FROM, TO];
-  const over = (i: number, j: number) => i >= from && i < to && j >= TUCK(i) && j < rail + 5 - (i % 23 < 2 ? 1 : 0);
-  g.over(over, "b", "a", "d");
-  // it's turned down at the top, and quilted
-  g.tint(over, (i, j) => {
-    const down = j - TUCK(i);
-    if (down < 4) return "m";
-    if (down === 4) return "c";
-    return (i + j) % 11 === 0 || (i - j + 400) % 11 === 0 ? "d" : undefined;
-  });
+/** a knitted throw on the end of it, hanging over the side: its folds run down it, with two
+ *  bands across and a fringe */
+function throwOver(g: Grid) {
+  const [x, w] = [116, 34];
+  for (let i = 0; i < w; i++) {
+    const end = Math.min(i, w - 1 - i);
+    const top = TUCK(x + i) - 1 + Math.max(0, 2 - end);
+    const low = BED.rail + 9 + Math.round(1.4 * Math.sin(i / 3.4));
+    for (let j = top; j <= low; j++) {
+      const fold = (i + Math.floor((j - top) / 5)) % 11;
+      const band = low - j === 3 || low - j === 6;
+      let l = fold < 3 ? "y" : fold < 8 ? "z" : "q";
+      if (band) l = fold < 3 ? "w" : fold < 8 ? "x" : "y";
+      g.set(x + i, j, j === top ? "y" : end === 0 || j === low ? "q" : l);
+    }
+    if (i % 3 !== 2) g.rect(x + i, low + 1, 1, 2, "z").set(x + i, low + 3, i % 3 ? "q" : ".");
+  }
 }
 
 /* ── the stairs ────────────────────────────────────────────────────────────── */
 
-/** a book's back: how wide, how tall and what it's in */
-const BOOKS = [[4, 15, "b"], [3, 13, "c"], [5, 16, "e"], [3, 14, "m"], [4, 12, "c"]] as const;
+/** whether the stairs are at (`i`, `j`): their corners are round, and so is where each
+ *  comes down to the next */
+function stair(i: number, j: number) {
+  const { w, tops, round, fillet } = STEPS;
+  if (i < BED.w || i >= SHEET.w || j >= F) return false;
+  const n = Math.floor((i - BED.w) / w);
+  const [left, right, top, X, Y] = [BED.w + n * w, BED.w + (n + 1) * w, tops[n], i + 0.5, j + 0.5];
+  if (Y >= top) return X <= right - round || Y >= top + round || Math.hypot(X - (right - round), Y - (top + round)) <= round;
+  return n > 0 && X < left + fillet && Y > top - fillet && Math.hypot(X - (left + fillet), Y - (top - fillet)) >= fillet;
+}
+/** how far in from their top, or the side that's away from the bed, each pixel is */
+const IN = Array.from({ length: 7 }, (_, dx) => Array.from({ length: 7 }, (_, dy) => [dx, -dy, Math.hypot(dx, dy)] as const)).flat().sort((a, b) => a[2] - b[2]);
 
-/** solid, a light under the edge of each, and things kept in them: a racket, books, and
- *  drawers */
+/** one long board flowing down over all of them with a light under it, and an arched
+ *  cupboard in each, with what's kept there */
 function stairs(g: Grid) {
-  for (let i = 0; i < STEP.all; i++) {
-    const [x, y] = [BED.w + i * STEP.w, BED.rail + STEP.h * (i + 1) + 3];
-    const w = STEP.w;
-    g.box(x, y, w, F - y, "e", { lit: "b", dim: "c" });
-    // the light under its edge
-    g.rect(x + 1, y + 1, w - 2, 1, "x");
-    for (let j = 2; j < 6; j++) for (let k = 0; k < w - 2; k++) if ((k * 5 + j * 7) % 8 > j * 1.3) g.set(x + 1 + k, y + j, j < 3 ? "z" : "q");
-    // the tread, over the edge of it a bit
-    g.box(x - (i ? 1 : 0), y - 3, w + 3, 4, "c", { lit: "a", dim: "b" });
-    if (i === 0) {
-      // open at the front, for the racket
-      g.box(x + 6, y + 10, w - 12, F - y - 15, "k", { lit: "c", dim: "b" });
-      racket(g, x + 21, y + 14);
-    } else if (i === 1) {
-      // books, and a drawer under them
-      g.box(x + 5, y + 9, w - 10, 20, "k", { lit: "c", dim: "b" });
-      let at = x + 7;
-      BOOKS.forEach(([bw, h, ink]) => {
-        g.box(at, y + 28 - h, bw, h, ink, { lit: "m", dim: "c" });
-        at += bw;
-      });
-      g.put(at + 1, y + 23, [".vvx.", "vxxvx", "xxvxx", "xvxxy", ".xyy."]);
-      drawer(g, x + 5, y + 33, w - 10, F - y - 37);
-    } else drawer(g, x + 5, y + 9, w - 10, F - y - 13);
-  }
-}
-function drawer(g: Grid, x: number, y: number, w: number, h: number) {
-  if (h < 5) return;
-  g.box(x, y, w, h, "e", { lit: "b", dim: "c" });
-  const mid = y + Math.floor(h / 2) - 1;
-  g.rect(x + w / 2 - 5, mid, 10, 1, "a").rect(x + w / 2 - 5, mid + 1, 10, 1, "k");
-}
+  const { w, tops } = STEPS;
+  for (let j = tops[0]; j < F; j++)
+    for (let i = BED.w; i < SHEET.w; i++) {
+      if (!stair(i, j)) continue;
+      const deep = IN.find(([dx, dy]) => !stair(i + dx, j + dy))?.[2] ?? 9;
+      if (deep <= 5.4) g.set(i, j, deep <= 1 ? "a" : deep <= 2.3 ? "m" : deep <= 4.2 ? "b" : "c");
+      else g.set(i, j, (i - BED.w) % w === 0 && i > BED.w ? "k" : i === BED.w ? "b" : "e");
+    }
+  // the light under the board, on each step's top
+  for (let i = BED.w; i < SHEET.w; i++)
+    for (let j = tops[0]; j < F; j++) {
+      if (!stair(i, j)) continue;
+      let up = 1;
+      while (up < 14 && stair(i, j - up)) up++;
+      const l = up === 7 ? "v" : up === 8 ? "x" : up === 9 ? "y" : up === 10 ? "q" : up === 11 ? "o" : undefined;
+      if (l && (IN.find(([dx, dy]) => !stair(i + dx, j + dy))?.[2] ?? 9) > 5.4) g.set(i, j, l);
+    }
 
-/** a racket stood in there, about as long as it'd really be next to a bed */
-function racket(g: Grid, x: number, y: number) {
-  const head = (i: number, j: number, by: number) => ((i + 0.5 - x) / (8.5 - by)) ** 2 + ((j + 0.5 - y - 10) / (10.5 - by)) ** 2 <= 1;
-  for (let j = y; j < y + 22; j++) for (let i = x - 9; i < x + 9; i++) if (head(i, j, 1.6) && ((i - x + 20) % 3 === 0 || (j - y) % 3 === 1)) g.set(i, j, "c");
-  g.shape((i, j) => {
-    if (head(i, j, 0) && !head(i, j, 1.7)) return true;
-    const down = j - y;
-    // the throat's two arms, and the grip
-    if (down >= 19 && down < 27) return Math.abs(Math.abs(i + 0.5 - x) - (27 - down) * 0.62) < 1.1;
-    return down >= 26 && down < 44 && Math.abs(i + 0.5 - x) < (down < 30 ? 1.2 : 2.1);
-  }, "m", "a", "b");
-  for (let j = y + 31; j < y + 43; j += 3) g.rect(x - 1, j, 2, 1, "k");
+  // the wardrobe: a rail, what's hung on it, and shoes on a shelf under
+  const a = BED.w + 4;
+  niche(g, a, 91, 35, F - 95, 16);
+  g.rect(a + 2, 106, 31, 1, "a").rect(a + 2, 107, 31, 1, "b");
+  g.put(a + 2, 104, T.JACKET).put(a + 11, 104, T.TEE).put(a + 21, 104, T.HOODIE);
+  g.box(a + 1, 136, 33, 3, "c", { lit: "a", dim: "b" });
+  g.put(a + 18, 131, T.CAP);
+  g.put(a + 3, 141, T.SNEAKER).put(a + 19, 141, T.SNEAKER);
+
+  // tennis: a racket, a can of balls, and one that's out
+  const b = BED.w + w + 4;
+  niche(g, b, 110, 35, F - 114, 12);
+  T.racket(g, b + 12, 110);
+  g.put(b + 22, 133, T.CAN).put(b + 2, 144, T.BALL);
+
+  // books, and a globe
+  const c = BED.w + w * 2 + 4;
+  niche(g, c, 129, 35, F - 133, 7);
+  g.put(c + 2, 134, T.BOOKS).put(c + 22, 136, T.GLOBE);
+
+  // the last one's too low for more than a drawer, so a plant's stood on it
+  const d = BED.w + w * 3 + 5;
+  g.box(d, 147, 32, 6, "c", { lit: "a", dim: "b" }).rect(d + 12, 149, 8, 2, "k").rect(d + 12, 149, 8, 1, "a");
+  g.put(d + 17, tops[3] - 16, T.CACTUS);
+}
+/** an arched opening in a step, framed, with a little light at the top of it */
+function niche(g: Grid, x: number, y: number, w: number, h: number, r: number) {
+  const opening = (grow: number) => (i: number, j: number) => {
+    const [X, Y, l, t, rr] = [i + 0.5, j + 0.5, x - grow, y - grow, r + grow];
+    const [wide, tall] = [w + grow * 2, h + grow * 2];
+    if (X < l || X > l + wide || Y < t || Y > t + tall) return false;
+    const cx = Math.min(Math.max(X, l + rr), l + wide - rr);
+    return Y >= t + rr || Math.hypot(X - cx, Y - (t + rr)) <= rr;
+  };
+  g.shape(opening(2), "c", "a", "b").shape(opening(0), "k", "k", "c");
+  g.tint(opening(0), (i, j) => (j - y < 3 && Math.abs(i + 0.5 - x - w / 2) < w / 4 - (j - y) ? (j === y + 1 ? "q" : "o") : undefined));
 }
 
 /* ── what's in the nook ────────────────────────────────────────────────────── */
+
+/** the wall behind the beanbag: a lamp, a picture, and a shelf with a plant on it */
+function wall(g: Grid) {
+  // the lamp, and what it stands on
+  g.put(15, 85, T.SHADE);
+  g.rect(21, 96, 1, F - 99, "a").rect(22, 96, 1, F - 99, "b").box(16, F - 3, 12, 3, "c", { lit: "a", dim: "b" });
+
+  g.put(32, 76, T.POSTER);
+
+  // the shelf, on two brackets
+  g.box(62, 93, 40, 3, "c", { lit: "a", dim: "b" });
+  for (const x of [68, 95]) g.put(x, 96, ["bbb", "bb.", "b.."]);
+  g.put(63, 80, T.VINE).put(79, 81, T.PHOTO).put(91, 82, T.CUP);
+}
 
 /** the beanbag, `down` px of it gone under whoever's landed on it */
 export function beanbag(down = 0): Rows {
@@ -217,18 +340,24 @@ export function beanbag(down = 0): Rows {
   return g.rows();
 }
 
+/** the TV, and the long low stand under it with everything that's on and in that */
 function television(g: Grid) {
   const { x, y, w, h } = GLASS;
-  const [left, wide] = [x - 6, w + 12];
-  // the stand: a long low box, a cubby in it and a drawer
-  g.box(left, F - 14, wide, 11, "e");
-  for (const leg of [left + 3, left + wide - 7]) g.box(leg, F - 4, 4, 4, "k", { lit: "b", dim: "c" });
-  g.box(left + 4, F - 11, 50, 5, "k", { lit: "k", dim: "c" });
-  g.box(left + 58, F - 11, wide - 62, 5, "e", { lit: "b", dim: "c" }).rect(left + wide - 26, F - 9, 6, 1, "a");
-  // the player, its light on
-  g.box(left + 9, F - 10, 26, 4, "c", { lit: "m", dim: "b" }).rect(left + 12, F - 8, 2, 1, "x");
-  // the set
-  g.box(x + w / 2 - 10, y + h + 3, 20, 5, "c", { lit: "a", dim: "b" });
+  const [left, wide, top] = [102, 128, F - 17];
+  // the stand, its two open shelves and its legs
+  g.box(left, top, wide, 13, "e", { lit: "a", dim: "b", cut: 1 }).rect(left + 1, top + 2, wide - 2, 1, "c");
+  for (const leg of [left + 5, left + wide - 9]) g.put(leg, F - 4, ["abbb", ".bbc", ".bbc", ".bc."]);
+  g.box(left + 4, top + 4, 58, 7, "k", { lit: "k", dim: "c" });
+  g.box(left + 66, top + 4, 58, 7, "k", { lit: "k", dim: "c" });
+  g.put(left + 7, top + 4, T.GAMES).put(left + 46, top + 6, T.PAD);
+  g.put(left + 74, top + 4, T.HEADPHONES).put(left + 101, top + 5, T.BASKET);
+  // on it: a controller, a speaker bar, the console, and a plant at the end
+  g.put(left + 6, top - 7, T.CONTROLLER);
+  g.box(x + 16, top - 5, w - 38, 5, "c", { lit: "a", dim: "b", cut: 1 });
+  for (let i = x + 20; i < x + w - 26; i += 2) g.set(i, top - 3, "k");
+  g.put(x + w - 16, top - 7, T.CONSOLE);
+  g.put(left + wide - 20, top - 30, T.PLANT);
+  // the set, hung on the slats
   g.box(x - 3, y - 3, w + 6, h + 6, "e", { cut: 1 });
   g.box(x - 1, y - 1, w + 2, h + 2, "k", { lit: "k", dim: "c" });
   g.rect(x, y, w, h, "s");
@@ -247,16 +376,18 @@ type Room = {
 export function corner(): Room {
   const back = new Grid(SHEET.w, SHEET.h);
   frame(back);
+  slats(back);
+  arch(back);
+  wall(back);
   bed(back);
-  // the pillow, stood up against the head of it, and cushions at the foot
-  back.box(ASLEEP.x - 26, BED.rail - 37, 52, 31, "m", { cut: 4, lit: "a", dim: "b" });
-  back.rect(ASLEEP.x + 12, BED.rail - 32, 10, 1, "a").rect(ASLEEP.x - 20, BED.rail - 14, 8, 1, "b");
-  cushion(back, BED.w - 47, BED.rail - 29, 25, 23, "c");
-  cushion(back, BED.w - 29, BED.rail - 24, 21, 18, "b");
+  back.put(8, BED.rail - 30, T.PILLOW);
   stairs(back);
   television(back);
+  // what's on the bed, over whoever's in it
   const front = new Grid(SHEET.w, SHEET.h);
-  blanket(front);
+  duvet(front);
+  throwOver(front);
+  front.put(204, BED.rail - 30, T.CUSHION).put(188, BED.rail - 24, T.BOLSTER).put(163, BED.rail - 35, T.TEDDY);
   return { back: back.rows(), front: front.rows() };
 }
 

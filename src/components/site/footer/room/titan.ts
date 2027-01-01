@@ -1,16 +1,18 @@
 /**
- * What's on the TV: the wall, and a giant that looks over it. Its hand comes over the top
- * first, then its head comes up; it looks about, and goes in a cloud of its own steam.
- * Drawn fresh each time from how long it's been on, a letter a pixel. Imports nothing.
+ * What's on the TV: Attack on Titan's cover. A giant looks over the wall, its hands on the
+ * top of that, and the title's across the bricks. The hands come over first, and its head
+ * comes up after them; from there it only breathes, in its own steam. Drawn fresh each
+ * time from how long it's been on, a letter a pixel.
  */
+import { TITLE } from "./title";
 
-/** the picture's size: its pixels are as fine as the cast's, two to three of the room's */
+/** the picture's size: its pixels are finer than the room's, two to three of those */
 export const TV = { w: 144, h: 84 } as const;
-/** seconds to all of it, and the moment there's most of it to see */
-export const SHOW = { all: 15, best: 7 } as const;
+/** seconds until it's all there */
+export const SHOWN = 5;
 /** the row the top of the wall's on, and the middle of its head */
-const WALL = 48;
-const HEAD = { x: 95, tall: 66, over: 1 } as const;
+const WALL = 47;
+const HEAD = { x: 72, tall: 66, over: -5 } as const;
 
 type Put = (x: number, y: number, l: string) => void;
 type Point = readonly [x: number, y: number];
@@ -122,68 +124,74 @@ function steam(t: number, much: number, put: Put, [light, shade]: readonly [stri
 
 /** its fingers over the edge, `up` of the way */
 const FINGERS = [
-  { x: 119, w: 6, high: 3, long: 11 },
-  { x: 126, w: 6, high: 5, long: 16 },
-  { x: 133, w: 6, high: 5, long: 15 },
-  { x: 140, w: 6, high: 3, long: 11 },
+  { x: 108, w: 6, high: 3, long: 6 },
+  { x: 115, w: 6, high: 5, long: 9 },
+  { x: 122, w: 6, high: 5, long: 9 },
+  { x: 129, w: 6, high: 3, long: 6 },
 ] as const;
-function hand(up: number, put: Put) {
+function hands(up: number, put: Put) {
   if (up <= 0) return;
-  for (const { x, w, high, long } of FINGERS) {
-    // over the top, and down the front of the wall
-    const top = Math.round(WALL - high * Math.min(1, up * 2));
-    const foot = Math.max(WALL - 1, Math.round(WALL + long * Math.max(0, up * 2 - 1)));
-    for (let y = top; y <= foot + 2; y++)
-      for (let i = 0; i <= w; i++) {
-        const off = y - top + Math.min(i, w - 1 - i) < 1 || foot - y + Math.min(i, w - 1 - i) < 1;
-        if (i === w || y > foot || off) {
-          // its shadow on the wall
-          if (y > WALL && i > 0) put(x + i, y, "s");
-          continue;
+  for (const right of [true, false])
+    for (const { x, w, high, long } of FINGERS) {
+      const at = right ? x : TV.w - x - w;
+      // over the top, and down the front of the wall
+      const top = Math.round(WALL - high * Math.min(1, up * 2));
+      const foot = Math.max(WALL - 1, Math.round(WALL + long * Math.max(0, up * 2 - 1)));
+      for (let y = top; y <= foot + 1; y++)
+        for (let i = 0; i <= w; i++) {
+          const off = y - top + Math.min(i, w - 1 - i) < 1 || foot - y + Math.min(i, w - 1 - i) < 1;
+          if (i === w || y > foot || off) {
+            // its shadow on the wall
+            if (y > WALL && i > 0) put(at + i, y, "s");
+            continue;
+          }
+          put(at + i, y, y === WALL + 2 ? "q" : i === 0 || y === top ? "w" : i < 3 ? "x" : i < 5 ? "y" : "z");
         }
-        const joint = y === WALL + 2 || y === WALL + 9;
-        put(x + i, y, joint ? "q" : i === 0 || y === top ? "w" : i < 3 ? "x" : i < 5 ? "y" : "z");
-      }
-  }
+    }
 }
 
 /** the whole picture, `t` seconds in */
 export function titan(t: number, put: Put) {
-  t %= SHOW.all;
   const { w, h } = TV;
   for (let y = 0; y < WALL; y++) for (let x = 0; x < w; x++) put(x, y, SKY.find(([to]) => y < to)![1]);
   for (const { x, y, rows, l } of CLOUDS)
     rows.forEach((long, j) => {
-      const from = Math.round(x + t * 0.35 + (j % 2 ? -5 : 0));
+      const from = Math.round(((x + t * 0.5 + (j % 2 ? -5 : 0) + 50) % (w + 50)) - 50);
       for (let i = 0; i < long; i++) if (from + i >= 0 && from + i < w) put(from + i, y + j, l);
     });
-  // it comes up, and goes down again once there's steam enough to hide it
-  const up = ease((t - 1.9) / 2.6) - ease((t - 12.6) / 1.2);
-  steam(t, ease(t / 1.8) * 0.34 - ease((t - 13) / 1.8) * 0.34, put, ["y", "z"]);
-  const top = Math.round(WALL - (WALL - HEAD.over) * up);
+  steam(t, ease(t / 2) * 0.5, put, ["y", "z"]);
+  const up = ease((t - 0.9) / 2.4);
   // (it breathes)
-  const breath = up === 1 && t % 3 > 1.5 ? 1 : 0;
-  // where it's looking: at him, mostly
-  const looks = t > 8 && t < 9.4 ? 1 : -1;
+  const top = Math.round(WALL - (WALL - HEAD.over) * up) + (up === 1 && t % 3.4 > 1.7 ? 1 : 0);
   for (let j = 0; j < HEAD.tall; j++) {
-    const y = top + j + breath;
+    const y = top + j;
     if (y >= WALL) break;
-    FACE[j].forEach((l, i) => l !== "." && y >= 0 && put(HEAD.x - HALF + i, y, l));
+    FACE[j].forEach((l, i) => l !== "." && put(HEAD.x - HALF + i, y, l));
   }
+  // its eyes: down at us, and off to one side now and then
+  const looks = t % 9 > 7.4 ? 1 : 0;
   for (const side of [-1, 1])
     for (let n = 0; n < 4; n++) {
-      const y = top + 26 + (n >> 1) + breath;
-      if (y < WALL && y >= 0) put(HEAD.x + side * 11 + looks - (side > 0 ? 1 : 0) + (n & 1), y, "n");
+      const y = top + 26 + (n >> 1);
+      if (y < WALL) put(HEAD.x + side * 11 + looks - (side > 0 ? 1 : 0) + (n & 1), y, "n");
     }
-  steam(t * 1.3 + 4, ease((t - 11) / 1.5) * 1.15 - ease((t - 13) / 1.8) * 1.15, put, ["v", "w"]);
 
   // the wall: its walk along the top, and great blocks
   for (let y = WALL; y < h; y++)
     for (let x = 0; x < w; x++) {
       const down = y - WALL;
-      const course = Math.floor((down - 5) / 11);
-      const seam = down > 5 && ((down - 5) % 11 === 0 || (x + course * 13) % 27 === 0);
-      put(x, y, down === 0 ? "w" : down < 4 ? "y" : down === 4 ? "s" : down === 5 ? "o" : seam ? "s" : (down - 5) % 11 === 1 ? "z" : "q");
+      const course = Math.floor((down - 4) / 11);
+      const seam = down > 4 && ((down - 4) % 11 === 0 || (x + course * 13) % 27 === 0);
+      put(x, y, down === 0 ? "w" : down < 3 ? "y" : down === 3 ? "s" : seam ? "s" : "o");
     }
-  hand(ease((t - 1) / 0.7) - ease((t - 12.4) / 0.6), put);
+  hands(ease((t - 0.2) / 0.7), put);
+
+  // and the title, dark all round it
+  const [left, high] = [Math.floor((w - TITLE[0].length) / 2), h - TITLE.length - 3];
+  const on = (x: number, y: number) => TITLE[y]?.[x] === "#";
+  for (let y = -1; y <= TITLE.length; y++)
+    for (let x = -1; x <= TITLE[0].length; x++) {
+      if (on(x, y)) put(left + x, high + y, !on(x, y - 1) ? "n" : "v");
+      else if ([-1, 0, 1].some((i) => [-1, 0, 1].some((j) => on(x + i, y + j)))) put(left + x, high + y, "s");
+    }
 }

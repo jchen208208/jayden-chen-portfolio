@@ -13,7 +13,7 @@ import { DESK_FLOOR_START, DESK_FLOOR_Y, DESK_TOP_Y, DESK_VIEWBOX } from "@/lib/
 import type { Track } from "@/lib/playlist";
 import { PROFILE } from "@/lib/site";
 import { clamp } from "@/lib/svg";
-import { deskLength, FOOTER_TUCK, runwayVh, SIGN_OFF } from "@/lib/deskScroll";
+import { BUFFER, deskLength, FOOTER_TUCK, runwayVh, SIGN_OFF, SIGN_OFF_RISE, signOffRise } from "@/lib/deskScroll";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 
@@ -63,7 +63,7 @@ const GAP_OVER = `max(${SIGN_OFF_GAP}, ${STAGE.h + STAGE.over - WORDS_H + SOUVEN
 const SIGN_OFF_TOP = `min(50cqh + ${parkedFloor("100cqw")} + ${GAP_OVER}, 100cqh - ${WORDS_H}px)`;
 /** …and how far the footer tucks up to be as close under it there as it is after
  *  the ghost's move (`FOOTER_TUCK`), which it never comes up further than */
-const GLIDE_TUCK = `min(max(50vh - (${parkedFloor("100vw")}) - ${GAP_OVER}, ${WORDS_H}px) - ${WORDS_H + SIGN_OFF.clear}px, 280px)`;
+const GLIDE_TUCK = `min(max(50vh - (${parkedFloor("100vw")}) - ${GAP_OVER}, ${WORDS_H}px) - ${WORDS_H + BUFFER}px, 280px)`;
 /** where it sits after that: its foot as far under the middle as `SIGN_OFF` says,
  *  less in a short window */
 const ALONE_TOP = `min(50cqh + ${SIGN_OFF.foot - WORDS_H}px, 100cqh - ${WORDS_H + SIGN_OFF.clear}px)`;
@@ -122,10 +122,12 @@ export default function DeskStage({ tracks }: { tracks: Track[] }) {
       raf = 0;
       const { innerHeight: h, scrollY } = window;
       const gone = scrollY / h;
+      const end = h * (move.into + move.out);
       player.play({
         into: clamp(gone / move.into, 0, 1),
         out: clamp((gone - move.into) / move.out, 0, 1),
-        left: document.documentElement.scrollHeight - h - Math.max(scrollY, h * (move.into + move.out)),
+        // (after the ghost's move, it only goes on up as far as it's then kept at)
+        left: (move.alone ? end + signOffRise(h) : document.documentElement.scrollHeight - h) - Math.max(scrollY, end),
       });
     };
     // The desk is pixel art, so it must stay sharp at whatever size the move
@@ -171,11 +173,12 @@ export default function DeskStage({ tracks }: { tracks: Track[] }) {
 
   if (reduced) {
     return (
-      <div className="flex flex-col gap-16 py-16">
+      <div className="flex flex-col gap-16 pt-16" style={{ paddingBottom: BUFFER }}>
         <Hero />
         <DeskScene tracks={tracks} />
         {/* the souvenirs reach up past the words, so they need that much more */}
-        <NextSection style={{ paddingTop: Math.max(0, STAGE.h + STAGE.over - WORDS_H) }} />
+        {/* (most of that gap's between them already: the one above, and the room under the desk's floor) */}
+        <NextSection style={{ paddingTop: Math.max(0, STAGE.h + STAGE.over - WORDS_H) + 24 }} />
       </div>
     );
   }
@@ -184,7 +187,14 @@ export default function DeskStage({ tracks }: { tracks: Track[] }) {
     <div
       ref={runwayRef}
       className="desk-runway"
-      style={{ height: `${runwayVh(move)}vh`, marginBottom: `calc(-1 * ${move.alone ? FOOTER_TUCK : GLIDE_TUCK})` }}
+      // (once the ghost's move is over the sign-off's kept in view, over the room that's
+      // under it, for as long as the page goes on: `site/footer/journey` takes it from there.
+      // Clipped, as that makes it a lot bigger than the page, which phones zoom out to fit)
+      style={{
+        height: `${runwayVh(move)}vh`,
+        marginBottom: `calc(-1 * ${move.alone ? FOOTER_TUCK : GLIDE_TUCK})`,
+        ...(move.alone && { overflow: "clip", position: "sticky", top: `calc(${-100 * (move.into + move.out)}vh - ${SIGN_OFF_RISE})` }),
+      }}
     >
       <div
         ref={stageRef}
