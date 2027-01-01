@@ -1,0 +1,151 @@
+/* ── the end of the page (`Ending.tsx`) ───────────────────────────────────── */
+
+/* there's only ever one ghost: once it's on its way down from the "Hi!", the one that the
+   desk's scroll brought there isn't by that any more */
+[data-ghost-down-here] .desk-frame .mv-ghost {
+  visibility: hidden;
+}
+/* (and this one's over everything that it's in front of) */
+[data-scene="ending"] > .mv-ghost {
+  z-index: 1;
+}
+
+/* the "Hi!" and the souvenirs as we go by them, close: a picture of them while that's
+   moving, and drawn afresh at the size they are once it's stopped */
+.desk-runway > [data-passing=""] {
+  will-change: transform, opacity;
+}
+.desk-runway > [data-passing="stopped"] .desk-frame > * {
+  will-change: auto;
+}
+
+/* what's to read at the camp, over what it's written on: painted on the wood with
+   a brush. The pictures under it can't be pointed at, and these can */
+.end-words {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  font-family: var(--font-trail);
+  line-height: 1;
+  white-space: nowrap;
+}
+.end-words :is(a, button) {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-ink, #fff);
+  outline: none;
+  pointer-events: auto;
+}
+.end-words :is(a, button):focus-visible {
+  outline: 3px solid var(--glow-pale);
+  outline-offset: 3px;
+}
+
+/* a board of the signpost */
+.end-board {
+  font-size: 37px;
+}
+.end-words :is(.end-board, .end-mail, .end-truck):is(:hover, :focus-visible) {
+  color: var(--glow);
+}
+
+/* what's lit when it's pointed at: a drawing of it that way, over the other */
+.end-words .end-lit {
+  opacity: 0;
+}
+.end-words :is(a, button):is(:hover, :focus-visible) .end-lit {
+  opacity: 1;
+}
+
+/* the mailbox: the letter that's painted on it, and the plank under it */
+.end-letter,
+.end-plank,
+.end-truck > span {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.end-letter > svg {
+  position: absolute;
+  inset: 0;
+}
+.end-plank {
+  font-size: 27px;
+}
+
+/* the truck: the way back up's painted on the side of it */
+.end-words .end-truck {
+  cursor: pointer;
+}
+.end-truck > span {
+  font-size: 30px;
+}
+.end-truck > svg {
+  position: absolute;
+  top: 0;
+  right: 0;
+  height: 100%;
+  max-width: none;
+}
+.end-words .end-truck:is(:hover, :focus-visible) .end-lit {
+  opacity: 0.85;
+}
+
+/* one of the papers on the notice board: in the light when it's pointed at */
+.end-words .end-paper {
+  flex-direction: column;
+  justify-content: flex-end;
+  padding-bottom: 9px;
+  font-size: 26px;
+}
+.end-paper > svg {
+  position: absolute;
+  inset: 0;
+}
+.end-paper > span {
+  position: relative;
+}
+.end-picture {
+  display: grid;
+  height: 74px;
+  place-items: center;
+}
+.end-picture svg {
+  overflow: visible;
+}
+.end-picture .hl-logo {
+  width: 44px;
+  height: 44px;
+}
+.end-paper:is(:hover, :focus-visible),
+.end-paper:is(:hover, :focus-visible) .hl-logo {
+  color: #17171b !important;
+}
+
+/* whoever's in bed */
+.end-snore {
+  position: absolute;
+  color: var(--color-ink-soft, #9c9ca2);
+  font-family: var(--font-screen);
+  line-height: 1;
+  opacity: 0;
+  animation: end-snore 3.4s steps(9) infinite;
+}
+@keyframes end-snore {
+  0% {
+    opacity: 0;
+    translate: 0 0;
+  }
+  25%,
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    translate: 9px -27px;
+  }
+}

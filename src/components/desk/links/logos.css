@@ -71,8 +71,9 @@
 
 /* the sweep: three slanted bars in shades of the light, waiting off to the left,
    run right across one after another and out the far side, and back again when
-   the mouse leaves */
+   the mouse leaves. (They can't be seen out there, but they'd still be clicked) */
 .hl-bar {
+  pointer-events: none;
   transform-box: fill-box;
   transform-origin: center;
   transform: translateX(-290%) skewX(-14deg);

@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Caveat, Chakra_Petch, Fraunces, Inter, JetBrains_Mono, Orbitron, VT323 } from "next/font/google";
+import { Caveat, Caveat_Brush, Chakra_Petch, Fraunces, Inter, JetBrains_Mono, Orbitron, VT323 } from "next/font/google";
 import ThemeBar from "@/components/site/ThemeBar";
 import { THEME_SCRIPT } from "@/lib/theme";
 import "./globals.css";
@@ -64,6 +64,17 @@ const caveat = Caveat({
   preload: false,
 });
 
+// Caveat Brush (SIL OFL — free for commercial use) — the camp's signs at the
+// foot of the page, as if painted on the wood with a brush: the same hand as
+// the notes', thicker. Not preloaded either, as above.
+const caveatBrush = Caveat_Brush({
+  variable: "--font-brush",
+  subsets: ["latin"],
+  weight: "400",
+  display: "swap",
+  preload: false,
+});
+
 export const metadata: Metadata = {
   title: "Jayden Chen — Portfolio",
   description:
@@ -89,7 +100,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       suppressHydrationWarning
       data-scroll-behavior="smooth"
-      className={`${fraunces.variable} ${inter.variable} ${jetbrainsMono.variable} ${chakraPetch.variable} ${orbitron.variable} ${vt323.variable} ${caveat.variable} h-full antialiased`}
+      className={`${fraunces.variable} ${inter.variable} ${jetbrainsMono.variable} ${chakraPetch.variable} ${orbitron.variable} ${vt323.variable} ${caveat.variable} ${caveatBrush.variable} h-full antialiased`}
     >
       <head>
         {/* the saved colour theme (`ThemeBar`), on <html> before first paint */}

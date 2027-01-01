@@ -26,9 +26,17 @@ export class Grid {
   private get(x: number, y: number) {
     return this.cells[y + this.top][x + this.side];
   }
-  /** goes over every pixel, row by row */
+  /** goes over every pixel, row by row (or only those it's been told to look at) */
   private each(visit: (x: number, y: number) => void) {
-    for (let y = -this.top; y < this.h; y++) for (let x = -this.side; x < this.w + this.side; x++) visit(x, y);
+    const { x: left, y: top, w, h } = this.only ?? { x: -this.side, y: -this.top, w: this.w + this.side * 2, h: this.h + this.top };
+    for (let y = top; y < top + h; y++) for (let x = left; x < left + w; x++) visit(x, y);
+  }
+  private only: { x: number; y: number; w: number; h: number } | null = null;
+  /** the shapes drawn from now on are all in there: on a big sheet, that saves going over
+   *  the rest of it for each */
+  within(x: number, y: number, w: number, h: number) {
+    this.only = { x, y, w, h };
+    return this;
   }
   set(x: number, y: number, l: string) {
     if (this.has(x, y)) this.cells[y + this.top][x + this.side] = l;
