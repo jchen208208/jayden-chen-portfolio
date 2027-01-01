@@ -66,6 +66,11 @@ import suplexPermitsShot from "@/assets/projects/suplex-permits.webp";
 import suplexTorontoGalleryShot from "@/assets/projects/suplex-toronto-gallery.webp";
 import suplexTorontoPageShot from "@/assets/projects/suplex-toronto-page.webp";
 import suplexWardShot from "@/assets/projects/suplex-ward.webp";
+import tictactoeBoardShot from "@/assets/projects/tictactoe-board.webp";
+import tictactoeHeroShot from "@/assets/projects/tictactoe-hero.webp";
+import tictactoeHoverShot from "@/assets/projects/tictactoe-hover.webp";
+import tictactoeScoresShot from "@/assets/projects/tictactoe-scores.webp";
+import tictactoeThinkingShot from "@/assets/projects/tictactoe-thinking.webp";
 import breakfastPhoto from "@/assets/about/breakfast!.jpeg";
 import canolaFlowersPhoto from "@/assets/about/canola flowers.jpeg";
 import championsPhoto from "@/assets/about/champions!.jpeg";
@@ -638,13 +643,53 @@ export const PROJECTS: Project[] = [
     ],
   },
   {
+    // TODO — user: confirm the abstract, captions and bullets (written from
+    // the repo's code). The numbers were measured on 2026-12-31, on the user's
+    // laptop (Ryzen 7 8840HX): `evaluate.py` and `play_all.py` as they are, the
+    // C++ engine built with -O2, and the network timed through `net_move`.
     slug: "tictactoe",
     name: "Tic-Tac-Toe Engine → Neural Network",
     period: "March – May 2026",
-    tags: ["C++", "Python", "PyTorch"],
+    tags: ["C++", "Python", "PyTorch", "PySide6"],
+    // Screenshots of the game itself (game.py), run from its source with
+    // scripted clicks, at twice its size. All five are from one game. The hero
+    // has more of the game's flat background above and below, to fit the
+    // window's 344:238; the board and the thinking network are cut out of it.
+    image: tictactoeHeroShot,
+    abstract:
+      "I wrote a C++ engine that never loses at tic-tac-toe, then trained a small neural network to play just as well without searching ahead. The engine uses minimax with alpha-beta pruning to work out how each move ends. I ported it to Python and used it to label every position that has a move left to make, 4,520 in all, with its best moves, then trained a PyTorch network with 5,961 parameters on them. The network picks a best move in every one of those positions and doesn't lose any of the 637 games that can be played against it. To see how it decides, I built a desktop game where you play against it and watch the signals run from the board, through its two hidden layers, to a score for each square.",
     highlights: [
-      "Implemented depth-weighted minimax algo with alpha-beta pruning in C++, verified unbeatable across all 681 possible game lines.",
-      "Generated a labelled dataset of 4,520 positions from the solver's move evaluations to train a neural network reproducing optimal play without search at ~1,000× lower inference latency.",
+      "Wrote the engine in C++ with depth-weighted minimax and alpha-beta pruning, so it takes the quickest win and holds off a loss as long as it can. It loses none of the 16,752 games possible against it, counting every choice it has between equally good moves.",
+      "Generated the 4,520 training positions from the engine's search, each labelled with all of its best moves, and trained the network on them in about 3 seconds on a laptop CPU.",
+      "Timed the network against the search: it picks a move in about 50 µs in any position. For an opening move, the search takes about 30 ms in Python (around 550× longer) and 0.5 ms in C++ (10×), but the search is the faster one once the board is about half full.",
+      "Built the game in PySide6, drawing the network's real activations and strongest signals for each move. Hovering over a score shows what pushed it up or down.",
+    ],
+    galleries: [
+      {
+        title: "The game",
+        figures: [
+          {
+            image: tictactoeBoardShot,
+            caption:
+              "The board, shaded by how strongly the network prefers each square. Its top three, 4, 7 and 9, are the three best moves the engine finds here",
+          },
+          {
+            image: tictactoeThinkingShot,
+            caption:
+              "The network deciding its next move: signals from the pieces on the board have crossed both hidden layers and are on their way to the scores",
+          },
+          {
+            image: tictactoeScoresShot,
+            caption:
+              "Its answer, at 98%: the centre blocks O's diagonal and sets up two ways to win at once",
+          },
+          {
+            image: tictactoeHoverShot,
+            caption:
+              "Hovering over a score, here square 9, shows the signals that pushed it up (blue) or down (orange)",
+          },
+        ],
+      },
     ],
   },
   {
