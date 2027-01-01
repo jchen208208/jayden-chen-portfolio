@@ -49,6 +49,20 @@ export const deskLength = {
  */
 export const runwayVh = ({ into, out }: MoveLength) => 100 * (1 + into + out);
 
+/** where the ghost's move leaves the sign-off (`DeskStage`): its foot this many px
+ *  under the middle of the window, and the room under that before the footer */
+export const SIGN_OFF = { foot: 140, clear: 90 } as const;
+
+/**
+ * How far the footer then tucks up over the bottom of the pinned stage: to just
+ * under the sign-off, so the room between them is the same in every window. It's
+ * the runway's negative bottom margin, so the pin still releases exactly as the
+ * move finishes; the footer comes into view over the last stretch of it, with the
+ * sign-off always well over it. The footer's never any shorter than this
+ * (`SiteFooter`), or the page would end before the move does.
+ */
+export const FOOTER_TUCK = `max(0px, 50vh - ${SIGN_OFF.foot + SIGN_OFF.clear}px)`;
+
 /** how much the desk slows as it passes the framed pose: its rise runs at
  *  `1 - LINGER` of its average speed there, and `1 + LINGER` at either end.
  *  Under 1, so it never comes to a stop. */

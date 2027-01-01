@@ -13,7 +13,7 @@ import { DESK_FLOOR_START, DESK_FLOOR_Y, DESK_TOP_Y, DESK_VIEWBOX } from "@/lib/
 import type { Track } from "@/lib/playlist";
 import { PROFILE } from "@/lib/site";
 import { clamp } from "@/lib/svg";
-import { deskLength, runwayVh } from "@/lib/deskScroll";
+import { deskLength, FOOTER_TUCK, runwayVh, SIGN_OFF } from "@/lib/deskScroll";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 
@@ -48,9 +48,8 @@ const DESK_REST_STYLE = { transform: `translate3d(0, ${DESK_POSE.restY}px, 0) sc
 const LEAST_GAP = 44;
 const SIGN_OFF_GAP = `var(--sign-off-gap, ${LEAST_GAP}px)`;
 /** the souvenirs beside it (`souvenir/wall`), whose foot is level with the
- *  sign-off's: px they keep from the desk's floor at the least, over them, and
- *  the footer from their foot */
-const SOUVENIRS = { clear: 36, below: 90 } as const;
+ *  sign-off's: px they keep from the desk's floor at the least, over them */
+const SOUVENIRS_CLEAR = 36;
 /** from the middle of the stage down to the parked desk's floor; the desk's
  *  as wide as its frame (`DeskScene`: 1180px at most, less its `px-4`), whose
  *  width is `across` */
@@ -58,27 +57,16 @@ const parkedFloor = (across: string) =>
   `min(1148px, ${across} - 32px) * ${((DESK_FLOOR_Y - DESK_VIEWBOX.h / 2) / DESK_VIEWBOX.w).toFixed(4)} - ${DESK_POSE.restY}px`;
 /** from the desk's floor to the sign-off's top, so whichever of the words and
  *  the souvenirs reaches up further is clear of it */
-const GAP_OVER = `max(${SIGN_OFF_GAP}, ${STAGE.h + STAGE.over - WORDS_H + SOUVENIRS.clear}px)`;
+const GAP_OVER = `max(${SIGN_OFF_GAP}, ${STAGE.h + STAGE.over - WORDS_H + SOUVENIRS_CLEAR}px)`;
 /** where the sign-off's top sits in the frame: that far under the desk however
  *  tall the window is — unless that'd run it off the bottom of a short one */
 const SIGN_OFF_TOP = `min(50cqh + ${parkedFloor("100cqw")} + ${GAP_OVER}, 100cqh - ${WORDS_H}px)`;
-/**
- * How far the footer tucks up over the bottom of the pinned stage: to just
- * under the sign-off and the souvenirs, so the room between them is the same
- * in every window. It's the runway's negative bottom margin, so the pin still
- * releases exactly as the move finishes; the footer comes into view over the
- * last stretch of it, when the desk is long clear of the stage's bottom. Never
- * more than the footer's own height, or the page would end before the move
- * does.
- */
-const FOOTER_TUCK = `min(max(50vh - (${parkedFloor("100vw")}) - ${GAP_OVER}, ${WORDS_H}px) - ${WORDS_H + SOUVENIRS.below}px, 280px)`;
-/** …and both of those where the desk's gone by the end and the sign-off has the
- *  window to itself: its foot `foot` px under the middle, less in a short one */
-const ALONE_FOOT = 140;
-const ALONE = {
-  top: `min(50cqh + ${ALONE_FOOT - WORDS_H}px, 100cqh - ${WORDS_H + SOUVENIRS.below}px)`,
-  tuck: `clamp(0px, 50vh - ${ALONE_FOOT + SOUVENIRS.below}px, 280px)`,
-} as const;
+/** …and how far the footer tucks up to be as close under it there as it is after
+ *  the ghost's move (`FOOTER_TUCK`), which it never comes up further than */
+const GLIDE_TUCK = `min(max(50vh - (${parkedFloor("100vw")}) - ${GAP_OVER}, ${WORDS_H}px) - ${WORDS_H + SIGN_OFF.clear}px, 280px)`;
+/** where it sits after that: its foot as far under the middle as `SIGN_OFF` says,
+ *  less in a short window */
+const ALONE_TOP = `min(50cqh + ${SIGN_OFF.foot - WORDS_H}px, 100cqh - ${WORDS_H + SIGN_OFF.clear}px)`;
 
 export default function DeskStage({ tracks }: { tracks: Track[] }) {
   const runwayRef = useRef<HTMLDivElement>(null);
@@ -196,7 +184,7 @@ export default function DeskStage({ tracks }: { tracks: Track[] }) {
     <div
       ref={runwayRef}
       className="desk-runway"
-      style={{ height: `${runwayVh(move)}vh`, marginBottom: `calc(-1 * ${move.alone ? ALONE.tuck : FOOTER_TUCK})` }}
+      style={{ height: `${runwayVh(move)}vh`, marginBottom: `calc(-1 * ${move.alone ? FOOTER_TUCK : GLIDE_TUCK})` }}
     >
       <div
         ref={stageRef}
@@ -227,7 +215,7 @@ export default function DeskStage({ tracks }: { tracks: Track[] }) {
           <NextSection
             ref={nextRef}
             className="absolute inset-x-0 flex justify-center opacity-0 will-change-transform"
-            style={{ top: move.alone ? ALONE.top : SIGN_OFF_TOP }}
+            style={{ top: move.alone ? ALONE_TOP : SIGN_OFF_TOP }}
           />
         </div>
       </div>

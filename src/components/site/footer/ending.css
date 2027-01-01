@@ -1,0 +1,112 @@
+/* ── the end of the page (`Ending.tsx`) ───────────────────────────────────── */
+
+/* there's only ever one ghost: once it's on its way down from the "Hi!", the one that the
+   desk's scroll brought there isn't by that any more */
+[data-ghost-down-here] .desk-frame .mv-ghost {
+  visibility: hidden;
+}
+/* (and this one's over everything that it's in front of) */
+[data-scene="ending"] > .mv-ghost {
+  z-index: 1;
+}
+
+/* what's to read at the camp, over what it's written on. The pictures under it can't be
+   pointed at, and these can */
+.end-words {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  font-family: var(--font-screen);
+  line-height: 1;
+  white-space: nowrap;
+}
+.end-words a {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-ink, #fff);
+  outline: none;
+  pointer-events: auto;
+}
+.end-words a:focus-visible {
+  outline: 3px solid var(--glow-pale);
+  outline-offset: 3px;
+}
+
+/* a board of the signpost */
+.end-board {
+  font-size: 28px;
+}
+.end-board:is(:hover, :focus-visible),
+.end-address:is(:hover, :focus-visible) {
+  color: var(--glow) !important;
+}
+
+.end-words .end-address {
+  flex-direction: column;
+  gap: 4px;
+  font-size: 24px;
+}
+
+/* one of the papers on the notice board: in the light when it's pointed at */
+.end-words .end-paper {
+  flex-direction: column;
+  justify-content: flex-end;
+  padding-bottom: 12px;
+  font-size: 24px;
+}
+.end-paper > svg {
+  position: absolute;
+  inset: 0;
+}
+.end-paper .end-lit {
+  opacity: 0;
+}
+.end-paper:is(:hover, :focus-visible) .end-lit {
+  opacity: 1;
+}
+.end-paper > span {
+  position: relative;
+}
+.end-picture {
+  display: grid;
+  height: 74px;
+  place-items: center;
+}
+.end-picture svg {
+  overflow: visible;
+}
+.end-picture .hl-logo {
+  width: 44px;
+  height: 44px;
+}
+.end-paper:is(:hover, :focus-visible),
+.end-paper:is(:hover, :focus-visible) .hl-logo {
+  color: #17171b !important;
+}
+
+/* whoever's in bed */
+.end-snore {
+  position: absolute;
+  color: var(--color-ink-soft, #9c9ca2);
+  font-family: var(--font-screen);
+  line-height: 1;
+  opacity: 0;
+  animation: end-snore 3.4s steps(9) infinite;
+}
+@keyframes end-snore {
+  0% {
+    opacity: 0;
+    translate: 0 0;
+  }
+  25%,
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    translate: 9px -27px;
+  }
+}

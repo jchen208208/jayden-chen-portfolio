@@ -9,6 +9,9 @@ const nextConfig: NextConfig = {
   // default, which breaks HMR + hydration. Allow the local network hosts.
   allowedDevOrigins: ["10.0.0.100", "localhost", "127.0.0.1"],
 
+  // The dev badge, out of the corner the footer's © is in.
+  devIndicators: { position: "top-left" },
+
   // The desk speaker's album covers (`lib/itunes`) come from Apple's image
   // CDN. Only its artwork path is allowed, so the image optimizer can't be
   // pointed at anything else.

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import "./logos.css";
 
 /**
@@ -24,7 +24,8 @@ const EARS = [
 const SIZE = 26;
 
 function Shape({ name, logo, children }: { name: string; logo: string; children: ReactNode }) {
-  const id = `hl-${name}-shape`;
+  // (there can be more than one of it on a page)
+  const id = useId();
   return (
     <svg aria-hidden className={`hl-logo hl-${name}`} viewBox="0 0 24 24" width={SIZE} height={SIZE}>
       {/* (a mask, as a clip path leaves a hairline between the two) */}

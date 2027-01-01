@@ -50,13 +50,18 @@ const PAGE = [
   "HHHHHHHHHHHHHHHHHG",
 ];
 
+/** the folder without its word, `px` screen px to a pixel of it */
+export const FolderArt = ({ px = PX }: { px?: number }) => (
+  <svg aria-hidden viewBox={`0 0 ${W} ${H}`} width={W * px} height={H * px} shapeRendering="crispEdges">
+    <Part rows={BACK} y={1} />
+    <Part className="hl-page" rows={PAGE} x={13} />
+    <Part rows={slab(W, 9, "vxy")} y={5} />
+  </svg>
+);
+
 export const Folder = () => (
   <span className="hl-folder">
-    <svg aria-hidden viewBox={`0 0 ${W} ${H}`} width={W * PX} height={H * PX} shapeRendering="crispEdges">
-      <Part rows={BACK} y={1} />
-      <Part className="hl-page" rows={PAGE} x={13} />
-      <Part rows={slab(W, 9, "vxy")} y={5} />
-    </svg>
+    <FolderArt />
     <span className="font-title">Résumé</span>
   </span>
 );
