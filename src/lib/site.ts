@@ -43,6 +43,11 @@ import cSpaceEmailShot from "@/assets/projects/c-space-email.webp";
 import cSpaceExteriorPhoto from "@/assets/projects/c-space-exterior.webp";
 import cSpaceFeasibilityShot from "@/assets/projects/c-space-feasibility.webp";
 import cSpaceInteriorPhoto from "@/assets/projects/c-space-interior.webp";
+import minesweeperBoardShot from "@/assets/projects/minesweeper-board.webp";
+import minesweeperFilterShot from "@/assets/projects/minesweeper-filter.webp";
+import minesweeperHeroShot from "@/assets/projects/minesweeper-hero.webp";
+import minesweeperLossShot from "@/assets/projects/minesweeper-loss.webp";
+import minesweeperTrainingShot from "@/assets/projects/minesweeper-training.webp";
 import orchestratorCardShot from "@/assets/projects/orchestrator-card.webp";
 import orchestratorStartShot from "@/assets/projects/orchestrator-start.webp";
 import orchestratorTestsShot from "@/assets/projects/orchestrator-tests.webp";
@@ -693,13 +698,45 @@ export const PROJECTS: Project[] = [
     ],
   },
   {
+    // TODO — user: confirm the abstract, captions and bullets (written from the
+    // repo's code), and the dates. The numbers were measured on 2027-01-02 on
+    // the user's laptop (Ryzen 7 8840HX) with the repo's own `model.pt`: 33,424
+    // wins in 36,000 new games under `evaluate.py`'s rules, and the time of a
+    // `net_move`. Kept short on purpose: nobody reads two paragraphs here.
     slug: "minesweeper",
     name: "Minesweeper Neural Network",
-    period: "August 2026 – Present",
-    tags: ["Python", "PyTorch"],
+    period: "August 2026 – January 2027",
+    tags: ["Python", "PyTorch", "PySide6"],
+    // Screenshots of the game itself (game.py), run from its source with
+    // scripted clicks, at twice its size, all three at the same point of one
+    // game. The hero has more of the game's flat background above and below, to
+    // fit the window's 344:238; the board is cut out of it. The two of the
+    // training are the user's own, with their background carried out to the
+    // same 768px, so the text is the same size in both.
+    image: minesweeperHeroShot,
+    abstract:
+      "A neural network that plays Minesweeper and wins about 93% of its games. It reads the board like an image, works out the chance that each square is a mine, and opens the safest one.",
     highlights: [
-      "Building a convolutional neural network (CNN) that treats the Minesweeper board as an image, using convolutional layers so the model learns local number-to-mine patterns rather than memorizing board positions.",
-      "Built a graphical board interface that shows the network's predictions in real time.",
+      "Built a convolutional neural network in PyTorch: four layers of 64 filters, each reading a square and its 8 neighbours.",
+      "Trained it on about 318,000 positions from 20,000 random games.",
+      "Tested it on 36,000 new games: 92.8% won, at about 0.4 ms a move.",
+      "Built a desktop game in PySide6 that shows its mine chances and all 256 filters as you play.",
+    ],
+    galleries: [
+      {
+        title: "The game",
+        figures: [
+          { image: minesweeperBoardShot, caption: "The chance of a mine under each hidden square" },
+          { image: minesweeperFilterShot, caption: "A filter in layer 3 that learned to light up on mines" },
+        ],
+      },
+      {
+        title: "Training it",
+        figures: [
+          { image: minesweeperTrainingShot, caption: "Backpropagation on a batch of 256 positions at a time" },
+          { image: minesweeperLossShot, caption: "Loss on the test positions (right) falling as it trains" },
+        ],
+      },
     ],
   },
   {
